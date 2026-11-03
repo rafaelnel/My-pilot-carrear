@@ -140,7 +140,7 @@ app.post('/api/gemini/news', async (req, res) => {
 
 async function startServer() {
   const vite = await createViteServer({
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false, ws: false },
     appType: 'spa',
   });
 

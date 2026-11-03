@@ -1,5 +1,5 @@
 import React from 'react';
-import { MotorsportCategory } from '../types';
+import { MotorsportCategory, TireCompound } from '../types';
 
 interface HelmetVectorProps {
   primaryColor: string;
@@ -481,4 +481,200 @@ export function TrackMapVector({
     </svg>
   );
 }
+
+interface TireVectorProps {
+  compound: TireCompound;
+  className?: string;
+  showLabelBadge?: boolean;
+}
+
+export function TireVector({
+  compound,
+  className = 'w-12 h-12',
+  showLabelBadge = true
+}: TireVectorProps) {
+  const config = (() => {
+    switch (compound) {
+      case 'Macio':
+        return {
+          stripeColor: '#ff2e2e',
+          stripeGlow: '#ef4444',
+          code: 'S',
+          isWet: false,
+          isHeavyWet: false
+        };
+      case 'Médio':
+        return {
+          stripeColor: '#facc15',
+          stripeGlow: '#eab308',
+          code: 'M',
+          isWet: false,
+          isHeavyWet: false
+        };
+      case 'Duro':
+        return {
+          stripeColor: '#f8fafc',
+          stripeGlow: '#cbd5e1',
+          code: 'H',
+          isWet: false,
+          isHeavyWet: false
+        };
+      case 'Chuva Leve':
+        return {
+          stripeColor: '#10b981',
+          stripeGlow: '#059669',
+          code: 'CL',
+          isWet: true,
+          isHeavyWet: false
+        };
+      case 'Chuva Pesada':
+      default:
+        return {
+          stripeColor: '#3b82f6',
+          stripeGlow: '#2563eb',
+          code: 'CP',
+          isWet: true,
+          isHeavyWet: true
+        };
+    }
+  })();
+
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label={`Pneu ${compound}`}
+    >
+      {/* Ground shadow */}
+      <ellipse cx="62" cy="108" rx="38" ry="6" fill="#000000" fillOpacity="0.55" />
+
+      {/* 3D Rear Tread Depth Cylinder (gives 3/4 F1 tire width illusion) */}
+      <ellipse cx="66" cy="60" rx="44" ry="44" fill="#0d0e13" stroke="#1e202b" strokeWidth="2" />
+
+      {/* Wet Tire Tread Grooves on the Outer Shoulder */}
+      {config.isWet ? (
+        <g opacity="0.85">
+          {/* Deep water drainage grooves carved into the tread shoulder */}
+          <path d="M66 16 L82 22 M78 22 L94 30 M88 34 L103 44 M92 50 L108 58 M90 66 L106 74 M84 82 L99 90 M70 96 L84 102" stroke={config.stripeColor} strokeWidth={config.isHeavyWet ? '2.6' : '1.8'} strokeLinecap="round" strokeOpacity="0.65" />
+          <path d="M62 17 L76 23 M74 25 L89 33 M84 37 L98 47 M88 53 L103 61 M86 69 L101 77 M80 85 L94 93" stroke="#050508" strokeWidth="3.2" strokeLinecap="round" />
+          {config.isHeavyWet && (
+            <>
+              {/* Circumferential rain evacuation channel */}
+              <path d="M 72 19 A 42 42 0 0 1 72 101" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="4 4" strokeOpacity="0.6" />
+            </>
+          )}
+        </g>
+      ) : (
+        /* Slick Tire Specular Rubber Sheen on the Shoulder */
+        <path
+          d="M 70 18 A 42 42 0 0 1 106 60"
+          stroke="#ffffff"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeOpacity="0.12"
+        />
+      )}
+
+      {/* Main Front Tire Sidewall (Vulcanized Dark Racing Rubber) */}
+      <circle cx="56" cy="60" r="44" fill="#151720" stroke="#2a2d3d" strokeWidth="2" />
+      <circle cx="56" cy="60" r="40" fill="#10121a" />
+
+      {/*Grooved Outer Rubber Ring for Rain Tires */}
+      {config.isWet && (
+        <circle
+          cx="56"
+          cy="60"
+          r="42"
+          stroke="#07080c"
+          strokeWidth="3"
+          strokeDasharray={config.isHeavyWet ? '5 4' : '8 5'}
+        />
+      )}
+
+      {/* SIGNATURE F1 COLORED SIDEWALL STRIPE (TIRA DA COR) - TWO BOLD PIRELLI ARCS */}
+      {/* Outer subtle glow ring */}
+      <circle
+        cx="56"
+        cy="60"
+        r="33.5"
+        stroke={config.stripeGlow}
+        strokeWidth="7.5"
+        strokeOpacity="0.22"
+      />
+      {/* Top Colored Stripe Arc */}
+      <path
+        d="M 25.5 46 A 33.5 33.5 0 0 1 86.5 46"
+        stroke={config.stripeColor}
+        strokeWidth="5.5"
+        strokeLinecap="round"
+      />
+      {/* Bottom Colored Stripe Arc */}
+      <path
+        d="M 86.5 74 A 33.5 33.5 0 0 1 25.5 74"
+        stroke={config.stripeColor}
+        strokeWidth="5.5"
+        strokeLinecap="round"
+      />
+
+      {/* Sidewall Accent Ticks between the two stripe arcs */}
+      <circle cx="23" cy="60" r="2.3" fill={config.stripeColor} />
+      {!showLabelBadge && <circle cx="89" cy="60" r="2.3" fill={config.stripeColor} />}
+
+      {/* Inner Tire Bead & Carbon-Alloy 18" F1 Wheel Rim */}
+      <circle cx="56" cy="60" r="24" fill="#090a0f" stroke="#33384d" strokeWidth="2.2" />
+
+      {/* Glowing Carbon Ceramic Brake Disc & Caliper inside Rim */}
+      <circle cx="56" cy="60" r="17" fill="#181b26" stroke="#252a3a" strokeWidth="1.5" />
+      <path
+        d="M 43 49 A 16 16 0 0 1 54 44"
+        stroke={config.stripeColor}
+        strokeWidth="4.5"
+        strokeLinecap="round"
+      />
+
+      {/* 10-Spoke Forged Magnesium F1 Wheel Spokes */}
+      <g stroke="#434963" strokeWidth="2.2" strokeLinecap="round">
+        <line x1="56" y1="36" x2="56" y2="84" />
+        <line x1="32" y1="60" x2="80" y2="60" />
+        <line x1="39" y1="43" x2="73" y2="77" />
+        <line x1="73" y1="43" x2="39" y2="77" />
+      </g>
+
+      {/* Wheel Hub & Colored Center Lock Nut (Porca Central F1) */}
+      <circle cx="56" cy="60" r="8.5" fill="#0e1017" stroke="#525875" strokeWidth="1.8" />
+      <circle cx="56" cy="60" r="4.5" fill={config.stripeColor} />
+      <circle cx="56" cy="60" r="1.8" fill="#070709" />
+
+      {/* Compound Code Pill Badge on the Right Sidewall */}
+      {showLabelBadge && (
+        <g>
+          <rect
+            x="74"
+            y="50"
+            width="30"
+            height="20"
+            rx="6"
+            fill="#070709"
+            stroke={config.stripeColor}
+            strokeWidth="2"
+          />
+          <text
+            x="89"
+            y="63.5"
+            textAnchor="middle"
+            fill={config.stripeColor}
+            fontSize="10.5"
+            fontFamily="monospace"
+            fontWeight="900"
+          >
+            {config.code}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
 

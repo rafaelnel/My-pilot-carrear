@@ -82,11 +82,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
     <>
       {!isOnline && (
         <div
-          className="min-h-[38px] px-2.5 py-1.5 bg-amber-500/15 border border-amber-500/40 text-amber-300 rounded-xl text-[10px] font-mono font-bold flex items-center gap-1.5 shrink-0"
+          className="min-h-[32px] px-2 py-1 bg-amber-500/15 border border-amber-500/40 text-amber-300 rounded-xl text-[10px] font-mono font-bold flex items-center gap-1 shrink-0"
           title="Modo Offline Ativo — Seus pilotos permanecem salvos no cache local do aparelho"
         >
-          <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span className="hidden sm:inline">MODO OFFLINE</span>
+          <WifiOff className="w-3 h-3 text-amber-400 shrink-0" />
+          <span className="hidden sm:inline">OFFLINE</span>
         </div>
       )}
 
@@ -94,10 +94,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
         <button
           type="button"
           onClick={handleInstallClick}
-          className="min-h-[38px] px-3 py-1.5 bg-[#e6ff55]/15 hover:bg-[#e6ff55] text-[#e6ff55] hover:text-black border border-[#e6ff55]/50 rounded-xl text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1.5 shadow-sm shrink-0 relative z-20"
+          className="min-h-[32px] px-2.5 py-1 bg-[#e6ff55]/15 hover:bg-[#e6ff55] text-[#e6ff55] hover:text-black border border-[#e6ff55]/50 rounded-xl text-[10px] sm:text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 shadow-sm shrink-0 relative z-20"
           title="Instalar o Apex GP na tela inicial do seu celular ou computador"
         >
-          <Download className="w-3.5 h-3.5 shrink-0" />
+          <Download className="w-3 h-3 shrink-0" />
           <span>INSTALAR APP</span>
         </button>
       )}

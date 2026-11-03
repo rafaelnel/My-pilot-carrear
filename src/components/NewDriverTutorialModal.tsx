@@ -101,7 +101,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
       },
       {
         title: 'Riscos Reais no Modo Estratégico (1 a 2 min)',
-        desc: 'Pneu errado na chuva ou abusar do modo Agressivo na pista molhada causa atraso, derrapagens e risco de acidente. Ultrapassagens têm 5% de risco no seco (10% na chuva) e todo carro tem 1% de chance de falha no motor.',
+        desc: 'Pneu errado ou usar Ataque na chuva pode causar derrapagens, e toda derrapagem tem risco de acidente (sozinho ou atingindo outro carro próximo). Ultrapassagens também têm risco de colisão entre os carros e o motor pode sofrer falha mecânica.',
         tag: 'REALISMO',
         color: 'text-amber-300 border-amber-400/40 bg-amber-500/10',
       },

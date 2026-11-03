@@ -147,6 +147,7 @@ export interface Driver {
   };
   claimedMilestones?: string[]; // IDs das conquistas resgatadas
   raceMode?: RaceMode; // Modo de corrida selecionado na carreira (Rápido ou Estratégico)
+  seasonAttributeHistory?: Record<number, DriverAttributes>; // Evolução dos atributos por etapa da temporada (0 = Início, 1..5 = Etapas)
   lastSaved?: string;
 }
 
