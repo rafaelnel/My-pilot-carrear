@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "UserSave": {
+      "title": "UserSave",
+      "description": "Stores a player's 4 career driver slots, game settings, and last deleted driver backup synchronized with Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The authenticated Firebase user UID who owns this save document."
+        },
+        "slotsJson": {
+          "type": "string",
+          "description": "Serialized JSON array representing the 4 career driver slots ((Driver | null)[])."
+        },
+        "settingsJson": {
+          "type": "string",
+          "description": "Serialized JSON object representing the player's GameSettings preferences."
+        },
+        "lastDeletedDriverJson": {
+          "type": "string",
+          "description": "Serialized JSON object representing the last deleted driver slot for recovery, or empty string."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of the last cloud synchronization."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the authenticated Google user."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile photo URL of the authenticated Google user."
+        }
+      },
+      "required": ["uid", "slotsJson", "settingsJson", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/userSaves/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserSave"
+      },
+      "description": "Per-user cloud save document keyed by Firebase Auth UID."
+    }
+  }
+}

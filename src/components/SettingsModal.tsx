@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Settings, Volume2, VolumeX, Monitor, Smartphone, FastForward, ShieldAlert, Bell, Check, X, Save } from 'lucide-react';
+import { Settings, Volume2, VolumeX, Monitor, Smartphone, FastForward, ShieldAlert, Bell, Check, X, Save, Home, Cloud, LogOut, RefreshCw, UserCheck } from 'lucide-react';
 import { GameSettings } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
+import type { User } from '../firebase';
 
 interface SettingsModalProps {
   isOpen: boolean;
   settings: GameSettings;
   onSave: (newSettings: GameSettings) => void;
   onClose: () => void;
+  onReturnToSlots?: () => void;
+  currentUser?: User | null;
+  cloudSyncStatus?: 'idle' | 'syncing' | 'synced' | 'error';
+  lastCloudSyncAt?: string | null;
+  onGoogleSignIn?: () => void;
+  onGoogleSignOut?: () => void;
+  onForceCloudSync?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -16,6 +24,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onSave,
   onClose,
+  onReturnToSlots,
+  currentUser,
+  cloudSyncStatus = 'idle',
+  lastCloudSyncAt,
+  onGoogleSignIn,
+  onGoogleSignOut,
+  onForceCloudSync,
 }) => {
   const [tempSettings, setTempSettings] = useState<GameSettings>(settings);
 
@@ -28,13 +43,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   if (!isOpen) return null;
 
+  // Apply settings changes and remain in current paddock/game
+  const handleApplyAndStayInGame = () => {
+    onSave(tempSettings);
+    onClose();
+  };
+
+  // Save current game progress and exit to driver slots screen
   const handleSaveAndExit = () => {
     onSave(tempSettings);
+    if (onReturnToSlots) {
+      onReturnToSlots();
+    } else {
+      onClose();
+    }
   };
 
   const handleExitWithoutSaving = () => {
     onClose();
   };
+
+  const formattedSyncTime = lastCloudSyncAt
+    ? new Date(lastCloudSyncAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : null;
 
   return (
     <AnimatePresence>
@@ -82,6 +113,103 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* Config Options Body */}
             <div className="space-y-2.5 relative z-10 flex-1 min-h-0 overflow-y-auto pr-0.5">
+              {/* 0. Conta Google & Sincronização na Nuvem (Firebase Cloud Save) */}
+              <div className="bg-[#070709] border border-[#38bdf8]/30 rounded-2xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Cloud className="w-4 h-4 text-[#38bdf8] shrink-0" />
+                    <span className="text-xs font-display font-black italic uppercase text-white tracking-wide truncate">
+                      Conta Google & Cloud Save (Firebase)
+                    </span>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase border shrink-0 ${
+                      currentUser
+                        ? cloudSyncStatus === 'syncing'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+                          : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : 'bg-white/5 text-[#8e8e9c] border-white/10'
+                    }`}
+                  >
+                    {currentUser
+                      ? cloudSyncStatus === 'syncing'
+                        ? 'Sincronizando...'
+                        : formattedSyncTime
+                        ? `Nuvem OK (${formattedSyncTime})`
+                        : 'Sincronizado'
+                      : 'Modo Offline'}
+                  </span>
+                </div>
+
+                {currentUser ? (
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 bg-[#14141c] border border-white/10 rounded-xl p-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {currentUser.photoURL ? (
+                        <img
+                          src={currentUser.photoURL}
+                          alt={currentUser.displayName || 'Avatar'}
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 rounded-full border border-[#38bdf8]/50 shrink-0 object-cover"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-[#38bdf8]/20 border border-[#38bdf8]/40 text-[#38bdf8] flex items-center justify-center font-display font-black text-xs shrink-0">
+                          <UserCheck className="w-4 h-4" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-display font-black italic uppercase text-white truncate">
+                          {currentUser.displayName || 'Piloto Conectado'}
+                        </div>
+                        <div className="text-[10px] font-mono text-[#8e8e9c] truncate">
+                          {currentUser.email || 'Seus 4 slots e configurações estão salvos na nuvem'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end shrink-0">
+                      {onForceCloudSync && (
+                        <button
+                          type="button"
+                          onClick={onForceCloudSync}
+                          disabled={cloudSyncStatus === 'syncing'}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#38bdf8]/15 hover:bg-[#38bdf8]/25 text-[#38bdf8] border border-[#38bdf8]/40 text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1"
+                          title="Sincronizar slots e configurações agora"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                          <span>SINCRONIZAR</span>
+                        </button>
+                      )}
+                      {onGoogleSignOut && (
+                        <button
+                          type="button"
+                          onClick={onGoogleSignOut}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#191924] hover:bg-red-500/20 text-[#8e8e9c] hover:text-red-300 border border-white/10 hover:border-red-500/40 text-[10px] font-mono font-bold transition-all cursor-pointer flex items-center gap-1"
+                          title="Desconectar conta Google e continuar offline"
+                        >
+                          <LogOut className="w-3 h-3" />
+                          <span>SAIR</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 bg-[#14141c] border border-white/10 rounded-xl p-2.5">
+                    <p className="text-[10px] font-mono text-[#8e8e9c] leading-snug">
+                      Você está jogando no modo local. Conecte sua conta Google para salvar e sincronizar seus <strong className="text-white">4 slots de carreira</strong> e <strong className="text-white">configurações</strong> na nuvem.
+                    </p>
+                    {onGoogleSignIn && (
+                      <button
+                        type="button"
+                        onClick={onGoogleSignIn}
+                        className="w-full sm:w-auto px-3 py-2 rounded-xl bg-[#38bdf8] hover:brightness-110 text-black font-display font-black italic uppercase text-[11px] tracking-wide transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-[#38bdf8]/20"
+                      >
+                        <Cloud className="w-3.5 h-3.5" />
+                        <span>ENTRAR COM GOOGLE</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
               
               {/* 1. Áudio e Efeitos Sonoros */}
               <div className="bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2">
@@ -272,23 +400,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             </div>
 
-            {/* Modal Footer with "Sair" and "Salvar e Sair" Buttons */}
+            {/* Modal Footer with "VOLTAR AO JOGO" and "SALVAR E SAIR" (Salva o jogo atual e sai para os slots) */}
             <div className="pt-2.5 border-t border-white/10 grid grid-cols-2 gap-2.5 relative z-10 shrink-0">
               <button
                 type="button"
-                onClick={handleExitWithoutSaving}
-                className="py-2.5 px-4 rounded-2xl bg-[#191924] hover:bg-[#242434] text-white font-display font-black italic uppercase text-xs tracking-wider border border-white/10 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                onClick={handleApplyAndStayInGame}
+                className="py-2.5 px-3 sm:px-4 rounded-2xl bg-[#191924] hover:bg-[#242434] text-white font-display font-black italic uppercase text-xs tracking-wider border border-white/10 transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                title="Aplicar preferências e continuar no jogo"
               >
-                <X className="w-4 h-4 text-[#ff5f8f]" />
-                <span>SAIR</span>
+                <Check className="w-4 h-4 text-[#e6ff55] shrink-0" />
+                <span>VOLTAR AO JOGO</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleSaveAndExit}
-                className="py-2.5 px-4 rounded-2xl bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-xs tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#e6ff55]/20"
+                className="py-2.5 px-3 sm:px-4 rounded-2xl bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-xs tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#e6ff55]/20"
+                title="Salvar o jogo atual e sair para os slots de pilotos"
               >
-                <Save className="w-4 h-4 fill-current" />
+                <Home className="w-4 h-4 fill-current shrink-0" />
                 <span>SALVAR E SAIR</span>
               </button>
             </div>

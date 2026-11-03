@@ -156,224 +156,751 @@ export function CategoryCarVector({
   helmetColor = '#facc15',
   className = 'w-full h-40'
 }: CarVectorProps) {
+  const uid = React.useId().replace(/:/g, '');
+
   if (category === 'kart') {
     return (
-      <svg viewBox="0 0 500 220" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-        {/* Drop shadow */}
-        <rect x="115" y="34" width="285" height="162" rx="32" fill="#000000" fillOpacity="0.35" />
+      <svg viewBox="0 0 520 230" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+        <defs>
+          <linearGradient id={`kart-body-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={teamColor} />
+            <stop offset="50%" stopColor={teamColor} />
+            <stop offset="100%" stopColor="#090d16" stopOpacity="0.85" />
+          </linearGradient>
+          <linearGradient id={`kart-sheen-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.38" />
+            <stop offset="50%" stopColor="#ffffff" stopOpacity="0.0" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.35" />
+          </linearGradient>
+          <linearGradient id={`kart-tire-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#0f131d" />
+            <stop offset="35%" stopColor="#262c3d" />
+            <stop offset="65%" stopColor="#1a1f2c" />
+            <stop offset="100%" stopColor="#090b10" />
+          </linearGradient>
+          <linearGradient id={`kart-carbon-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1e293b" />
+            <stop offset="50%" stopColor="#0f172a" />
+            <stop offset="100%" stopColor="#090d16" />
+          </linearGradient>
+          <linearGradient id={`kart-metal-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#64748b" />
+            <stop offset="50%" stopColor="#e2e8f0" />
+            <stop offset="100%" stopColor="#475569" />
+          </linearGradient>
+        </defs>
 
-        {/* Rear Bumper */}
-        <path d="M110 42 L126 42 L126 178 L110 178 C102 178, 98 168, 98 155 L98 65 C98 52, 102 42, 110 42 Z" fill="#334155" stroke="#0f172a" strokeWidth="5" />
+        {/* Multi-layered soft ground shadow */}
+        <ellipse cx="262" cy="115" rx="182" ry="88" fill="#000000" fillOpacity="0.35" />
+        <rect x="98" y="28" width="322" height="174" rx="40" fill="#000000" fillOpacity="0.28" />
 
-        {/* Rear Tires */}
-        <rect x="132" y="20" width="52" height="36" rx="8" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="132" y="164" width="52" height="36" rx="8" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
+        {/* CIK-FIA Rear Protection Bumper */}
+        <path
+          d="M90 36 L114 36 L114 194 L90 194 C78 194, 74 182, 74 166 L74 64 C74 48, 78 36, 90 36 Z"
+          fill={`url(#kart-carbon-${uid})`}
+          stroke="#090d16"
+          strokeWidth="3.5"
+        />
+        <rect x="80" y="48" width="8" height="134" rx="4" fill={teamColor} fillOpacity="0.85" />
+        <rect x="82" y="102" width="5" height="26" rx="2" fill="#ef4444" />
 
-        {/* Front Tires */}
-        <rect x="296" y="28" width="44" height="30" rx="7" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="296" y="162" width="44" height="30" rx="7" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
+        {/* Rear Solid Live Axle, Brake Disc & Sprocket Carrier */}
+        <rect x="138" y="38" width="16" height="154" fill={`url(#kart-metal-${uid})`} stroke="#090d16" strokeWidth="2.5" />
+        <rect x="131" y="96" width="6" height="34" rx="2" fill="#94a3b8" stroke="#090d16" strokeWidth="2" />
+        <rect x="155" y="132" width="5" height="28" rx="1.5" fill="#facc15" stroke="#090d16" strokeWidth="1.5" />
 
-        {/* Kart Tubular Frame & Floorpan */}
-        <path d="M126 62 L345 62 L370 85 L370 135 L345 158 L126 158 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <path d="M140 72 L330 72 M140 148 L330 148" stroke={teamColor} strokeWidth="6" strokeLinecap="round" />
+        {/* Wide Rear Slick Tires (Top & Bottom) with Magnesium Rims */}
+        <g>
+          <rect x="112" y="10" width="68" height="44" rx="10" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="120" y="15" width="52" height="8" rx="3" fill="#ffffff" fillOpacity="0.09" />
+          <rect x="128" y="48" width="36" height="6" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
 
-        {/* Sidepods (Team Color) */}
-        <path d="M192 26 L282 30 C292 32, 294 48, 284 58 L192 58 C184 58, 182 26, 192 26 Z" fill={teamColor} stroke="#0f172a" strokeWidth="5" />
-        <path d="M192 194 L282 190 C292 188, 294 172, 284 162 L192 162 C184 162, 182 194, 192 194 Z" fill={teamColor} stroke="#0f172a" strokeWidth="5" />
-        {/* Sidepod Accents */}
-        <path d="M204 35 L270 38" stroke={secondaryColor} strokeWidth="5" strokeLinecap="round" />
-        <path d="M204 185 L270 182" stroke={secondaryColor} strokeWidth="5" strokeLinecap="round" />
+          <rect x="112" y="176" width="68" height="44" rx="10" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="120" y="182" width="52" height="8" rx="3" fill="#ffffff" fillOpacity="0.09" />
+          <rect x="128" y="176" width="36" height="6" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
+        </g>
 
-        {/* Front Fairing & Nose Cone */}
-        <path d="M342 46 C378 52, 398 78, 398 110 C398 142, 378 168, 342 174 L332 152 L356 132 L356 88 L332 68 Z" fill={teamColor} stroke="#0f172a" strokeWidth="5" />
-        {/* Nassau Panel (Number Plate) */}
-        <path d="M286 92 L366 96 C376 98, 376 122, 366 124 L286 128 Z" fill={teamColor} stroke="#0f172a" strokeWidth="5" />
-        <path d="M300 100 L345 103 L345 117 L300 120 Z" fill="#facc15" />
+        {/* Front Steering Knuckles & Tie Rods */}
+        <path d="M332 48 L302 98 M332 182 L302 132" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
+        <path d="M318 46 L342 46 M318 184 L342 184" stroke={teamColor} strokeWidth="5" strokeLinecap="round" />
 
-        {/* 2-Stroke Engine & Exhaust (Right Rear) */}
-        <rect x="144" y="122" width="46" height="32" rx="5" fill="#94a3b8" stroke="#0f172a" strokeWidth="4.5" />
-        <rect x="152" y="128" width="20" height="20" rx="3" fill="#ef4444" stroke="#0f172a" strokeWidth="3" />
-        <rect x="122" y="75" width="22" height="58" rx="9" fill="#64748b" stroke="#0f172a" strokeWidth="4.5" />
+        {/* Front Slick Tires (Slightly angled & narrower) with Magnesium Rims */}
+        <g>
+          <rect x="302" y="18" width="56" height="36" rx="9" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="310" y="23" width="40" height="6" rx="2.5" fill="#ffffff" fillOpacity="0.1" />
+          <rect x="316" y="49" width="28" height="5" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
 
-        {/* Bucket Seat & Steering Wheel */}
-        <path d="M185 74 C215 74, 240 82, 240 110 C240 138, 215 146, 185 146 C172 146, 166 132, 166 110 C166 88, 172 74, 185 74 Z" fill="#0f172a" stroke="#334155" strokeWidth="4" />
-        <circle cx="272" cy="110" r="16" stroke="#0f172a" strokeWidth="6" fill="none" />
-        {/* Driver Helmet Top View */}
-        <circle cx="212" cy="110" r="18" fill={helmetColor} stroke="#0f172a" strokeWidth="4.5" />
-        <path d="M222 98 C230 104, 230 116, 222 122" stroke="#090d16" strokeWidth="6" strokeLinecap="round" />
+          <rect x="302" y="176" width="56" height="36" rx="9" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="310" y="181" width="40" height="6" rx="2.5" fill="#ffffff" fillOpacity="0.1" />
+          <rect x="316" y="176" width="28" height="5" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
+        </g>
+
+        {/* Chromoly Tubular Chassis Frame & Carbon Floorpan */}
+        <path
+          d="M114 64 L352 64 L384 86 L384 144 L352 166 L114 166 Z"
+          fill={`url(#kart-carbon-${uid})`}
+          stroke="#090d16"
+          strokeWidth="3.5"
+        />
+        {/* Exposed Factory Colored Chassis Tubes */}
+        <path
+          d="M120 68 L346 68 L374 90 M120 162 L346 162 L374 140 M188 68 L188 162 M282 68 L282 162"
+          stroke={teamColor}
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Floorpan Non-Slip Grip Panels & Sponsor Stripe */}
+        <path d="M250 76 L342 76 L362 92 L250 92 Z" fill="#090d16" fillOpacity="0.7" />
+        <path d="M250 154 L342 154 L362 138 L250 138 Z" fill="#090d16" fillOpacity="0.7" />
+        <line x1="256" y1="115" x2="365" y2="115" stroke={secondaryColor} strokeWidth="2.5" strokeDasharray="6 4" strokeOpacity="0.5" />
+
+        {/* Sculpted Aerodynamic Sidepods (Left & Right) */}
+        <g>
+          {/* Left Sidepod (Top) */}
+          <path
+            d="M188 18 L284 22 C298 24, 302 42, 290 58 L186 58 C176 58, 174 18, 188 18 Z"
+            fill={teamColor}
+            stroke="#090d16"
+            strokeWidth="3.5"
+          />
+          <path
+            d="M188 18 L284 22 C298 24, 302 42, 290 58 L186 58 C176 58, 174 18, 188 18 Z"
+            fill={`url(#kart-sheen-${uid})`}
+          />
+          <path d="M196 26 L278 30 L272 42 L192 40 Z" fill={secondaryColor} />
+          <path d="M200 47 L266 49" stroke="#090d16" strokeWidth="3" strokeLinecap="round" />
+
+          {/* Right Sidepod (Bottom) */}
+          <path
+            d="M188 212 L284 208 C298 206, 302 188, 290 172 L186 172 C176 172, 174 212, 188 212 Z"
+            fill={teamColor}
+            stroke="#090d16"
+            strokeWidth="3.5"
+          />
+          <path
+            d="M188 212 L284 208 C298 206, 302 188, 290 172 L186 172 C176 172, 174 212, 188 212 Z"
+            fill={`url(#kart-sheen-${uid})`}
+          />
+          <path d="M196 204 L278 200 L272 188 L192 190 Z" fill={secondaryColor} />
+          <path d="M200 183 L266 181" stroke="#090d16" strokeWidth="3" strokeLinecap="round" />
+        </g>
+
+        {/* Liquid-Cooled Radiator (Left Side) & 125cc 2-Stroke Engine + Tuned Exhaust (Right Side) */}
+        <g>
+          {/* Aluminum Tilted Radiator on Left */}
+          <rect x="208" y="54" width="38" height="14" rx="3" fill={`url(#kart-metal-${uid})`} stroke="#090d16" strokeWidth="2.5" />
+          <line x1="214" y1="56" x2="214" y2="66" stroke="#1e293b" strokeWidth="1.5" />
+          <line x1="220" y1="56" x2="220" y2="66" stroke="#1e293b" strokeWidth="1.5" />
+          <line x1="226" y1="56" x2="226" y2="66" stroke="#1e293b" strokeWidth="1.5" />
+          <line x1="232" y1="56" x2="232" y2="66" stroke="#1e293b" strokeWidth="1.5" />
+          <line x1="238" y1="56" x2="238" y2="66" stroke="#1e293b" strokeWidth="1.5" />
+
+          {/* 2-Stroke Engine Block & CNC Anodized Head on Right */}
+          <rect x="190" y="132" width="54" height="36" rx="6" fill={`url(#kart-metal-${uid})`} stroke="#090d16" strokeWidth="3" />
+          <rect x="200" y="138" width="26" height="24" rx="4" fill="#ef4444" stroke="#090d16" strokeWidth="2" />
+          <line x1="204" y1="143" x2="222" y2="143" stroke="#fca5a5" strokeWidth="1.8" />
+          <line x1="204" y1="150" x2="222" y2="150" stroke="#fca5a5" strokeWidth="1.8" />
+          <line x1="204" y1="157" x2="222" y2="157" stroke="#fca5a5" strokeWidth="1.8" />
+          {/* Intake Airbox */}
+          <ellipse cx="256" cy="148" rx="14" ry="10" fill="#0f172a" stroke={secondaryColor} strokeWidth="2" />
+          {/* Tuned Expansion Exhaust Chamber & Carbon Silencer */}
+          <path
+            d="M190 148 C168 152, 148 144, 134 128 L114 126 L114 82 L134 82 C148 92, 166 116, 190 138 Z"
+            fill="#475569"
+            stroke="#090d16"
+            strokeWidth="3"
+          />
+          <rect x="108" y="76" width="20" height="52" rx="8" fill="#1e293b" stroke="#090d16" strokeWidth="2.5" />
+        </g>
+
+        {/* Front Aerodynamic Fairing (Spoiler) & Nassau Panel */}
+        <path
+          d="M360 36 C410 42, 438 72, 438 115 C438 158, 410 188, 360 194 L344 168 L374 144 L374 86 L344 62 Z"
+          fill={teamColor}
+          stroke="#090d16"
+          strokeWidth="3.5"
+        />
+        <path
+          d="M360 36 C410 42, 438 72, 438 115 C438 158, 410 188, 360 194 L344 168 L374 144 L374 86 L344 62 Z"
+          fill={`url(#kart-sheen-${uid})`}
+        />
+        {/* Front Spoiler Secondary Wings & Number Plate */}
+        <path d="M368 48 C398 54, 418 74, 422 96 L386 92 L362 66 Z" fill={secondaryColor} />
+        <path d="M368 182 C398 176, 418 156, 422 134 L386 138 L362 164 Z" fill={secondaryColor} />
+
+        {/* Nassau Center Fairing & Yellow Competition Number Plate */}
+        <path
+          d="M292 88 L388 94 C402 96, 402 134, 388 136 L292 142 C282 138, 282 92, 292 88 Z"
+          fill={teamColor}
+          stroke="#090d16"
+          strokeWidth="3.5"
+        />
+        <path d="M318 98 L374 101 L374 129 L318 132 Z" fill="#facc15" stroke="#090d16" strokeWidth="2.5" />
+        <path d="M336 108 L358 108 M336 115 L354 115 M336 122 L358 122" stroke="#090d16" strokeWidth="2.5" strokeLinecap="round" />
+
+        {/* Fiberglass Racing Bucket Seat, Driver Shoulders, Steering Wheel & Helmet */}
+        <path
+          d="M184 74 C220 74, 248 84, 248 115 C248 146, 220 156, 184 156 C168 156, 160 140, 160 115 C160 90, 168 74, 184 74 Z"
+          fill="#090d16"
+          stroke="#334155"
+          strokeWidth="3.5"
+        />
+        {/* Driver Racing Suit Torso & Arms reaching Steering Wheel */}
+        <path
+          d="M214 84 C242 84, 268 92, 276 98 L276 132 C268 138, 242 146, 214 146 Z"
+          fill={teamColor}
+          stroke="#090d16"
+          strokeWidth="2.5"
+        />
+        <path d="M226 88 L268 98 M226 142 L268 132" stroke={secondaryColor} strokeWidth="3.5" strokeLinecap="round" />
+
+        {/* Kart Steering Wheel & MyChron Digital Telemetry Display */}
+        <circle cx="282" cy="115" r="17" stroke="#090d16" strokeWidth="6" fill="none" />
+        <path d="M282 98 A17 17 0 0 1 299 115" stroke={secondaryColor} strokeWidth="3" strokeLinecap="round" />
+        <rect x="275" y="107" width="12" height="16" rx="2.5" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
+        {/* Driver Gloved Hands */}
+        <circle cx="282" cy="98" r="5" fill={secondaryColor} stroke="#090d16" strokeWidth="2" />
+        <circle cx="282" cy="132" r="5" fill={secondaryColor} stroke="#090d16" strokeWidth="2" />
+
+        {/* Driver Helmet Top-Down View with Visor & Spoiler */}
+        <circle cx="214" cy="115" r="21" fill={helmetColor} stroke="#090d16" strokeWidth="3.5" />
+        <path d="M198 106 L224 106 L220 124 L198 124 Z" fill={secondaryColor} fillOpacity="0.45" />
+        <path d="M225 99 C236 106, 236 124, 225 131" stroke="#090d16" strokeWidth="6.5" strokeLinecap="round" />
+        <path d="M227 103 C234 108, 234 122, 227 127" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="208" cy="109" r="4" fill="#ffffff" fillOpacity="0.55" />
       </svg>
     );
   }
 
   if (category === 'f3') {
     return (
-      <svg viewBox="0 0 560 220" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-        {/* Shadow */}
-        <path d="M75 50 L485 50 L495 182 L75 182 Z" fill="#000000" fillOpacity="0.3" />
+      <svg viewBox="0 0 580 230" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+        <defs>
+          <linearGradient id={`f3-body-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#090d16" stopOpacity="0.45" />
+            <stop offset="22%" stopColor={teamColor} />
+            <stop offset="50%" stopColor={teamColor} />
+            <stop offset="78%" stopColor={teamColor} />
+            <stop offset="100%" stopColor="#090d16" stopOpacity="0.55" />
+          </linearGradient>
+          <linearGradient id={`f3-highlight-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.0" />
+            <stop offset="45%" stopColor="#ffffff" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#ffffff" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
+          </linearGradient>
+          <linearGradient id={`f3-carbon-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1e293b" />
+            <stop offset="50%" stopColor="#0f172a" />
+            <stop offset="100%" stopColor="#070a10" />
+          </linearGradient>
+          <linearGradient id={`f3-tire-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#0d1017" />
+            <stop offset="30%" stopColor="#252b3b" />
+            <stop offset="70%" stopColor="#181c26" />
+            <stop offset="100%" stopColor="#090b10" />
+          </linearGradient>
+        </defs>
 
-        {/* Front Wing (Left) */}
-        <path d="M72 42 L106 42 L106 178 L72 178 L66 164 L66 56 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="74" y="45" width="24" height="24" fill={teamColor} stroke="#0f172a" strokeWidth="3.5" />
-        <rect x="74" y="151" width="24" height="24" fill={teamColor} stroke="#0f172a" strokeWidth="3.5" />
+        {/* Ground Effect Shadow */}
+        <ellipse cx="290" cy="115" rx="235" ry="86" fill="#000000" fillOpacity="0.38" />
+        <path d="M58 44 L505 44 L518 188 L58 188 Z" fill="#000000" fillOpacity="0.26" />
 
-        {/* Suspension Arms */}
-        <path d="M148 45 L188 88 M168 45 L198 88 M148 175 L188 132 M168 175 L198 132" stroke="#0f172a" strokeWidth="5" />
-        <path d="M385 45 L355 85 M405 45 L375 85 M385 175 L355 135 M405 175 L375 135" stroke="#0f172a" strokeWidth="5" />
+        {/* Dallara F3 Multi-Element Front Wing (Left) */}
+        <g>
+          <path
+            d="M54 32 L98 38 L92 115 L98 192 L54 198 L46 172 L46 58 Z"
+            fill={`url(#f3-carbon-${uid})`}
+            stroke="#090d16"
+            strokeWidth="3.5"
+          />
+          {/* Front Wing Secondary & Team Flaps */}
+          <path d="M58 38 L90 42 L86 86 L54 82 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <path d="M58 192 L90 188 L86 144 L54 148 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <path d="M72 40 L88 42 L85 84 L70 82 Z" fill={secondaryColor} fillOpacity="0.9" />
+          <path d="M72 190 L88 188 L85 146 L70 148 Z" fill={secondaryColor} fillOpacity="0.9" />
+          {/* Front Wing Endplates */}
+          <rect x="48" y="28" width="48" height="8" rx="3" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <rect x="48" y="194" width="48" height="8" rx="3" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+        </g>
 
-        {/* Wheels */}
-        <rect x="128" y="18" width="58" height="36" rx="9" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="128" y="166" width="58" height="36" rx="9" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="372" y="16" width="66" height="42" rx="10" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="372" y="162" width="66" height="42" rx="10" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
+        {/* Double-Wishbone Carbon Suspension & Pushrods */}
+        <g stroke="#1e293b" strokeWidth="4.5" strokeLinecap="round">
+          <path d="M148 48 L194 94 M174 48 L208 94 M148 182 L194 136 M174 182 L208 136" />
+          <path d="M402 46 L368 88 M428 46 L390 88 M402 184 L368 142 M428 184 L390 142" />
+        </g>
+        <g stroke="#64748b" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M160 50 L200 94 M160 180 L200 136 M414 48 L378 88 M414 182 L378 142" />
+        </g>
 
-        {/* Floor / Underbody */}
-        <path d="M210 52 L365 56 L365 164 L210 168 Z" fill="#0f172a" />
+        {/* Pirelli F3 Racing Tires (Front & Rear) */}
+        <g>
+          {/* Front Left & Right */}
+          <rect x="126" y="14" width="64" height="38" rx="10" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="134" y="19" width="48" height="7" rx="3" fill="#ffffff" fillOpacity="0.1" />
+          <line x1="136" y1="48" x2="180" y2="48" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
 
-        {/* Main F3 Bodywork & Sidepods (Pointing Left like reference) */}
+          <rect x="126" y="178" width="64" height="38" rx="10" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="134" y="183" width="48" height="7" rx="3" fill="#ffffff" fillOpacity="0.1" />
+          <line x1="136" y1="182" x2="180" y2="182" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+
+          {/* Rear Left & Right */}
+          <rect x="386" y="12" width="72" height="44" rx="11" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="396" y="18" width="52" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.1" />
+          <line x1="398" y1="52" x2="446" y2="52" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+
+          <rect x="386" y="174" width="72" height="44" rx="11" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="396" y="180" width="52" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.1" />
+          <line x1="398" y1="178" x2="446" y2="178" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+        </g>
+
+        {/* Carbon Underfloor, Bargeboards & Diffuser */}
         <path
-          d="M55 110 C55 96, 120 90, 195 86 L225 56 C255 48, 315 54, 365 76 L435 88 L435 132 L365 144 C315 166, 255 172, 225 164 L195 134 C120 130, 55 124, 55 110 Z"
-          fill={teamColor}
-          stroke="#0f172a"
-          strokeWidth="5.5"
+          d="M210 46 L382 52 L390 178 L210 184 L198 152 L198 78 Z"
+          fill={`url(#f3-carbon-${uid})`}
+          stroke="#1e293b"
+          strokeWidth="2.5"
+        />
+        <path d="M220 52 L286 52 M220 178 L286 178" stroke={teamColor} strokeWidth="3.5" strokeLinecap="round" />
+
+        {/* Main Dallara F3 Sculpted Monocoque, Sidepods & Engine Cover */}
+        <path
+          d="M38 115 C38 99, 114 93, 200 88 L230 52 C266 44, 330 52, 380 78 L452 92 L452 138 L380 152 C330 178, 266 186, 230 178 L200 142 C114 137, 38 131, 38 115 Z"
+          fill={`url(#f3-body-${uid})`}
+          stroke="#090d16"
+          strokeWidth="4"
           strokeLinejoin="round"
         />
 
-        {/* White / Secondary Livery Sweep */}
+        {/* Dynamic Secondary Livery Graphics on Sidepods & Nose */}
         <path
-          d="M150 96 C205 92, 240 66, 295 66 C265 82, 260 95, 340 98 L340 122 C260 125, 265 138, 295 154 C240 154, 205 128, 150 124 Z"
+          d="M138 97 C198 93, 238 62, 304 62 C272 80, 268 96, 358 100 L358 130 C268 134, 272 150, 304 168 C238 168, 198 137, 138 133 Z"
+          fill={secondaryColor}
+          fillOpacity="0.92"
+        />
+        <path
+          d="M38 115 C38 105, 62 101, 86 99 L86 131 C62 129, 38 125, 38 115 Z"
           fill={secondaryColor}
         />
 
-        {/* Cockpit & Halo */}
-        <rect x="235" y="88" width="68" height="44" rx="16" fill="#0f172a" stroke="#334155" strokeWidth="4" />
-        {/* Driver Helmet */}
-        <circle cx="268" cy="110" r="14" fill={helmetColor} stroke="#0f172a" strokeWidth="3.5" />
-        {/* Halo Titanium Bar */}
-        <path d="M218 110 L248 110 M245 110 C245 86, 288 86, 295 94 M245 110 C245 134, 288 134, 295 126" stroke="#e2e8f0" strokeWidth="5.5" strokeLinecap="round" />
+        {/* Glossy Centerline Specular Reflection */}
+        <path
+          d="M42 115 C42 102, 116 96, 200 90 L380 82 L448 94 L448 136 L380 148 L200 140 C116 134, 42 128, 42 115 Z"
+          fill={`url(#f3-highlight-${uid})`}
+        />
 
-        {/* Rear Wing (Right) */}
-        <path d="M438 56 L478 56 L478 164 L438 164 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <rect x="446" y="62" width="24" height="96" fill={secondaryColor} stroke="#0f172a" strokeWidth="3.5" />
-        <rect x="436" y="52" width="44" height="10" fill={teamColor} stroke="#0f172a" strokeWidth="3.5" />
-        <rect x="436" y="158" width="44" height="10" fill={teamColor} stroke="#0f172a" strokeWidth="3.5" />
+        {/* Sidepod Radiator Inlets & Engine Cover Shark Fin */}
+        <path d="M222 58 L234 54 L230 82 L218 84 Z" fill="#090d16" />
+        <path d="M222 172 L234 176 L230 148 L218 146 Z" fill="#090d16" />
+        <line x1="342" y1="115" x2="452" y2="115" stroke="#090d16" strokeWidth="4.5" />
+        <line x1="348" y1="115" x2="446" y2="115" stroke={secondaryColor} strokeWidth="1.8" />
+
+        {/* Cockpit Cell, Steering Wheel, Driver Helmet & Titanium Halo */}
+        <rect x="238" y="90" width="76" height="50" rx="18" fill="#070a10" stroke="#1e293b" strokeWidth="3" />
+        {/* Driver Shoulders & Steering Wheel */}
+        <path d="M268 95 C284 95, 294 102, 294 115 C294 128, 284 135, 268 135 Z" fill={teamColor} />
+        <rect x="246" y="106" width="8" height="18" rx="2" fill="#1e293b" stroke={secondaryColor} strokeWidth="1.5" />
+        {/* Driver Helmet */}
+        <circle cx="276" cy="115" r="15" fill={helmetColor} stroke="#090d16" strokeWidth="3" />
+        <path d="M268 104 C260 109, 260 121, 268 126" stroke="#090d16" strokeWidth="5" strokeLinecap="round" />
+        <path d="M267 107 C262 111, 262 119, 267 123" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
+
+        {/* Roll-hoop Airbox Intake */}
+        <path d="M316 105 L344 109 L344 121 L316 125 Z" fill="#090d16" stroke={teamColor} strokeWidth="2.5" />
+
+        {/* Titanium Halo Safety Bar */}
+        <path
+          d="M220 115 L252 115 M248 115 C248 88, 296 88, 306 98 M248 115 C248 142, 296 142, 306 132"
+          stroke="#cbd5e1"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M248 115 C248 90, 294 90, 304 99 M248 115 C248 140, 294 140, 304 131"
+          stroke={teamColor}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+
+        {/* Dallara F3 Rear Wing Assembly & FIA Rain Light (Right) */}
+        <g>
+          <path d="M456 52 L502 52 L502 178 L456 178 Z" fill={`url(#f3-carbon-${uid})`} stroke="#090d16" strokeWidth="3.5" />
+          <rect x="466" y="58" width="24" height="114" rx="2" fill={secondaryColor} stroke="#090d16" strokeWidth="2.5" />
+          <rect x="452" y="46" width="54" height="9" rx="3" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <rect x="452" y="175" width="54" height="9" rx="3" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <rect x="502" y="109" width="6" height="12" rx="2" fill="#ef4444" />
+        </g>
       </svg>
     );
   }
 
   if (category === 'f2') {
     return (
-      <svg viewBox="0 0 600 230" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-        {/* Shadow */}
-        <path d="M55 42 L530 42 L542 194 L55 194 Z" fill="#000000" fillOpacity="0.35" />
+      <svg viewBox="0 0 620 240" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+        <defs>
+          <linearGradient id={`f2-body-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#090d16" stopOpacity="0.5" />
+            <stop offset="20%" stopColor={teamColor} />
+            <stop offset="50%" stopColor={teamColor} />
+            <stop offset="80%" stopColor={teamColor} />
+            <stop offset="100%" stopColor="#090d16" stopOpacity="0.55" />
+          </linearGradient>
+          <linearGradient id={`f2-sheen-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="46%" stopColor="#ffffff" stopOpacity="0.32" />
+            <stop offset="54%" stopColor="#ffffff" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id={`f2-carbon-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1e293b" />
+            <stop offset="50%" stopColor="#0f172a" />
+            <stop offset="100%" stopColor="#05070b" />
+          </linearGradient>
+          <linearGradient id={`f2-tire-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#0b0e14" />
+            <stop offset="32%" stopColor="#262d3d" />
+            <stop offset="68%" stopColor="#171b26" />
+            <stop offset="100%" stopColor="#07090d" />
+          </linearGradient>
+        </defs>
 
-        {/* Sculpted Multi-Element Front Wing (Left) */}
-        <path d="M48 34 L96 42 L86 115 L96 188 L48 196 L38 115 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5" />
-        <path d="M56 38 L86 44 L80 82 L52 78 Z" fill="#f97316" stroke="#0f172a" strokeWidth="3.5" />
-        <path d="M56 192 L86 186 L80 148 L52 152 Z" fill="#f97316" stroke="#0f172a" strokeWidth="3.5" />
+        {/* Ground Shadow */}
+        <ellipse cx="308" cy="120" rx="258" ry="94" fill="#000000" fillOpacity="0.4" />
+        <path d="M44 38 L552 38 L566 202 L44 202 Z" fill="#000000" fillOpacity="0.28" />
 
-        {/* Suspension Wishbones */}
-        <path d="M135 48 L185 92 M162 48 L198 92 M135 182 L185 138 M162 182 L198 138" stroke="#0f172a" strokeWidth="5.5" />
-        <path d="M425 46 L392 90 M450 46 L412 90 M425 184 L392 140 M450 184 L412 140" stroke="#0f172a" strokeWidth="5.5" />
+        {/* Sculpted Multi-Element Dallara F2 Front Wing (Left) */}
+        <g>
+          <path
+            d="M42 26 L98 34 L86 120 L98 206 L42 214 L30 120 Z"
+            fill={`url(#f2-carbon-${uid})`}
+            stroke="#090d16"
+            strokeWidth="3.5"
+          />
+          {/* Multi-plane Wing Flaps in Team & Secondary Livery */}
+          <path d="M48 32 L88 38 L82 86 L42 80 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <path d="M48 208 L88 202 L82 154 L42 160 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <path d="M64 35 L86 38 L81 84 L60 81 Z" fill={secondaryColor} />
+          <path d="M64 205 L86 202 L81 156 L60 159 Z" fill={secondaryColor} />
+          {/* Curved Outwash Endplates */}
+          <path d="M36 22 L102 28 L98 36 L34 30 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+          <path d="M36 218 L102 212 L98 204 L34 210 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+        </g>
 
-        {/* F2 Wide Tires */}
-        <rect x="118" y="14" width="66" height="40" rx="10" fill="#1e293b" stroke="#0f172a" strokeWidth="5.5" />
-        <rect x="118" y="176" width="66" height="40" rx="10" fill="#1e293b" stroke="#0f172a" strokeWidth="5.5" />
-        <rect x="410" y="12" width="76" height="46" rx="11" fill="#1e293b" stroke="#0f172a" strokeWidth="5.5" />
-        <rect x="410" y="172" width="76" height="46" rx="11" fill="#1e293b" stroke="#0f172a" strokeWidth="5.5" />
+        {/* Carbon Suspension Wishbones & Pull/Push-Rods */}
+        <g stroke="#1e293b" strokeWidth="5" strokeLinecap="round">
+          <path d="M136 46 L192 94 M166 46 L208 94 M136 194 L192 146 M166 194 L208 146" />
+          <path d="M438 44 L398 92 M468 44 L422 92 M438 196 L398 148 M468 196 L422 148" />
+        </g>
+        <g stroke="#64748b" strokeWidth="2" strokeLinecap="round">
+          <path d="M150 48 L198 94 M150 192 L198 146 M452 46 L410 92 M452 194 L410 148" />
+        </g>
 
-        {/* Carbon Floor & Venturi Tunnels */}
-        <path d="M216 44 L404 50 L414 180 L216 186 Z" fill="#0f172a" stroke="#334155" strokeWidth="3" />
+        {/* 18-inch Pirelli F2 Wide Tires with Aero Rim Covers */}
+        <g>
+          {/* Front Tires */}
+          <rect x="116" y="10" width="70" height="42" rx="11" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+          <rect x="126" y="16" width="50" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.11" />
+          <line x1="128" y1="48" x2="174" y2="48" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
 
-        {/* F2 Aerodynamic Body & Coke-Bottle Sidepods */}
+          <rect x="116" y="188" width="70" height="42" rx="11" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+          <rect x="126" y="194" width="50" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.11" />
+          <line x1="128" y1="192" x2="174" y2="192" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+
+          {/* Rear Tires */}
+          <rect x="422" y="8" width="80" height="48" rx="12" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+          <rect x="434" y="14" width="56" height="9" rx="4" fill="#ffffff" fillOpacity="0.11" />
+          <line x1="436" y1="52" x2="488" y2="52" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+
+          <rect x="422" y="184" width="80" height="48" rx="12" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+          <rect x="434" y="190" width="56" height="9" rx="4" fill="#ffffff" fillOpacity="0.11" />
+          <line x1="436" y1="188" x2="488" y2="188" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+        </g>
+
+        {/* Ground-Effect Carbon Floor, Venturi Tunnels & Side Strakes */}
         <path
-          d="M28 115 C28 98, 110 92, 205 88 L230 52 C275 44, 345 52, 396 80 L478 94 L478 136 L396 150 C345 178, 275 186, 230 178 L205 142 C110 138, 28 132, 28 115 Z"
-          fill={teamColor}
-          stroke="#0f172a"
-          strokeWidth="5.5"
+          d="M214 38 L416 46 L428 194 L214 202 L200 162 L200 78 Z"
+          fill={`url(#f2-carbon-${uid})`}
+          stroke="#334155"
+          strokeWidth="2.5"
+        />
+        <path d="M224 46 L310 46 L302 194 L224 194 Z" fill={teamColor} fillOpacity="0.35" />
+        <line x1="226" y1="45" x2="395" y2="51" stroke={secondaryColor} strokeWidth="2.5" strokeOpacity="0.7" />
+        <line x1="226" y1="195" x2="395" y2="189" stroke={secondaryColor} strokeWidth="2.5" strokeOpacity="0.7" />
+
+        {/* Dallara F2 Aerodynamic Monocoque & Coke-Bottle Sidepods */}
+        <path
+          d="M24 120 C24 102, 112 96, 210 90 L238 48 C288 40, 360 50, 412 82 L496 98 L496 142 L412 158 C360 190, 288 200, 238 192 L210 150 C112 144, 24 138, 24 120 Z"
+          fill={`url(#f2-body-${uid})`}
+          stroke="#090d16"
+          strokeWidth="4.5"
           strokeLinejoin="round"
         />
 
-        {/* Nose Tip & Engine Cover Contrasting Accents */}
-        <path d="M28 115 C28 103, 55 99, 76 97 L76 133 C55 131, 28 127, 28 115 Z" fill="#f97316" />
-        <path d="M245 56 L365 72 L395 92 L320 76 Z" fill="#f97316" />
-        <path d="M245 174 L365 158 L395 138 L320 154 Z" fill="#f97316" />
+        {/* Nose Tip & Sidepod Sweeping Secondary Livery Accents (Using Team Secondary Color) */}
+        <path d="M24 120 C24 107, 54 102, 82 100 L82 140 C54 138, 24 133, 24 120 Z" fill={secondaryColor} />
+        <path d="M250 54 L378 72 L412 96 L326 78 Z" fill={secondaryColor} fillOpacity="0.92" />
+        <path d="M250 186 L378 168 L412 144 L326 162 Z" fill={secondaryColor} fillOpacity="0.92" />
+        <rect x="132" y="106" width="20" height="28" rx="4" fill={secondaryColor} stroke="#090d16" strokeWidth="2.5" />
 
-        {/* Sidepod Cooling Louvers */}
-        <path d="M275 72 L270 82 M288 74 L283 84 M301 76 L296 86" stroke="#0f172a" strokeWidth="4" strokeLinecap="round" />
-        <path d="M275 158 L270 148 M288 156 L283 146 M301 154 L296 144" stroke="#0f172a" strokeWidth="4" strokeLinecap="round" />
+        {/* Centerline Specular Highlight */}
+        <path
+          d="M28 120 C28 106, 112 100, 210 94 L410 86 L492 100 L492 140 L410 154 L210 146 C112 140, 28 134, 28 120 Z"
+          fill={`url(#f2-sheen-${uid})`}
+        />
 
-        {/* Cockpit, Driver & Halo */}
-        <rect x="242" y="90" width="76" height="50" rx="18" fill="#0f172a" />
-        <circle cx="282" cy="115" r="15" fill={helmetColor} stroke="#0f172a" strokeWidth="4" />
-        <path d="M222 115 L256 115 M254 115 C254 86, 304 86, 314 96 M254 115 C254 144, 304 144, 314 134" stroke="#1e293b" strokeWidth="7" strokeLinecap="round" />
+        {/* Sidepod Radiator Ducts & Cooling Louvers (Gills) */}
+        <path d="M230 56 L244 50 L238 84 L224 86 Z" fill="#090d16" />
+        <path d="M230 184 L244 190 L238 156 L224 154 Z" fill="#090d16" />
+        <g stroke="#090d16" strokeWidth="3.5" strokeLinecap="round">
+          <path d="M282 72 L276 84 M296 74 L290 86 M310 76 L304 88 M324 78 L318 90" />
+          <path d="M282 168 L276 156 M296 166 L290 154 M310 164 L304 152 M324 162 L318 150" />
+        </g>
 
-        {/* Rear Wing Assembly (Right) */}
-        <path d="M482 54 L528 50 L528 180 L482 176 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5.5" />
-        <rect x="494" y="56" width="22" height="118" fill="#f97316" stroke="#0f172a" strokeWidth="3.5" />
+        {/* Engine Cover Spine & Shark Fin */}
+        <line x1="348" y1="120" x2="496" y2="120" stroke="#090d16" strokeWidth="5" />
+        <line x1="354" y1="120" x2="490" y2="120" stroke={secondaryColor} strokeWidth="2" />
+
+        {/* Cockpit Opening, Driver, Steering Wheel, Airbox & Titanium Halo */}
+        <rect x="248" y="93" width="82" height="54" rx="20" fill="#070a10" stroke="#1e293b" strokeWidth="3.5" />
+        <path d="M280 98 C298 98, 308 106, 308 120 C308 134, 298 142, 280 142 Z" fill={teamColor} />
+        <rect x="256" y="110" width="9" height="20" rx="2.5" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.5" />
+        <circle cx="290" cy="120" r="16" fill={helmetColor} stroke="#090d16" strokeWidth="3.5" />
+        <path d="M281 108 C272 113, 272 127, 281 132" stroke="#090d16" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M280 111 C274 115, 274 125, 280 129" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
+
+        {/* Roll-Hoop Airbox & T-Cam */}
+        <path d="M332 108 L364 113 L364 127 L332 132 Z" fill="#090d16" stroke={teamColor} strokeWidth="2.5" />
+        <rect x="336" y="106" width="5" height="28" rx="2" fill="#facc15" stroke="#090d16" strokeWidth="1.5" />
+
+        {/* Halo Protection with Aero Fairing */}
+        <path
+          d="M226 120 L262 120 M258 120 C258 88, 312 88, 324 100 M258 120 C258 152, 312 152, 324 140"
+          stroke="#1e293b"
+          strokeWidth="7.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M258 120 C258 90, 310 90, 322 101 M258 120 C258 150, 310 150, 322 139"
+          stroke={teamColor}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+
+        {/* Dallara F2 Rear Wing Assembly with DRS Pod & Rain Light (Right) */}
+        <g>
+          <path
+            d="M500 46 L552 40 L552 200 L500 194 Z"
+            fill={`url(#f2-carbon-${uid})`}
+            stroke="#090d16"
+            strokeWidth="4"
+          />
+          <rect x="514" y="48" width="24" height="144" rx="3" fill={secondaryColor} stroke="#090d16" strokeWidth="2.5" />
+          <path d="M496 40 L558 40 M496 200 L558 200" stroke={teamColor} strokeWidth="5" strokeLinecap="round" />
+          {/* Swan-Neck DRS Pylon & Tail Light */}
+          <rect x="488" y="116" width="32" height="8" rx="3" fill="#090d16" stroke={secondaryColor} strokeWidth="1.5" />
+          <rect x="552" y="113" width="7" height="14" rx="2.5" fill="#ef4444" />
+        </g>
       </svg>
     );
   }
 
-  // F1 Flagship Car (Full length, aggressive multi-plane aero, shark fin, bargeboards)
+  // F1 Flagship Car (Full length, aggressive multi-plane aero, Venturi ground-effect floor, shark fin, DRS)
   return (
-    <svg viewBox="0 0 650 245" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      {/* Ground Shadow */}
-      <path d="M45 36 L585 36 L600 212 L45 212 Z" fill="#000000" fillOpacity="0.4" />
+    <svg viewBox="0 0 660 250" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <defs>
+        <linearGradient id={`f1-body-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#05070c" stopOpacity="0.55" />
+          <stop offset="18%" stopColor={teamColor} />
+          <stop offset="50%" stopColor={teamColor} />
+          <stop offset="82%" stopColor={teamColor} />
+          <stop offset="100%" stopColor="#05070c" stopOpacity="0.6" />
+        </linearGradient>
+        <linearGradient id={`f1-sheen-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="46%" stopColor="#ffffff" stopOpacity="0.36" />
+          <stop offset="54%" stopColor="#ffffff" stopOpacity="0.36" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`f1-carbon-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1e293b" />
+          <stop offset="50%" stopColor="#0f172a" />
+          <stop offset="100%" stopColor="#06080e" />
+        </linearGradient>
+        <linearGradient id={`f1-tire-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#090b10" />
+          <stop offset="30%" stopColor="#272e3f" />
+          <stop offset="70%" stopColor="#161a24" />
+          <stop offset="100%" stopColor="#07080c" />
+        </linearGradient>
+      </defs>
 
-      {/* Multi-element F1 Front Wing (Left) */}
-      <path d="M36 22 L98 30 L84 122 L98 214 L36 222 L20 122 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="5.5" />
-      <path d="M44 28 L88 34 L82 86 L38 82 Z" fill={teamColor} stroke="#0f172a" strokeWidth="3.5" />
-      <path d="M44 216 L88 210 L82 158 L38 162 Z" fill={teamColor} stroke="#0f172a" strokeWidth="3.5" />
-      <path d="M58 30 L52 84 M72 32 L66 85 M58 214 L52 160 M72 212 L66 159" stroke="#0f172a" strokeWidth="3.5" />
+      {/* Deep Ground-Effect Shadow */}
+      <ellipse cx="328" cy="125" rx="285" ry="102" fill="#000000" fillOpacity="0.45" />
+      <path d="M38 32 L596 32 L612 218 L38 218 Z" fill="#000000" fillOpacity="0.3" />
 
-      {/* Carbon Suspension & Pull-rods */}
-      <path d="M138 52 L196 98 M168 52 L212 98 M138 192 L196 146 M168 192 L212 146" stroke="#0f172a" strokeWidth="6" />
-      <path d="M465 50 L422 96 M495 50 L446 96 M465 194 L422 148 M495 194 L446 148" stroke="#0f172a" strokeWidth="6" />
+      {/* Multi-Element Sculpted F1 Carbon Front Wing (Left) */}
+      <g>
+        <path
+          d="M34 18 L102 28 L86 125 L102 222 L34 232 L18 125 Z"
+          fill={`url(#f1-carbon-${uid})`}
+          stroke="#090d16"
+          strokeWidth="4"
+        />
+        {/* 4-Plane Front Wing Cascade Elements */}
+        <path d="M42 25 L92 32 L84 88 L36 82 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+        <path d="M42 225 L92 218 L84 162 L36 168 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+        <path d="M62 28 L90 32 L83 86 L56 83 Z" fill={secondaryColor} />
+        <path d="M62 222 L90 218 L83 164 L56 167 Z" fill={secondaryColor} />
+        {/* Carbon Slot Gap Separator Strakes */}
+        <path
+          d="M52 26 L46 84 M70 29 L64 86 M52 224 L46 166 M70 221 L64 164"
+          stroke="#090d16"
+          strokeWidth="2.5"
+        />
+        {/* Sculpted Outwash Endplates */}
+        <path d="M26 14 L106 22 L102 30 L24 22 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+        <path d="M26 236 L106 228 L102 220 L24 228 Z" fill={teamColor} stroke="#090d16" strokeWidth="2.5" />
+      </g>
 
-      {/* 18-inch Pirelli F1 Tires */}
-      <rect x="118" y="12" width="74" height="44" rx="11" fill="#1e293b" stroke="#0f172a" strokeWidth="6" />
-      <rect x="118" y="188" width="74" height="44" rx="11" fill="#1e293b" stroke="#0f172a" strokeWidth="6" />
-      <rect x="448" y="10" width="84" height="50" rx="12" fill="#1e293b" stroke="#0f172a" strokeWidth="6" />
-      <rect x="448" y="184" width="84" height="50" rx="12" fill="#1e293b" stroke="#0f172a" strokeWidth="6" />
+      {/* Aero-Profiled Carbon Suspension Wishbones, Pull-Rods & Track Rods */}
+      <g stroke="#1e293b" strokeWidth="5.5" strokeLinecap="round">
+        <path d="M138 48 L200 100 M172 48 L218 100 M138 202 L200 150 M172 202 L218 150" />
+        <path d="M472 46 L426 98 M504 46 L452 98 M472 204 L426 152 M504 204 L452 152" />
+      </g>
+      <g stroke="#64748b" strokeWidth="2" strokeLinecap="round">
+        <path d="M154 50 L208 100 M154 200 L208 150 M488 48 L438 98 M488 202 L438 152" />
+      </g>
 
-      {/* Massive Carbon Ground-Effect Floor & Side Strakes */}
-      <path d="M228 36 L440 44 L452 200 L228 208 Z" fill="#111827" stroke="#0f172a" strokeWidth="5" />
-      <path d="M236 44 L290 44 L282 200 L236 200 Z" fill={teamColor} fillOpacity="0.8" />
+      {/* 18-Inch Pirelli F1 Tires with Aero Wheel Covers & Over-Tire Wake Winglets */}
+      <g>
+        {/* Front Left Tire & Aero Deflector */}
+        <rect x="116" y="8" width="78" height="46" rx="12" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+        <rect x="128" y="14" width="54" height="9" rx="4" fill="#ffffff" fillOpacity="0.12" />
+        <line x1="128" y1="50" x2="182" y2="50" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+        <path d="M178 44 L198 52 L192 62 L172 54 Z" fill="#090d16" stroke={teamColor} strokeWidth="1.8" />
 
-      {/* F1 Sculpted Monocoque, Sidepods & Engine Cover */}
+        {/* Front Right Tire & Aero Deflector */}
+        <rect x="116" y="196" width="78" height="46" rx="12" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+        <rect x="128" y="202" width="54" height="9" rx="4" fill="#ffffff" fillOpacity="0.12" />
+        <line x1="128" y1="200" x2="182" y2="200" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+        <path d="M178 206 L198 198 L192 188 L172 196 Z" fill="#090d16" stroke={teamColor} strokeWidth="1.8" />
+
+        {/* Rear Left Tire */}
+        <rect x="454" y="6" width="88" height="52" rx="13" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+        <rect x="468" y="13" width="60" height="10" rx="4.5" fill="#ffffff" fillOpacity="0.12" />
+        <line x1="468" y1="54" x2="528" y2="54" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+
+        {/* Rear Right Tire */}
+        <rect x="454" y="192" width="88" height="52" rx="13" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
+        <rect x="468" y="199" width="60" height="10" rx="4.5" fill="#ffffff" fillOpacity="0.12" />
+        <line x1="468" y1="196" x2="528" y2="196" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+      </g>
+
+      {/* Massive Ground-Effect Carbon Floor, Venturi Inlets & Edge Wing Slots */}
       <path
-        d="M24 122 C24 106, 118 100, 224 94 L256 46 C312 40, 384 52, 438 86 L532 102 L532 142 L438 158 C384 192, 312 204, 256 198 L224 150 C118 144, 24 138, 24 122 Z"
-        fill={teamColor}
-        stroke="#0f172a"
-        strokeWidth="6"
+        d="M226 32 L446 40 L460 210 L226 218 L210 172 L210 78 Z"
+        fill={`url(#f1-carbon-${uid})`}
+        stroke="#1e293b"
+        strokeWidth="3"
+      />
+      <path d="M234 40 L306 40 L296 210 L234 210 Z" fill={teamColor} fillOpacity="0.55" />
+      {/* Carbon Floor Edge Wing & Metal Floor Stays */}
+      <path d="M242 36 L432 43 M242 214 L432 207" stroke={secondaryColor} strokeWidth="2.5" strokeDasharray="18 6" />
+      <line x1="398" y1="44" x2="386" y2="70" stroke="#94a3b8" strokeWidth="2" />
+      <line x1="398" y1="206" x2="386" y2="180" stroke="#94a3b8" strokeWidth="2" />
+
+      {/* Sculpted F1 Monocoque, Downwash Sidepods & Tapered Coke-Bottle Engine Cover */}
+      <path
+        d="M20 125 C20 107, 118 101, 226 95 L258 44 C316 36, 392 48, 446 86 L540 104 L540 146 L446 164 C392 202, 316 214, 258 206 L226 155 C118 149, 20 143, 20 125 Z"
+        fill={`url(#f1-body-${uid})`}
+        stroke="#090d16"
+        strokeWidth="4.5"
         strokeLinejoin="round"
       />
 
-      {/* Nose Cone Racing Stripes & Number Badge */}
-      <rect x="180" y="96" width="8" height="52" fill={secondaryColor} />
-      <rect x="112" y="108" width="22" height="28" rx="4" fill="#facc15" stroke="#0f172a" strokeWidth="3" />
-      <path d="M65 112 L65 132 M80 112 L80 132 M95 112 L95 132" stroke="#facc15" strokeWidth="4" strokeLinecap="round" />
+      {/* Factory Livery Graphics: Nose Cone Stripes, Sidepod Sweeps & Engine Cover Chevrons */}
+      <path d="M20 125 C20 113, 52 108, 84 106 L84 144 C52 142, 20 137, 20 125 Z" fill={secondaryColor} />
+      <path d="M268 52 L404 68 L446 98 L352 78 Z" fill={secondaryColor} fillOpacity="0.92" />
+      <path d="M268 198 L404 182 L446 152 L352 172 Z" fill={secondaryColor} fillOpacity="0.92" />
+      <path d="M362 96 L464 82 L446 114 Z" fill={secondaryColor} />
+      <path d="M362 154 L464 168 L446 136 Z" fill={secondaryColor} />
 
-      {/* Engine Cover White / Secondary Livery Graphics & Shark Fin */}
-      <path d="M355 96 L455 82 L438 112 Z" fill={secondaryColor} />
-      <path d="M355 148 L455 162 L438 132 Z" fill={secondaryColor} />
-      <line x1="348" y1="122" x2="532" y2="122" stroke="#0f172a" strokeWidth="6" />
+      {/* Glossy Metallic Centerline Highlight */}
+      <path
+        d="M24 125 C24 110, 120 104, 226 98 L442 88 L536 106 L536 144 L442 162 L226 152 C120 146, 24 140, 24 125 Z"
+        fill={`url(#f1-sheen-${uid})`}
+      />
 
-      {/* Sidepod Cooling Gills */}
-      <path d="M300 72 L294 84 M314 74 L308 86 M328 76 L322 88" stroke="#0f172a" strokeWidth="4.5" strokeLinecap="round" />
-      <path d="M300 172 L294 160 M314 170 L308 158 M328 168 L322 156" stroke="#0f172a" strokeWidth="4.5" strokeLinecap="round" />
+      {/* Nose Cone Racing Stripes, Pitot Tube & Competition Number Badge */}
+      <line x1="10" y1="125" x2="24" y2="125" stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="184" y="97" width="8" height="56" fill={secondaryColor} />
+      <rect x="114" y="110" width="24" height="30" rx="5" fill="#facc15" stroke="#090d16" strokeWidth="2.5" />
+      <path d="M122 118 L130 118 L126 132" stroke="#090d16" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
 
-      {/* Cockpit Opening, T-Cam, Driver Helmet & Halo */}
-      <rect x="262" y="95" width="84" height="54" rx="20" fill="#090d16" stroke="#0f172a" strokeWidth="4" />
-      <circle cx="305" cy="122" r="16" fill={helmetColor} stroke="#0f172a" strokeWidth="4" />
-      {/* Halo Titanium Protection */}
-      <path d="M238 122 L276 122 M272 122 C272 90, 326 90, 338 102 M272 122 C272 154, 326 154, 338 142" stroke="#1e293b" strokeWidth="8" strokeLinecap="round" />
-      <path d="M272 122 C272 92, 324 92, 336 103 M272 122 C272 152, 324 152, 336 141" stroke={teamColor} strokeWidth="3.5" strokeLinecap="round" />
+      {/* Deep Sidepod Undercut Inlets & Cooling Gills */}
+      <path d="M248 52 L264 46 L256 84 L240 86 Z" fill="#090d16" />
+      <path d="M248 198 L264 204 L256 166 L240 164 Z" fill="#090d16" />
+      <g stroke="#090d16" strokeWidth="3.8" strokeLinecap="round">
+        <path d="M300 72 L294 85 M314 74 L308 87 M328 76 L322 89 M342 78 L336 91" />
+        <path d="M300 178 L294 165 M314 176 L308 163 M328 174 L322 161 M342 172 L336 159" />
+      </g>
 
-      {/* DRS Rear Wing (Right) */}
-      <path d="M536 44 L592 38 L592 206 L536 200 Z" fill="#1e293b" stroke="#0f172a" strokeWidth="6" />
-      <rect x="550" y="48" width="26" height="148" fill="#0f172a" />
-      <path d="M532 38 L602 38 M532 206 L602 206" stroke="#0f172a" strokeWidth="6" strokeLinecap="round" />
+      {/* Engine Cover Carbon Spine & Shark Fin */}
+      <line x1="354" y1="125" x2="540" y2="125" stroke="#090d16" strokeWidth="5.5" />
+      <line x1="360" y1="125" x2="534" y2="125" stroke={secondaryColor} strokeWidth="2" />
+
+      {/* Cockpit Cell, Driver Suit, F1 Telemetry Wheel, Helmet, Airbox & Titanium Halo */}
+      <rect x="264" y="96" width="88" height="58" rx="22" fill="#06080e" stroke="#1e293b" strokeWidth="3.5" />
+      {/* Driver Shoulders & Gloved Hands on F1 Wheel */}
+      <path d="M298 102 C318 102, 328 110, 328 125 C328 140, 318 148, 298 148 Z" fill={teamColor} />
+      <rect x="274" y="114" width="10" height="22" rx="3" fill="#1e293b" stroke="#e6ff55" strokeWidth="1.5" />
+      <circle cx="279" cy="113" r="3.5" fill={secondaryColor} />
+      <circle cx="279" cy="137" r="3.5" fill={secondaryColor} />
+
+      {/* Driver Helmet with Iridescent Visor */}
+      <circle cx="308" cy="125" r="17" fill={helmetColor} stroke="#090d16" strokeWidth="3.5" />
+      <path d="M298 112 C288 118, 288 132, 298 138" stroke="#090d16" strokeWidth="6" strokeLinecap="round" />
+      <path d="M297 115 C290 120, 290 130, 297 135" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="314" cy="119" r="3.5" fill="#ffffff" fillOpacity="0.6" />
+
+      {/* Roll-Hoop Airbox Intake & Fluorescent Yellow T-Cam */}
+      <path d="M352 112 L388 117 L388 133 L352 138 Z" fill="#090d16" stroke={teamColor} strokeWidth="2.5" />
+      <rect x="358" y="109" width="6" height="32" rx="2.5" fill="#e6ff55" stroke="#090d16" strokeWidth="1.5" />
+
+      {/* Titanium Halo with Sculpted Team Aero Fairing */}
+      <path
+        d="M240 125 L278 125 M274 125 C274 91, 330 91, 342 104 M274 125 C274 159, 330 159, 342 146"
+        stroke="#1e293b"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M274 125 C274 93, 328 93, 340 105 M274 125 C274 157, 328 157, 340 145"
+        stroke={teamColor}
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
+
+      {/* Dual-Plane DRS Rear Wing, Swan-Neck Pylon & FIA ERS Tail Light (Right) */}
+      <g>
+        <path
+          d="M542 40 L602 34 L602 216 L542 210 Z"
+          fill={`url(#f1-carbon-${uid})`}
+          stroke="#090d16"
+          strokeWidth="4.5"
+        />
+        {/* Main Plane & DRS Flap */}
+        <rect x="556" y="44" width="28" height="162" rx="3" fill="#090d16" stroke="#1e293b" strokeWidth="2" />
+        <rect x="562" y="48" width="16" height="154" rx="2" fill={secondaryColor} fillOpacity="0.9" />
+        {/* Endplates */}
+        <path d="M538 34 L608 34 M538 216 L608 216" stroke={teamColor} strokeWidth="6" strokeLinecap="round" />
+        {/* Swan-Neck Central Pylon, Exhaust Pipe & Red Rain Light */}
+        <rect x="528" y="120" width="38" height="10" rx="3" fill="#090d16" stroke={secondaryColor} strokeWidth="1.5" />
+        <circle cx="540" cy="125" r="4" fill="#475569" stroke="#090d16" strokeWidth="1.5" />
+        <rect x="602" y="117" width="8" height="16" rx="3" fill="#ef4444" />
+        <rect x="604" y="120" width="4" height="10" rx="1.5" fill="#fca5a5" />
+      </g>
     </svg>
   );
 }
@@ -676,5 +1203,195 @@ export function TireVector({
     </svg>
   );
 }
+
+interface PodiumDriverVectorProps {
+  place: 1 | 2 | 3;
+  helmetColor: string;
+  helmetSecondaryColor?: string;
+  suitColor: string;
+  suitSecondaryColor?: string;
+  className?: string;
+}
+
+export function PodiumDriverVector({
+  place,
+  helmetColor,
+  helmetSecondaryColor = '#1e3a8a',
+  suitColor,
+  suitSecondaryColor = '#ffffff',
+  className = 'w-20 h-24'
+}: PodiumDriverVectorProps) {
+  const trophyColor = place === 1 ? '#e6ff55' : place === 2 ? '#38bdf8' : '#ff5f8f';
+  const isWinner = place === 1;
+
+  return (
+    <svg
+      viewBox="0 0 200 220"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      {/* Subtle aura glow behind winner */}
+      {isWinner && (
+        <circle cx="100" cy="105" r="72" fill="#e6ff55" fillOpacity="0.12" />
+      )}
+
+      {/* Left Arm (Raised in celebration for 1st, on hip for 2nd/3rd) */}
+      {isWinner ? (
+        <g>
+          <path
+            d="M58 132 C38 118, 28 95, 32 68"
+            stroke={suitColor}
+            strokeWidth="22"
+            strokeLinecap="round"
+          />
+          <path
+            d="M58 132 C38 118, 28 95, 32 68"
+            stroke="#0f172a"
+            strokeWidth="26"
+            strokeLinecap="round"
+            opacity="0.25"
+          />
+          <path
+            d="M55 128 C40 115, 31 94, 34 72"
+            stroke={suitSecondaryColor}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          {/* Left Racing Glove */}
+          <circle cx="32" cy="62" r="11" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2.5" />
+        </g>
+      ) : (
+        <g>
+          <path
+            d="M58 132 C38 144, 36 168, 52 182"
+            stroke="#0f172a"
+            strokeWidth="25"
+            strokeLinecap="round"
+          />
+          <path
+            d="M58 132 C38 144, 36 168, 52 182"
+            stroke={suitColor}
+            strokeWidth="19"
+            strokeLinecap="round"
+          />
+          <circle cx="55" cy="184" r="9.5" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2" />
+        </g>
+      )}
+
+      {/* Right Arm Raising Trophy */}
+      <g>
+        <path
+          d="M142 132 C162 118, 170 94, 164 66"
+          stroke="#0f172a"
+          strokeWidth="25"
+          strokeLinecap="round"
+        />
+        <path
+          d="M142 132 C162 118, 170 94, 164 66"
+          stroke={suitColor}
+          strokeWidth="19"
+          strokeLinecap="round"
+        />
+        <path
+          d="M144 128 C160 115, 166 94, 162 70"
+          stroke={suitSecondaryColor}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        {/* Right Racing Glove holding Trophy */}
+        <circle cx="164" cy="62" r="10.5" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2.5" />
+
+        {/* Championship GP Trophy in Hand */}
+        <g transform="translate(144, 12)">
+          <path
+            d="M10 8 L30 8 L27 28 C26 35, 14 35, 13 28 Z"
+            fill={trophyColor}
+            stroke="#0f172a"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M10 12 C3 12, 3 23, 12 24 M30 12 C37 12, 37 23, 28 24"
+            stroke={trophyColor}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <rect x="17" y="33" width="6" height="11" fill={trophyColor} stroke="#0f172a" strokeWidth="2" />
+          <rect x="11" y="43" width="18" height="6" rx="2" fill="#1e293b" stroke="#0f172a" strokeWidth="2" />
+        </g>
+      </g>
+
+      {/* Racing Suit Torso & Shoulders */}
+      <path
+        d="M52 118 C52 108, 68 102, 100 102 C132 102, 148 108, 148 118 L156 212 L44 212 Z"
+        fill={suitColor}
+        stroke="#0f172a"
+        strokeWidth="5.5"
+        strokeLinejoin="round"
+      />
+
+      {/* Racing Suit Vertical Chest Racing Stripes */}
+      <path d="M74 105 L68 210" stroke={suitSecondaryColor} strokeWidth="7" />
+      <path d="M126 105 L132 210" stroke={suitSecondaryColor} strokeWidth="7" />
+      <path d="M100 104 L100 210" stroke="#0f172a" strokeWidth="4" />
+
+      {/* Shoulder Epaulets & HANS Collar */}
+      <path d="M55 112 L78 105 L78 115 L53 122 Z" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2" />
+      <path d="M145 112 L122 105 L122 115 L147 122 Z" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2" />
+      <rect x="82" y="96" width="36" height="14" rx="5" fill="#1e293b" stroke="#0f172a" strokeWidth="4" />
+
+      {/* Team Chest Badge & Racing Belt */}
+      <rect x="108" y="128" width="18" height="11" rx="2.5" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2" />
+      <rect x="47" y="186" width="106" height="14" rx="4" fill="#0f172a" stroke={suitSecondaryColor} strokeWidth="2.5" />
+      <rect x="91" y="184" width="18" height="18" rx="3" fill={trophyColor} stroke="#0f172a" strokeWidth="3" />
+
+      {/* DRIVER HELMET ON HEAD (Front-3/4 Heroic View) */}
+      <g transform="translate(46, 12)">
+        {/* Helmet Shell */}
+        <path
+          d="M14 58 C12 26, 32 6, 54 6 C76 6, 96 26, 94 58 L92 78 C90 88, 76 94, 54 94 C32 94, 18 88, 16 78 Z"
+          fill={helmetColor}
+          stroke="#0f172a"
+          strokeWidth="5.5"
+          strokeLinejoin="round"
+        />
+
+        {/* Helmet Top & Side Secondary Stripes */}
+        <path
+          d="M36 9 C48 5, 60 5, 72 9 L66 36 L42 36 Z"
+          fill={helmetSecondaryColor}
+          stroke="#0f172a"
+          strokeWidth="3"
+        />
+        <path
+          d="M16 66 L36 74 L72 74 L92 66 L90 80 C84 88, 70 92, 54 92 C38 92, 24 88, 18 80 Z"
+          fill={helmetSecondaryColor}
+        />
+
+        {/* Crisp White Pinstripes */}
+        <path d="M38 10 L43 34 M70 10 L65 34" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+
+        {/* Aerodynamic Dark Visor */}
+        <path
+          d="M18 38 C32 33, 76 33, 90 38 L88 60 C74 67, 34 67, 20 60 Z"
+          fill="#090d16"
+          stroke="#0f172a"
+          strokeWidth="4.5"
+          strokeLinejoin="round"
+        />
+
+        {/* Visor Tear-off Strip & Cyan Mirror Glint */}
+        <path d="M25 41 L42 39 L36 58 L22 55 Z" fill="#38bdf8" fillOpacity="0.65" />
+        <path d="M47 39 L53 39 L48 59 L42 58 Z" fill="#38bdf8" fillOpacity="0.4" />
+        <line x1="24" y1="37" x2="84" y2="37" stroke={trophyColor} strokeWidth="3" strokeLinecap="round" />
+
+        {/* Chin Vent */}
+        <rect x="44" y="77" width="20" height="7" rx="2.5" fill="#1e293b" stroke="#0f172a" strokeWidth="2.5" />
+      </g>
+    </svg>
+  );
+}
+
 
 

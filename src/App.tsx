@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Trophy, Zap, Award, Play, ChevronRight, Activity, 
+  Trophy, Zap, Award, Play, ChevronLeft, ChevronRight, Activity, 
   ArrowUpRight, RotateCcw, Newspaper, Timer, User, Calendar, BarChart2, 
   PlusCircle, Trash2, Palette, Wrench, Shield, Flame, AlertTriangle, History, FastForward,
   Target, CheckCircle2, CloudRain, Cloud, Sun, Briefcase, Radio, Headphones, DollarSign, Sparkles, Flag, ChevronUp, ChevronDown,
-  Crown, Gift, Lock, Check, Save, LogOut, Settings, Swords, TrendingUp, ShieldAlert, Volume2, VolumeX, HelpCircle
+  Crown, Gift, Lock, Check, Save, LogOut, Settings, Swords, TrendingUp, ShieldAlert, Volume2, VolumeX, HelpCircle,
+  Home
 } from 'lucide-react';
 import { 
   Driver, Track, DriverStanding, ConstructorStanding, RaceEvent, 
@@ -16,6 +17,7 @@ import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_
 import { HelmetVector, CategoryCarVector, TrackMapVector, TireVector } from './components/MotorsportVectors';
 import { SettingsModal } from './components/SettingsModal';
 import { NewDriverTutorialModal } from './components/NewDriverTutorialModal';
+import { PreLaunchScreen } from './components/PreLaunchScreen';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { WeatherRadar, buildRaceWeatherForecast } from './components/WeatherRadar';
 import { DriverEvolutionChart } from './components/DriverEvolutionChart';
@@ -27,6 +29,23 @@ import {
   recoverSlotsFromBrowserCacheIfNeeded,
   requestPersistentBrowserCache
 } from './utils/browserCache';
+import {
+  auth,
+  googleProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  sendPasswordResetEmail,
+  signOut,
+  onAuthStateChanged,
+  testFirestoreConnection,
+  type User as FirebaseUser
+} from './firebase';
+import {
+  syncWithCloudOnLogin,
+  saveProgressToCloud
+} from './utils/cloudSync';
 
 const STORAGE_KEY = SLOTS_CACHE_KEY;
 const SETTINGS_STORAGE_KEY = 'apex_gp_game_settings_v1';
@@ -65,10 +84,32 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState<boolean>(false);
 
+  // Firebase Auth & Cloud Sync States
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  const [hasEnteredPaddockGate, setHasEnteredPaddockGate] = useState<boolean>(false);
+  const [localEmailProfile, setLocalEmailProfile] = useState<{ name: string; email: string } | null>(() => {
+    try {
+      const saved = localStorage.getItem('apex_gp_local_email_profile_v1');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error('Failed to load local email profile', e);
+    }
+    return null;
+  });
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<string | null>(null);
+  const isCloudHydratingRef = useRef<boolean>(false);
+  const slotsRef = useRef<(Driver | null)[]>(slots);
+  const settingsRef = useRef<GameSettings>(gameSettings);
+  slotsRef.current = slots;
+  settingsRef.current = gameSettings;
+
   // Live preview states during creation
   const [newHelmetPrimary, setNewHelmetPrimary] = useState<string>('#e10600');
   const [newHelmetSecondary, setNewHelmetSecondary] = useState<string>('#1e3a8a');
   const [newDriverRaceMode, setNewDriverRaceMode] = useState<RaceMode>('rapido');
+  const [newDriverTeamId, setNewDriverTeamId] = useState<string>('kart_birel');
+  const [isChoosingTeamModalOpen, setIsChoosingTeamModalOpen] = useState<boolean>(false);
 
   const [gameState, setGameState] = useState<'title' | 'hub' | 'qualifying' | 'race' | 'result' | 'promotion' | 'season_failed'>('title');
   const HUB_TAB_ORDER = ['garagem', 'treino', 'calendario', 'patrocinio', 'classificacao'] as const;
@@ -230,10 +271,18 @@ export default function App() {
     repGain: number;
     pitStops: number;
     podium: { driverName: string; teamId: string; gap: string; isPlayer: boolean }[];
-    fastestLap?: { driverName: string; lapTime: string; isPlayer: boolean };
+    fastestLap?: { driverName: string; lapTime: string; isPlayer: boolean; lap?: number };
     mostOvertakes?: { driverName: string; count: number; isPlayer: boolean };
     fastestLapBonusWon?: boolean;
     mostOvertakesBonusWon?: boolean;
+    highlights?: {
+      id: string;
+      title: string;
+      lapLabel: string;
+      badge: string;
+      description: string;
+      category: 'win_overtake' | 'fastest_lap' | 'overtake' | 'incident' | 'pit';
+    }[];
     sponsorBonuses?: {
       name: string;
       logo: string;
@@ -249,6 +298,7 @@ export default function App() {
     totalSponsorMoney?: number;
     totalSponsorXp?: number;
   } | null>(null);
+  const [highlightIndex, setHighlightIndex] = useState<number>(0);
   const [seasonEndRank, setSeasonEndRank] = useState<number>(1);
   const [isCareerPanelMinimized, setIsCareerPanelMinimized] = useState<boolean>(true);
   const playerGridPositionRef = useRef<number>(10);
@@ -488,6 +538,7 @@ export default function App() {
   // Request persistent browser cache and recover from CacheStorage / IndexedDB if localStorage was cleared
   useEffect(() => {
     void requestPersistentBrowserCache();
+    void testFirestoreConnection();
     let mounted = true;
     recoverSlotsFromBrowserCacheIfNeeded(slots).then(recovered => {
       if (mounted && recovered) {
@@ -499,10 +550,225 @@ export default function App() {
     };
   }, []);
 
+  // Listen to Firebase Auth state and merge local + cloud saves upon login
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+      if (!user) {
+        setCloudSyncStatus('idle');
+        return;
+      }
+
+      setCloudSyncStatus('syncing');
+      isCloudHydratingRef.current = true;
+      try {
+        const result = await syncWithCloudOnLogin(
+          user,
+          slotsRef.current,
+          settingsRef.current,
+          lastDeletedDriverSlot
+        );
+        setSlots(result.slots);
+        saveSlotsToBrowserCache(result.slots);
+        setGameSettings(result.settings);
+        setIsWidescreenMode(result.settings.isWidescreenMode);
+        setSimSpeed(result.settings.simulationSpeed);
+        try {
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(result.settings));
+        } catch (e) {
+          console.error('Erro ao salvar configurações sincronizadas', e);
+        }
+        if (result.lastDeletedDriverSlot) {
+          setLastDeletedDriverSlot(result.lastDeletedDriverSlot);
+        }
+        setLastCloudSyncAt(result.syncedAt);
+        setCloudSyncStatus('synced');
+        if (result.restoredFromCloud) {
+          triggerSaveToast('☁️ Progresso da conta Google sincronizado e mesclado com sucesso!');
+        }
+      } catch (err) {
+        console.error('Falha ao sincronizar com o Firebase Firestore:', err);
+        setCloudSyncStatus('error');
+      } finally {
+        setTimeout(() => {
+          isCloudHydratingRef.current = false;
+        }, 400);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   // Persist all driver slots automatically into Browser Cache (localStorage + CacheStorage + IndexedDB)
   useEffect(() => {
     saveSlotsToBrowserCache(slots);
   }, [slots]);
+
+  // Automatically sync changes to Cloud Firestore when logged in (debounced)
+  useEffect(() => {
+    if (!currentUser || isCloudHydratingRef.current) return;
+    const timer = setTimeout(async () => {
+      try {
+        setCloudSyncStatus('syncing');
+        const syncedIso = await saveProgressToCloud(
+          currentUser,
+          slots,
+          gameSettings,
+          lastDeletedDriverSlot
+        );
+        setLastCloudSyncAt(syncedIso);
+        setCloudSyncStatus('synced');
+      } catch (err) {
+        console.error('Erro ao salvar automaticamente na nuvem:', err);
+        setCloudSyncStatus('error');
+      }
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [currentUser, slots, gameSettings, lastDeletedDriverSlot]);
+
+  const handleGoogleSignIn = async () => {
+    try {
+      setCloudSyncStatus('syncing');
+      await signInWithPopup(auth, googleProvider);
+      setHasEnteredPaddockGate(true);
+      triggerSaveToast('☁️ Conectado com Google! Sincronizando carreira na nuvem...');
+    } catch (err: any) {
+      setCloudSyncStatus('idle');
+      if (err?.code !== 'auth/popup-closed-by-user') {
+        console.error('Erro ao fazer login com Google:', err);
+        triggerSaveToast('⚠️ Não foi possível concluir o login com Google.', 'autosave');
+      }
+    }
+  };
+
+  const handleEmailAuth = async (
+    mode: 'login' | 'register',
+    email: string,
+    password: string,
+    displayName?: string
+  ): Promise<{ ok: boolean; errorMessage?: string }> => {
+    try {
+      setCloudSyncStatus('syncing');
+      if (mode === 'register') {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        if (displayName && cred.user) {
+          await updateProfile(cred.user, { displayName });
+        }
+        setHasEnteredPaddockGate(true);
+        triggerSaveToast('☁️ Conta criada com E-mail! Sincronizando carreira na nuvem...');
+        return { ok: true };
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+        setHasEnteredPaddockGate(true);
+        triggerSaveToast('☁️ Conectado com E-mail! Sincronizando carreira na nuvem...');
+        return { ok: true };
+      }
+    } catch (err: any) {
+      setCloudSyncStatus('idle');
+      const code = err?.code || '';
+      console.error('Erro na autenticação por e-mail:', code, err);
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return { ok: false, errorMessage: 'E-mail ou senha incorretos, ou conta ainda não cadastrada.' };
+      }
+      if (code === 'auth/email-already-in-use') {
+        return { ok: false, errorMessage: 'Este e-mail já está em uso. Alterne para a aba "Entrar".' };
+      }
+      if (code === 'auth/weak-password') {
+        return { ok: false, errorMessage: 'A senha é muito fraca. Escolha uma senha com pelo menos 6 caracteres.' };
+      }
+      if (code === 'auth/invalid-email') {
+        return { ok: false, errorMessage: 'Formato de e-mail inválido.' };
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return {
+          ok: false,
+          errorMessage:
+            'O login com E-mail/Senha (operation-not-allowed) ainda não está ativado no console do projeto Firebase. Você pode vincular seu e-mail no Modo Local abaixo ou entrar com Google.'
+        };
+      }
+      return {
+        ok: false,
+        errorMessage: 'Não foi possível autenticar com e-mail no momento. Verifique sua conexão ou tente outra opção.'
+      };
+    }
+  };
+
+  const handleResetEmailPassword = async (email: string): Promise<{ ok: boolean; message: string }> => {
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return {
+        ok: true,
+        message: `Link de redefinição de senha enviado para ${email}! Verifique sua caixa de entrada.`
+      };
+    } catch (err: any) {
+      console.error('Erro ao enviar redefinição de senha:', err);
+      return {
+        ok: false,
+        message: 'Não foi possível enviar o e-mail de redefinição. Verifique se o endereço está correto.'
+      };
+    }
+  };
+
+  const handlePlayLocally = (customLocalEmailProfile?: { name: string; email: string }) => {
+    if (customLocalEmailProfile) {
+      setLocalEmailProfile(customLocalEmailProfile);
+      try {
+        localStorage.setItem('apex_gp_local_email_profile_v1', JSON.stringify(customLocalEmailProfile));
+      } catch (e) {
+        console.error('Failed to save local email profile', e);
+      }
+      triggerSaveToast(`🏁 Credencial Local (${customLocalEmailProfile.email}) ativada!`);
+    } else {
+      triggerSaveToast('🏁 Modo Local ativado! Progresso salvo no cache deste navegador.');
+    }
+    setHasEnteredPaddockGate(true);
+  };
+
+  const handleGoogleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setCurrentUser(null);
+      setLocalEmailProfile(null);
+      try {
+        localStorage.removeItem('apex_gp_local_email_profile_v1');
+      } catch (e) {
+        console.error('Failed to remove local email profile', e);
+      }
+      setCloudSyncStatus('idle');
+      triggerSaveToast('🔌 Conta desconectada. Seus dados continuam salvos neste navegador.');
+    } catch (err) {
+      console.error('Erro ao desconectar conta:', err);
+    }
+  };
+
+  const handleForceCloudSync = async () => {
+    if (!currentUser) return;
+    try {
+      setCloudSyncStatus('syncing');
+      const result = await syncWithCloudOnLogin(
+        currentUser,
+        slots,
+        gameSettings,
+        lastDeletedDriverSlot
+      );
+      setSlots(result.slots);
+      saveSlotsToBrowserCache(result.slots);
+      const syncedIso = await saveProgressToCloud(
+        currentUser,
+        result.slots,
+        gameSettings,
+        lastDeletedDriverSlot
+      );
+      setLastCloudSyncAt(syncedIso);
+      setCloudSyncStatus('synced');
+      triggerSaveToast('☁️ Nuvem sincronizada com sucesso!');
+    } catch (err) {
+      console.error('Erro ao sincronizar manualmente:', err);
+      setCloudSyncStatus('error');
+      triggerSaveToast('⚠️ Erro ao sincronizar com a nuvem.', 'autosave');
+    }
+  };
 
   // Automatically keep the active slot synchronized in cache whenever season, race index, XP, or standings change
   useEffect(() => {
@@ -651,6 +917,7 @@ export default function App() {
       });
     }
     triggerSaveToast('💾 Jogo e carreira salvos com sucesso! Voltando ao menu de pilotos...');
+    setIsSettingsOpen(false);
     setGameState('title');
   };
 
@@ -660,7 +927,9 @@ export default function App() {
     const name = formData.get('driverName') as string || 'Lucas Senna';
     const nationality = formData.get('nationality') as string || 'Brasil 🇧🇷';
 
-    const startingTeam = TEAMS.find(t => t.category === 'kart')!;
+    const startingTeam =
+      TEAMS.find(t => t.category === 'kart' && t.id === newDriverTeamId) ||
+      TEAMS.find(t => t.category === 'kart')!;
 
     const initialAttrs = {
       speed: 48,
@@ -1193,6 +1462,7 @@ export default function App() {
 
     // Base wear per lap normalized to totalLaps
     const baseWearUnit = 100 / totalLaps;
+    const allRaceEvents: RaceEvent[] = [];
 
     const stepLap = () => {
       lap += 1;
@@ -1491,6 +1761,7 @@ export default function App() {
           if (lapSeconds < (car.bestLapSeconds || 9999)) {
             car.bestLapSeconds = lapSeconds;
             car.bestLapTimeStr = car.lastLapTime;
+            (car as any).bestLapLap = lap;
           }
         });
 
@@ -1860,6 +2131,7 @@ export default function App() {
           });
         }
 
+        allRaceEvents.push(...lapEvents);
         setRacePositions([...cars]);
         setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
 
@@ -1878,7 +2150,7 @@ export default function App() {
 
         raceIntervalRef.current = setTimeout(stepLap, getLapDelay());
       } else {
-        finishRaceActions(cars, track);
+        finishRaceActions(cars, track, allRaceEvents);
       }
     };
 
@@ -1888,9 +2160,10 @@ export default function App() {
     raceIntervalRef.current = setTimeout(stepLap, initialDelay);
   };
 
-  const finishRaceActions = (finalCars: LiveRaceCar[], track: Track) => {
+  const finishRaceActions = (finalCars: LiveRaceCar[], track: Track, allRaceEvents: RaceEvent[] = []) => {
     if (!driver) return;
     setIsRacing(false);
+    setHighlightIndex(0);
 
     const pointsTable = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
     const playerEntry = finalCars.find(c => c.isPlayer) || finalCars[0];
@@ -1899,6 +2172,7 @@ export default function App() {
 
     // 1. Determine Fastest Lap of the race across all cars
     const fastestLapCar = [...finalCars].sort((a, b) => a.bestLapSeconds - b.bestLapSeconds)[0] || playerEntry;
+    const fastestLapNum = (fastestLapCar as any).bestLapLap || Math.max(2, Math.floor(track.laps * 0.75));
     const isPlayerFastestLap = !isPlayerDnf && fastestLapCar.isPlayer && position <= 10;
     const extraFastestLapPoints = isPlayerFastestLap ? 1 : 0;
 
@@ -1991,6 +2265,87 @@ export default function App() {
       };
     });
 
+    // Build Top 3 Most Important Moments of the Race from the recorded log
+    const winOvertakeEvent = [...allRaceEvents]
+      .reverse()
+      .find(e => e.type === 'overtake' && e.newPosition === 1);
+
+    const winnerCar = finalCars[0] || playerEntry;
+    const moment1 = winOvertakeEvent
+      ? {
+          id: 'moment-1-win',
+          title: 'A Ultrapassagem da Vitória',
+          lapLabel: `VOLTA ${winOvertakeEvent.lap}`,
+          badge: 'DISPUTA PELA P1',
+          description: winOvertakeEvent.description,
+          category: 'win_overtake' as const,
+        }
+      : {
+          id: 'moment-1-win',
+          title: 'Vitória de Ponta a Ponta',
+          lapLabel: `VOLTA 1 → ${track.laps}`,
+          badge: 'DOMÍNIO P1',
+          description: `🏁 ${winnerCar.driverName} controlou o pelotão ao longo das ${track.laps} voltas em ${track.name} e confirmou a vitória na bandeirada!`,
+          category: 'win_overtake' as const,
+        };
+
+    const moment2 = {
+      id: 'moment-2-fastest',
+      title: 'A Volta Mais Rápida do GP',
+      lapLabel: `VOLTA ${fastestLapNum}`,
+      badge: fastestLapCar.isPlayer ? 'RECORDE DA PISTA (+1 PT)' : 'VOLTA MAIS RÁPIDA',
+      description: `⚡ ${fastestLapCar.driverName} registrou a volta mais rápida da corrida na Volta ${fastestLapNum} cravando ${fastestLapCar.bestLapTimeStr || '1:14.280'} com compostos ${fastestLapCar.tireCompound}!`,
+      category: 'fastest_lap' as const,
+    };
+
+    const remainingActionEvents = allRaceEvents.filter(
+      e => e !== winOvertakeEvent && e.type !== 'normal'
+    );
+    const bestPlayerOvertake = [...remainingActionEvents]
+      .filter(e => e.type === 'overtake' && e.isPlayerInvolved && e.attackerName === playerEntry.driverName)
+      .sort((a, b) => (a.newPosition || 20) - (b.newPosition || 20))[0];
+    const bestPlayerDramaticEvent = [...remainingActionEvents]
+      .reverse()
+      .find(e => e.isPlayerInvolved && (e.type === 'incident' || e.type === 'pit' || e.type === 'overtake'));
+    const bestRaceDramaticEvent = [...remainingActionEvents]
+      .reverse()
+      .find(e => e.intensity === 'extreme' || e.type === 'incident' || e.type === 'overtake' || e.type === 'pit');
+
+    const chosenThirdEvent = bestPlayerOvertake || bestPlayerDramaticEvent || bestRaceDramaticEvent;
+    const moment3 = chosenThirdEvent
+      ? {
+          id: 'moment-3-log',
+          title:
+            chosenThirdEvent.type === 'overtake'
+              ? chosenThirdEvent.isPlayerInvolved
+                ? 'Manobra Decisiva do Seu GP'
+                : 'Duelo Roda a Roda no Pelotão'
+              : chosenThirdEvent.type === 'incident'
+              ? 'Momento de Alta Tensão na Pista'
+              : 'Chamada Estratégica nos Boxes',
+          lapLabel: `VOLTA ${chosenThirdEvent.lap}`,
+          badge:
+            chosenThirdEvent.type === 'overtake'
+              ? `ULTRAPASSAGEM ${chosenThirdEvent.newPosition ? `P${chosenThirdEvent.newPosition}` : ''}`.trim()
+              : chosenThirdEvent.type === 'incident'
+              ? 'INCIDENTE DE PISTA'
+              : 'PIT WALL BOX',
+          description: chosenThirdEvent.description,
+          category: (chosenThirdEvent.type === 'incident'
+            ? 'incident'
+            : chosenThirdEvent.type === 'pit'
+            ? 'pit'
+            : 'overtake') as 'overtake' | 'incident' | 'pit',
+        }
+      : {
+          id: 'moment-3-log',
+          title: 'Show de Ultrapassagens (Piloto do Dia)',
+          lapLabel: `${track.laps} VOLTAS`,
+          badge: `+${maxOvertakesCount} POSIÇÕES`,
+          description: `🔥 ${mostOvertakesCar.driverName} protagonizou a maior escalada do GP com ${maxOvertakesCount} ultrapassagens confirmadas no log oficial!`,
+          category: 'overtake' as const,
+        };
+
     setPostRaceResult({
       position,
       points: pointsWon,
@@ -2001,7 +2356,8 @@ export default function App() {
       fastestLap: {
         driverName: fastestLapCar.driverName,
         lapTime: fastestLapCar.bestLapTimeStr || '1:14.280',
-        isPlayer: fastestLapCar.isPlayer
+        isPlayer: fastestLapCar.isPlayer,
+        lap: fastestLapNum
       },
       mostOvertakes: {
         driverName: mostOvertakesCar.driverName,
@@ -2010,6 +2366,7 @@ export default function App() {
       },
       fastestLapBonusWon: isPlayerFastestLap,
       mostOvertakesBonusWon: isPlayerMostOvertakes,
+      highlights: [moment1, moment2, moment3],
       sponsorBonuses: updatedGoals.map(c => ({
         name: c.name,
         logo: c.logo,
@@ -2208,8 +2565,10 @@ export default function App() {
     }
   };
 
-  const retryCategorySeason = () => {
+  const retryCategorySeason = (chosenTeamId?: string) => {
     if (!driver) return;
+    const catTeams = TEAMS.filter(t => t.category === driver.category);
+    const nextTeam = chosenTeamId ? (catTeams.find(t => t.id === chosenTeamId) || currentTeam) : currentTeam;
     const nextSeason = currentSeason + 1;
     setCurrentSeason(nextSeason);
     setCurrentRaceIndex(0);
@@ -2217,25 +2576,28 @@ export default function App() {
     const autosave: SeasonAutosave = {
       season: nextSeason,
       category: driver.category,
-      teamId: driver.teamId,
+      teamId: nextTeam.id,
       attributes: { ...driver.attributes },
       money: driver.money,
       reputation: driver.reputation,
       savedAt: new Date().toISOString()
     };
 
-    updateActiveDriver(prev => ({
-      ...prev,
-      careerStats: { ...prev.careerStats, seasons: prev.careerStats.seasons + 1 },
-      seasonAutosaves: [...(prev.seasonAutosaves || []), autosave],
+    const updatedDriver: Driver = {
+      ...driver,
+      teamId: nextTeam.id,
+      careerStats: { ...driver.careerStats, seasons: driver.careerStats.seasons + 1 },
+      seasonAutosaves: [...(driver.seasonAutosaves || []), autosave],
       seasonAttributeHistory: {
-        0: { ...prev.attributes },
-        1: { ...prev.attributes }
+        0: { ...driver.attributes },
+        1: { ...driver.attributes }
       }
-    }));
-    initCategoryStandings(driver.category, driver);
+    };
+
+    updateActiveDriver(() => updatedDriver);
+    initCategoryStandings(driver.category, updatedDriver);
     setGameState('hub');
-    triggerSaveToast(`⚡ Autosave: Início da Temporada ${nextSeason} (${driver.category.toUpperCase()}) salvo automaticamente!`, 'autosave');
+    triggerSaveToast(`⚡ Autosave: Temporada ${nextSeason} na ${nextTeam.name} (${driver.category.toUpperCase()}) salva!`, 'autosave');
   };
 
   const promoteCategory = (nextCat: MotorsportCategory, chosenTeamId?: string) => {
@@ -2343,6 +2705,43 @@ export default function App() {
   } else {
     top3ProgressPercentage = Math.min(96, Math.max(8, Math.round((playerPoints / Math.max(1, thirdPlacePoints)) * 100)));
   }
+
+  const getTeamBonusBadges = (team: typeof TEAMS[number]) => {
+    const b = team.attributeBonuses || {};
+    const list: { key: string; label: string; short: string; val: number; colorClass: string }[] = [];
+    if (b.speed) {
+      list.push({ key: 'speed', label: 'Velocidade', short: 'VEL', val: b.speed, colorClass: 'bg-[#38bdf8]/20 text-[#38bdf8] border-[#38bdf8]/40' });
+    }
+    if (b.overtaking) {
+      list.push({ key: 'overtaking', label: 'Ultrapassagem', short: 'ULT', val: b.overtaking, colorClass: 'bg-[#e6ff55]/20 text-[#e6ff55] border-[#e6ff55]/40' });
+    }
+    if (b.defense) {
+      list.push({ key: 'defense', label: 'Defesa', short: 'DEF', val: b.defense, colorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' });
+    }
+    if (b.consistency) {
+      list.push({ key: 'consistency', label: 'Controle/Chuva', short: 'CON', val: b.consistency, colorClass: 'bg-[#ff5f8f]/20 text-[#ff5f8f] border-[#ff5f8f]/40' });
+    }
+    if (b.starts) {
+      list.push({ key: 'starts', label: 'Largada', short: 'LAR', val: b.starts, colorClass: 'bg-purple-500/20 text-purple-300 border-purple-400/40' });
+    }
+    return list;
+  };
+
+  const handleSwitchTeamInCategory = (teamId: string) => {
+    if (!driver) return;
+    const found = TEAMS.find(t => t.id === teamId && t.category === driver.category);
+    if (!found) return;
+    const updatedDriver: Driver = {
+      ...driver,
+      teamId: found.id
+    };
+    updateActiveDriver(() => updatedDriver);
+    setDriverStandings(prev =>
+      prev.map(ds => (ds.driverName === driver.name ? { ...ds, teamId: found.id } : ds))
+    );
+    setIsChoosingTeamModalOpen(false);
+    triggerSaveToast(`🏎️ Contrato assinado com a ${found.name}! Bônus: ${found.bonusType}`);
+  };
 
   const getTireShortCode = (compound: TireCompound) => {
     if (compound === 'Macio') return 'S';
@@ -2556,13 +2955,36 @@ export default function App() {
           </div>
         )}
 
+        {/* PRE-LAUNCH SCREEN: CHOOSE GOOGLE, EMAIL OR LOCAL PLAY */}
+        {gameState === 'title' && !isCreatingDriver && !hasEnteredPaddockGate && (
+          <PreLaunchScreen
+            currentUser={currentUser}
+            localSlots={slots}
+            cloudSyncStatus={cloudSyncStatus}
+            onPlayWithGoogle={handleGoogleSignIn}
+            onPlayWithEmail={handleEmailAuth}
+            onResetEmailPassword={handleResetEmailPassword}
+            onPlayLocally={handlePlayLocally}
+            onContinueLoggedIn={() => setHasEnteredPaddockGate(true)}
+            onSignOut={handleGoogleSignOut}
+          />
+        )}
+
         {/* TITLE SCREEN / SAVE SLOTS SELECTOR (DESKTOP WIDESCREEN & MOBILE RESPONSIVE) */}
-        {gameState === 'title' && !isCreatingDriver && (
+        {gameState === 'title' && !isCreatingDriver && hasEnteredPaddockGate && (
           <div className="flex-1 min-h-0 flex flex-col justify-between p-2.5 sm:p-4 lg:px-7 lg:py-3.5 max-w-[1440px] w-full mx-auto overflow-hidden gap-2">
             <div className="flex-1 min-h-0 flex flex-col gap-2 sm:gap-3 overflow-hidden">
               {/* Top Brand Navbar */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2 shrink-0 relative z-20">
                 <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setHasEnteredPaddockGate(false)}
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#14141c] hover:bg-[#e6ff55] text-[#e6ff55] hover:text-black border border-white/15 flex items-center justify-center transition-all cursor-pointer shrink-0"
+                    title="Voltar para a Pré-Página de Acesso (Google, E-mail ou Local)"
+                  >
+                    <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </button>
                   <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#e6ff55] text-black flex items-center justify-center shadow-lg shadow-[#e6ff55]/20 shrink-0">
                     <Trophy className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
@@ -2578,6 +3000,60 @@ export default function App() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   {renderRaceModeToggle()}
+
+                  {/* Cloud Auth Button / Status on Title Screen */}
+                  {currentUser ? (
+                    <div className="flex items-center gap-1.5 bg-[#14141c] border border-[#38bdf8]/40 rounded-xl px-2.5 py-1 min-h-[38px] shadow-sm relative z-20">
+                      {currentUser.photoURL ? (
+                        <img
+                          src={currentUser.photoURL}
+                          alt={currentUser.displayName || 'Avatar'}
+                          referrerPolicy="no-referrer"
+                          className="w-5 h-5 rounded-full border border-[#38bdf8] object-cover shrink-0"
+                        />
+                      ) : (
+                        <Cloud className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      )}
+                      <div className="text-left leading-tight hidden sm:block max-w-[140px]">
+                        <span className="text-[10px] font-display font-black italic uppercase text-white block truncate">
+                          {currentUser.displayName?.split(' ')[0] || currentUser.email?.split('@')[0] || 'Piloto'}
+                        </span>
+                        <span className="text-[8px] font-mono text-emerald-400 block truncate">
+                          {cloudSyncStatus === 'syncing' ? 'Sincronizando...' : '☁️ Nuvem Ativa'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setHasEnteredPaddockGate(false)}
+                        className="px-1.5 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 text-[9px] font-mono text-[#c4c4d0] hover:text-white transition-colors cursor-pointer"
+                        title="Abrir Pré-Página de Acesso / Trocar Modo"
+                      >
+                        Modo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleGoogleSignOut}
+                        className="p-1 rounded-lg hover:bg-white/10 text-[#8e8e9c] hover:text-red-300 transition-colors cursor-pointer"
+                        title="Sair da conta (continuar offline)"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setHasEnteredPaddockGate(false)}
+                      className="min-h-[38px] px-3 py-1.5 bg-[#38bdf8]/15 hover:bg-[#38bdf8] text-[#38bdf8] hover:text-black border border-[#38bdf8]/40 rounded-xl text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1.5 shadow-sm relative z-20"
+                      title="Escolher modo de acesso: Google, E-mail ou Local"
+                    >
+                      <Cloud className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {localEmailProfile
+                          ? `LOCAL (${localEmailProfile.name.split(' ')[0]}) · CONECTAR NUVEM`
+                          : 'MODO LOCAL · CONECTAR CONTA'}
+                      </span>
+                    </button>
+                  )}
 
                   <PWAInstallButton variant="header" />
 
@@ -2639,13 +3115,26 @@ export default function App() {
                   <h2 className="text-sm sm:text-base font-display font-black italic uppercase text-[#e6ff55] leading-tight">
                     SELECIONE SEU PILOTO // 4 SLOTS DE CARREIRA
                   </h2>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[9px] sm:text-[10px] font-mono font-bold text-emerald-300 uppercase">
-                    <Save className="w-3 h-3 text-emerald-400 shrink-0" />
-                    <span>Salvos no Cache deste Navegador</span>
-                  </span>
+                  {currentUser ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[9px] sm:text-[10px] font-mono font-bold text-[#38bdf8] uppercase">
+                      <Cloud className="w-3 h-3 text-[#38bdf8] shrink-0" />
+                      <span>
+                        {cloudSyncStatus === 'syncing'
+                          ? 'Sincronizando com a Nuvem...'
+                          : 'Sincronizado na Nuvem Google'}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[9px] sm:text-[10px] font-mono font-bold text-emerald-300 uppercase">
+                      <Save className="w-3 h-3 text-emerald-400 shrink-0" />
+                      <span>Modo Offline · Salvo neste Navegador</span>
+                    </span>
+                  )}
                 </div>
                 <span className="text-[10px] font-mono text-[#8e8e9c] hidden md:inline">
-                  Cada navegador mantém seus próprios pilotos salvos automaticamente em cache local
+                  {currentUser
+                    ? `Conectado como ${currentUser.email || currentUser.displayName} · Progresso salvo na nuvem e localmente`
+                    : 'Jogue offline normalmente ou entre com Google para sincronizar seus pilotos na nuvem'}
                 </span>
               </div>
 
@@ -2973,6 +3462,68 @@ export default function App() {
                 </div>
               </div>
 
+              {/* STARTING KART TEAM SELECTION WITH CAR & BONUSES */}
+              <div className="bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#e6ff55]">
+                    Escolha sua Equipe Inicial no Kart (Veja o Carro e Bônus)
+                  </label>
+                  <span className="text-[9px] font-mono text-[#8e8e9c]">3 Escuderias Oficiais</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  {TEAMS.filter(t => t.category === 'kart').map(t => {
+                    const isSelected = newDriverTeamId === t.id;
+                    const bonuses = getTeamBonusBadges(t);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setNewDriverTeamId(t.id)}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                          isSelected
+                            ? 'bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/35 text-white shadow-md'
+                            : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 w-full">
+                          <span className="text-[11px] font-display font-black italic uppercase truncate" style={{ color: t.color }}>
+                            {t.name}
+                          </span>
+                          <span className="text-[9px] font-mono text-white bg-black/50 px-1.5 py-0.5 rounded border border-white/10 shrink-0">
+                            Chassi {t.carPerformance}
+                          </span>
+                        </div>
+
+                        <div className="bg-black/50 rounded-lg p-1.5 border border-white/5 flex items-center justify-center h-12 overflow-hidden">
+                          <CategoryCarVector
+                            category="kart"
+                            teamColor={t.color}
+                            helmetColor={newHelmetPrimary}
+                            className="w-24 h-10 object-contain"
+                          />
+                        </div>
+
+                        <div className="text-[9px] font-mono text-slate-300 truncate" title={t.bonusType}>
+                          {t.bonusType}
+                        </div>
+
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {bonuses.map(b => (
+                            <span
+                              key={b.key}
+                              className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${b.colorClass}`}
+                            >
+                              +{b.val} {b.short}
+                            </span>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* RACE MODE SELECTION PRESENTED AT THE START OF CAREER */}
               <div className="bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -3187,6 +3738,7 @@ export default function App() {
                     );
                   })}
                 </nav>
+
               </div>
 
               {/* Bottom Quick Actions in Sidebar */}
@@ -3198,16 +3750,6 @@ export default function App() {
                 >
                   <Play className="w-4 h-4 fill-current shrink-0" />
                   <span className="truncate">DISPUTAR GP ({currentTrack.circuit.split(' ')[0]})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSaveAndReturnToMenu}
-                  className="w-full min-h-[40px] bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black text-[#e6ff55] font-display font-black italic uppercase py-2 px-3 rounded-xl text-xs transition-all cursor-pointer flex items-center justify-center gap-2 border border-[#e6ff55]/40 shadow-sm"
-                  title="Salvar e voltar ao menu de seleção de pilotos a qualquer momento"
-                >
-                  <Save className="w-3.5 h-3.5 shrink-0" />
-                  <span>SALVAR & MENU</span>
                 </button>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -3291,15 +3833,6 @@ export default function App() {
                   >
                     <Settings className="w-3.5 h-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveAndReturnToMenu}
-                    className="min-h-[32px] px-2.5 py-1 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-[11px] rounded-xl transition-all shadow-md cursor-pointer flex items-center gap-1 shrink-0"
-                    title="Salvar e voltar ao menu de seleção de pilotos"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span className="hidden xl:inline">SALVAR & MENU</span>
-                  </button>
                 </div>
               </div>
             ) : (
@@ -3339,14 +3872,6 @@ export default function App() {
                       title="Configurações do Jogo"
                     >
                       <Settings className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSaveAndReturnToMenu}
-                      className="min-h-[32px] px-2.5 py-1 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-[11px] rounded-xl transition-all shadow-md cursor-pointer flex items-center gap-1 shrink-0"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      <span className="hidden xl:inline">SALVAR & MENU</span>
                     </button>
                   </div>
                 </div>
@@ -3610,9 +4135,18 @@ export default function App() {
                                 {currentTeam.name}
                               </h4>
                             </div>
-                            <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 shrink-0 max-w-full truncate">
-                              {currentTeam.bonusType}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 shrink-0 max-w-full truncate">
+                                {currentTeam.bonusType}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setIsChoosingTeamModalOpen(true)}
+                                className="min-h-[28px] px-2.5 py-1 rounded-xl bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-[10px] cursor-pointer transition-all shadow-sm shrink-0"
+                              >
+                                Trocar Equipe / Ver Bônus
+                              </button>
+                            </div>
                           </div>
 
                           <div className="flex-1 min-h-[84px] max-h-[140px] flex items-center justify-center p-2.5 bg-black/50 rounded-xl border border-white/5 overflow-hidden">
@@ -3624,10 +4158,27 @@ export default function App() {
                             />
                           </div>
 
+                          {/* Active Team Attribute Bonus Chips */}
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 bg-[#070709] px-3 py-2 rounded-xl border border-white/5 shrink-0">
+                            <span className="text-[10px] font-mono text-[#8e8e9c] uppercase font-bold">
+                              Bônus da Equipe:
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {getTeamBonusBadges(currentTeam).map(b => (
+                                <span
+                                  key={b.key}
+                                  className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border ${b.colorClass}`}
+                                >
+                                  +{b.val} {b.label} ({b.short})
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
                           <div className="grid grid-cols-3 gap-2 text-[11px] font-mono bg-[#070709] p-2.5 rounded-xl border border-white/5 shrink-0">
                             <div className="min-w-0">
-                              <span className="text-[9px] text-[#8e8e9c] uppercase block">Categoria</span>
-                              <strong className="text-white uppercase truncate block">{driver.category}</strong>
+                              <span className="text-[9px] text-[#8e8e9c] uppercase block">Categoria & Chassi</span>
+                              <strong className="text-white uppercase truncate block">{driver.category} · Perf {currentTeam.carPerformance}</strong>
                             </div>
                             <div className="text-center min-w-0">
                               <span className="text-[9px] text-[#8e8e9c] uppercase block">Acerto Base</span>
@@ -4832,7 +5383,7 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => switchHubTab(item.id as HubTab)}
-                    className={`min-h-[42px] flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full font-display font-black italic uppercase transition-all cursor-pointer relative -translate-y-2 shadow-xl ${
+                    className={`min-h-[42px] flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-full font-display font-black italic uppercase transition-all cursor-pointer relative -translate-y-2 shadow-xl ${
                       isActive
                         ? 'bg-[#e6ff55] text-black ring-4 ring-[#e6ff55]/30 shadow-[#e6ff55]/40 scale-105'
                         : 'bg-[#191924] text-[#8e8e9c] border border-white/10 hover:text-white hover:border-white/20'
@@ -4852,8 +5403,8 @@ export default function App() {
                   onClick={() => switchHubTab(item.id as HubTab)}
                   className={`flex flex-col items-center justify-center transition-all cursor-pointer relative ${
                     isActive 
-                      ? 'w-10 h-10 rounded-full bg-[#e6ff55] text-black shadow-lg shadow-[#e6ff55]/30 scale-105' 
-                      : 'w-10 h-10 rounded-full text-[#8e8e9c] hover:text-white'
+                      ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#e6ff55] text-black shadow-lg shadow-[#e6ff55]/30 scale-105' 
+                      : 'w-9 h-9 sm:w-10 sm:h-10 rounded-full text-[#8e8e9c] hover:text-white'
                   }`}
                   title={item.label}
                 >
@@ -4938,11 +5489,11 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleSaveAndReturnToMenu}
-                  className="min-h-[30px] px-2.5 py-1 bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black text-[#e6ff55] font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-[#e6ff55]/40 flex items-center gap-1 shadow-sm shrink-0"
-                  title="Salvar e voltar ao menu de seleção de pilotos"
+                  className="min-h-[30px] px-2.5 py-1 bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black text-[#e6ff55] font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-[#e6ff55]/40 flex items-center gap-1.5 shadow-sm shrink-0"
+                  title="Salvar e voltar à página inicial dos slots de pilotos"
                 >
-                  <Save className="w-3 h-3" />
-                  <span className="hidden md:inline">SALVAR</span>
+                  <Home className="w-3 h-3" />
+                  <span>SLOTS</span>
                 </button>
               </div>
             </div>
@@ -6314,6 +6865,93 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* 3 Most Important Race Moments Carousel (Log Highlights) */}
+                {postRaceResult.highlights && postRaceResult.highlights.length > 0 && (() => {
+                  const totalHighlights = postRaceResult.highlights.length;
+                  const safeIdx = ((highlightIndex % totalHighlights) + totalHighlights) % totalHighlights;
+                  const currentMoment = postRaceResult.highlights[safeIdx];
+                  const accentColor =
+                    currentMoment.category === 'win_overtake'
+                      ? 'border-[#e6ff55]/40 bg-[#e6ff55]/5 text-[#e6ff55]'
+                      : currentMoment.category === 'fastest_lap'
+                      ? 'border-[#38bdf8]/40 bg-[#38bdf8]/5 text-[#38bdf8]'
+                      : currentMoment.category === 'incident'
+                      ? 'border-[#ff5f8f]/40 bg-[#ff5f8f]/5 text-[#ff5f8f]'
+                      : 'border-emerald-400/40 bg-emerald-400/5 text-emerald-400';
+
+                  return (
+                    <div className="bg-[#070709] p-3 rounded-2xl border border-white/10 text-left relative overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-1.5">
+                          <History className="w-3.5 h-3.5 text-[#e6ff55]" />
+                          <span className="text-[10px] font-mono font-black uppercase tracking-wider text-white">
+                            3 Momentos Mais Importantes da Corrida
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setHighlightIndex(prev => (prev - 1 + totalHighlights) % totalHighlights)}
+                            className="w-6 h-6 rounded-lg bg-[#121217] hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors"
+                            aria-label="Momento anterior"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <div className="flex items-center gap-1 px-1.5">
+                            {postRaceResult.highlights.map((h, i) => (
+                              <button
+                                key={h.id}
+                                type="button"
+                                onClick={() => setHighlightIndex(i)}
+                                className={`h-1.5 rounded-full transition-all ${
+                                  i === safeIdx ? 'w-5 bg-[#e6ff55]' : 'w-1.5 bg-white/20 hover:bg-white/40'
+                                }`}
+                                aria-label={`Momento ${i + 1}`}
+                              />
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setHighlightIndex(prev => (prev + 1) % totalHighlights)}
+                            className="w-6 h-6 rounded-lg bg-[#121217] hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors"
+                            aria-label="Próximo momento"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={currentMoment.id}
+                          initial={{ opacity: 0, x: 14 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: -14 }}
+                          transition={{ duration: 0.18 }}
+                          className={`p-2.5 rounded-xl border ${accentColor}`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="px-1.5 py-0.5 rounded bg-black/50 border border-white/10 text-[9px] font-mono font-black uppercase tracking-wider text-white shrink-0">
+                                #{safeIdx + 1}/{totalHighlights} · {currentMoment.lapLabel}
+                              </span>
+                              <span className="text-xs font-display font-black italic uppercase text-white truncate">
+                                {currentMoment.title}
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-black/40 border border-current/30 text-[9px] font-mono font-bold uppercase shrink-0">
+                              {currentMoment.badge}
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-mono text-white/90 leading-snug line-clamp-2">
+                            {currentMoment.description}
+                          </p>
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+                  );
+                })()}
+
                 {/* Quick Player Result Bar */}
                 <div className="bg-[#070709] p-3.5 rounded-2xl border border-white/5 grid grid-cols-3 gap-2 font-mono text-xs">
                   <div>
@@ -6376,7 +7014,7 @@ export default function App() {
               </div>
             )}
 
-            {/* CONTINUE BUTTON (LARGE HIT AREA) */}
+            {/* CONTINUE BUTTON (PROCEED TO NEXT RACE) */}
             <button
               type="button"
               onClick={handleContinueSeason}
@@ -6390,127 +7028,163 @@ export default function App() {
       )}
 
 
-      {/* PROMOTION MODAL (ONLY UNLOCKED WHEN FINISHING TOP 3 IN THE SEASON STANDINGS) */}
-      {gameState === 'promotion' && driver && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/90 backdrop-blur-md overflow-hidden">
-          <motion.div 
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="max-w-lg w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl text-center my-auto space-y-3 overflow-hidden"
-          >
-            <div className="w-11 h-11 bg-[#e6ff55]/20 text-[#e6ff55] rounded-2xl flex items-center justify-center mx-auto border border-[#e6ff55]/30">
-              <Trophy className="w-5 h-5" />
-            </div>
+      {/* PROMOTION MODAL (ONLY UNLOCKED WHEN FINISHING TOP 3 IN THE SEASON STANDINGS — SHOWS NEW TEAM CAR & BONUSES) */}
+      {gameState === 'promotion' && driver && (() => {
+        const nextCat: MotorsportCategory =
+          driver.category === 'kart' ? 'f3' : driver.category === 'f3' ? 'f2' : 'f1';
+        const availableTeams = TEAMS.filter(t => t.category === nextCat);
 
-            <div className="space-y-1">
-              <span className="text-[10px] font-mono uppercase text-[#e6ff55] font-bold">
-                {seasonEndRank}º LUGAR GERAL · TEMPORADA ARQUIVADA NO HISTÓRICO!
-              </span>
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/92 backdrop-blur-md overflow-hidden">
+            <motion.div 
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="max-w-4xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl text-center my-auto flex flex-col justify-between gap-3.5 overflow-hidden"
+            >
+              <div className="space-y-1.5 shrink-0">
+                <div className="w-10 h-10 bg-[#e6ff55]/20 text-[#e6ff55] rounded-2xl flex items-center justify-center mx-auto border border-[#e6ff55]/30">
+                  <Trophy className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-mono uppercase text-[#e6ff55] font-bold block">
+                  {seasonEndRank}º LUGAR GERAL · TEMPORADA {currentSeason} ARQUIVADA NO HISTÓRICO!
+                </span>
+                <h3 className="text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight">
+                  {driver.category === 'f1'
+                    ? 'ESCOLHA SUA ESCUDERIA DE F1 PARA A PRÓXIMA TEMPORADA'
+                    : `PROMOÇÃO PARA A ${nextCat.toUpperCase()} // ESCOLHA SUA NOVA EQUIPE`}
+                </h3>
+                <p className="text-[#8e8e9c] text-xs font-mono">
+                  Compare o carro de cada escuderia, performance de chassi e os bônus de atributos antes de assinar seu contrato:
+                </p>
+              </div>
+
+              {/* Complete Season Summary Box */}
+              <div className="bg-[#070709] p-2.5 sm:p-3 rounded-2xl border border-white/5 text-left font-mono text-xs shrink-0">
+                <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
+                    <div className="text-[8px] text-[#8e8e9c] uppercase">Pos Final</div>
+                    <div className="text-xs font-display font-black italic text-[#e6ff55]">{seasonEndRank}º Lugar</div>
+                  </div>
+                  <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
+                    <div className="text-[8px] text-[#8e8e9c] uppercase">Pontos</div>
+                    <div className="text-xs font-display font-black italic text-white">{currentPlayerStanding?.points || 0} pts</div>
+                  </div>
+                  <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
+                    <div className="text-[8px] text-[#8e8e9c] uppercase">Vitórias</div>
+                    <div className="text-xs font-display font-black italic text-[#ff5f8f]">{currentPlayerStanding?.wins || 0}V</div>
+                  </div>
+                  <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
+                    <div className="text-[8px] text-[#8e8e9c] uppercase">Nova Categoria</div>
+                    <div className="text-xs font-display font-black italic text-[#38bdf8] uppercase">{nextCat}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* TEAM CARDS WITH CAR VISUALIZATION & BONUSES */}
+              <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-left">
+                  {availableTeams.map(t => {
+                    const bonusBadges = getTeamBonusBadges(t);
+                    return (
+                      <div
+                        key={t.id}
+                        onClick={() => promoteCategory(nextCat, t.id)}
+                        className="bg-[#070709] hover:bg-[#191926] border border-white/10 hover:border-[#e6ff55] rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition-all cursor-pointer group shadow-lg"
+                      >
+                        {/* Header: Team Name & Car Performance */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-[9px] font-mono uppercase text-[#8e8e9c] block">
+                              Escuderia Oficial {nextCat.toUpperCase()}
+                            </span>
+                            <h4
+                              className="text-sm sm:text-base font-display font-black italic uppercase truncate"
+                              style={{ color: t.color }}
+                            >
+                              {t.name}
+                            </h4>
+                          </div>
+                          <div className="text-right font-mono shrink-0">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/15 block">
+                              Carro {t.carPerformance}
+                            </span>
+                            <span className="text-[9px] text-[#8e8e9c] block mt-0.5">
+                              Conf. {t.reliability}%
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* NEW TEAM CAR SHOWCASE */}
+                        <div className="bg-[#12121a] border border-white/5 rounded-xl p-2.5 flex items-center justify-center h-20 sm:h-24 overflow-hidden relative">
+                          <CategoryCarVector
+                            category={nextCat}
+                            teamColor={t.color}
+                            secondaryColor="#ffffff"
+                            helmetColor={driver.helmetColor}
+                            className="w-full max-w-[190px] h-14 sm:h-16 object-contain group-hover:scale-105 transition-transform"
+                          />
+                        </div>
+
+                        {/* Team Specialty & Attribute Bonuses */}
+                        <div className="space-y-1.5">
+                          <div className="text-[10px] font-mono text-emerald-400 font-bold truncate" title={t.bonusType}>
+                            ★ {t.bonusType}
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {bonusBadges.map(b => (
+                              <span
+                                key={b.key}
+                                className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border ${b.colorClass}`}
+                              >
+                                +{b.val} {b.label} ({b.short})
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            promoteCategory(nextCat, t.id);
+                          }}
+                          className="w-full min-h-[38px] py-2 px-3 bg-[#191924] group-hover:bg-[#e6ff55] group-hover:text-black text-[#e6ff55] font-display font-black italic uppercase rounded-xl text-xs transition-all cursor-pointer border border-[#e6ff55]/40 text-center"
+                        >
+                          ASSINAR COM {t.name}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        );
+      })()}
+
+      {/* SEASON FAILED TO REACH TOP 3 MODAL (ALSO SHOWS TEAMS, CARS & BONUSES FOR NEXT SEASON) */}
+      {gameState === 'season_failed' && driver && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/92 backdrop-blur-md overflow-hidden">
+          <motion.div 
+            initial={{ scale: 0.94, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="max-w-4xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl text-center my-auto flex flex-col justify-between gap-3.5 overflow-hidden"
+          >
+            <div className="space-y-1 shrink-0">
+              <div className="w-10 h-10 bg-[#ff5f8f]/20 text-[#ff5f8f] rounded-2xl flex items-center justify-center mx-auto border border-[#ff5f8f]/30">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+
               <h3 className="text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight">
-                {driver.category === 'f1' ? 'CAMPEONATO MUNDIAL DE F1 CONCLUÍDO!' : 'TOP 3 ALCANÇADO // PROMOÇÃO LIBERADA!'}
+                FIM DA TEMPORADA {currentSeason} · {seasonEndRank}º LUGAR ({driver.category.toUpperCase()})
               </h3>
-              <p className="text-[#8e8e9c] text-xs">
-                {driver.category === 'f1'
-                  ? `Você encerrou a temporada da Fórmula 1 no Pódio Geral (${seasonEndRank}º lugar)! Escolha sua escuderia para o próximo ano.`
-                  : `Parabéns! Você terminou em ${seasonEndRank}º lugar na somatória das corridas e conquistou vaga na próxima categoria! Escolha sua nova equipe:`}
+              <p className="text-[#8e8e9c] text-xs leading-relaxed font-mono">
+                Apenas o <strong>Top 3</strong> sobe de categoria. Escolha sua equipe para a Temporada {currentSeason + 1} (veja o carro e os bônus de cada escuderia):
               </p>
             </div>
 
-            {/* Complete Season Summary Box */}
-            <div className="bg-[#070709] p-3 rounded-2xl border border-white/5 text-left font-mono text-xs space-y-2">
-              <div className="flex items-center justify-between border-b border-white/5 pb-1.5">
-                <span className="text-[10px] text-[#8e8e9c] font-bold uppercase tracking-wider">
-                  RESUMO DA TEMPORADA {currentSeason} ({driver.category.toUpperCase()})
-                </span>
-                <span className="text-[10px] text-[#e6ff55] font-bold">TOP 3 CUMPRIDO!</span>
-              </div>
-
-              {/* Stats Grid */}
-              <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
-                  <div className="text-[8px] text-[#8e8e9c] uppercase">Pos Final</div>
-                  <div className="text-xs font-display font-black italic text-[#e6ff55]">{seasonEndRank}º Lugar</div>
-                </div>
-                <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
-                  <div className="text-[8px] text-[#8e8e9c] uppercase">Pontos</div>
-                  <div className="text-xs font-display font-black italic text-white">{currentPlayerStanding?.points || 0} pts</div>
-                </div>
-                <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
-                  <div className="text-[8px] text-[#8e8e9c] uppercase">Vitórias</div>
-                  <div className="text-xs font-display font-black italic text-[#ff5f8f]">{currentPlayerStanding?.wins || 0}V</div>
-                </div>
-                <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
-                  <div className="text-[8px] text-[#8e8e9c] uppercase">Pódios</div>
-                  <div className="text-xs font-display font-black italic text-[#38bdf8]">{currentPlayerStanding?.podiums || 0}</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-1.5">
-              {driver.category === 'kart' && TEAMS.filter(t => t.category === 'f3').map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => promoteCategory('f3', t.id)}
-                  className="w-full py-2.5 px-3.5 bg-[#191924] hover:bg-[#222230] border border-white/5 text-white font-display font-black italic uppercase rounded-xl cursor-pointer text-xs flex items-center justify-between transition-all"
-                >
-                  <span>Subir para F3 · <strong style={{ color: t.color }}>{t.name}</strong></span>
-                  <span className="font-mono text-[#8e8e9c]">Carro {t.carPerformance}</span>
-                </button>
-              ))}
-              {driver.category === 'f3' && TEAMS.filter(t => t.category === 'f2').map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => promoteCategory('f2', t.id)}
-                  className="w-full py-2.5 px-3.5 bg-[#191924] hover:bg-[#222230] border border-white/5 text-white font-display font-black italic uppercase rounded-xl cursor-pointer text-xs flex items-center justify-between transition-all"
-                >
-                  <span>Subir para F2 · <strong style={{ color: t.color }}>{t.name}</strong></span>
-                  <span className="font-mono text-[#8e8e9c]">Carro {t.carPerformance}</span>
-                </button>
-              ))}
-              {(driver.category === 'f2' || driver.category === 'f1') && TEAMS.filter(t => t.category === 'f1').slice(0, 5).map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => promoteCategory('f1', t.id)}
-                  className="w-full py-2.5 px-3.5 bg-[#191924] hover:bg-[#222230] border border-white/5 text-white font-display font-black italic uppercase rounded-xl cursor-pointer text-xs flex items-center justify-between transition-all"
-                >
-                  <span>Assinar F1 · <strong style={{ color: t.color }}>{t.name}</strong></span>
-                  <span className="font-mono text-[#8e8e9c]">Carro {t.carPerformance}</span>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        </div>
-      )}
-
-      {/* SEASON FAILED TO REACH TOP 3 MODAL */}
-      {gameState === 'season_failed' && driver && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/90 backdrop-blur-md overflow-hidden">
-          <motion.div 
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="max-w-md w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl text-center my-auto space-y-3 overflow-hidden"
-          >
-            <div className="w-11 h-11 bg-[#ff5f8f]/20 text-[#ff5f8f] rounded-2xl flex items-center justify-center mx-auto border border-[#ff5f8f]/30">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-
-            <h3 className="text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight">
-              FIM DA TEMPORADA {currentSeason} · {seasonEndRank}º LUGAR
-            </h3>
-            <p className="text-[#8e8e9c] text-xs leading-relaxed">
-              Como apenas o <strong>Top 3 do campeonato</strong> sobe de categoria, você disputará mais um ano na {driver.category.toUpperCase()} com seus atributos evoluídos!
-            </p>
-
             {/* End of Season Complete Summary */}
-            <div className="bg-[#070709] p-3 rounded-2xl border border-white/5 text-left font-mono text-xs space-y-2">
-              <div className="flex items-center justify-between border-b border-white/5 pb-1.5">
-                <span className="text-[10px] text-[#8e8e9c] font-bold uppercase tracking-wider">
-                  RESUMO DA TEMPORADA {currentSeason}
-                </span>
-                <span className="text-[10px] text-[#ff5f8f] font-bold">FORA DO TOP 3</span>
-              </div>
-
-              {/* Stats Grid */}
+            <div className="bg-[#070709] p-2.5 rounded-2xl border border-white/5 text-left font-mono text-xs shrink-0">
               <div className="grid grid-cols-4 gap-2 text-center">
                 <div className="bg-[#191924] p-1.5 rounded-xl border border-white/5">
                   <div className="text-[8px] text-[#8e8e9c] uppercase">Pos Final</div>
@@ -6533,12 +7207,190 @@ export default function App() {
               </div>
             </div>
 
-            <button
-              onClick={retryCategorySeason}
-              className="w-full py-3 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase rounded-full shadow-lg shadow-[#e6ff55]/20 cursor-pointer text-sm sm:text-base tracking-wider transition-all"
-            >
-              INICIAR TEMPORADA {currentSeason + 1} ({driver.category.toUpperCase()})
-            </button>
+            {/* CHOOSE TEAM FOR NEXT SEASON WITH CAR & BONUSES */}
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
+                {TEAMS.filter(t => t.category === driver.category).map(t => {
+                  const bonusBadges = getTeamBonusBadges(t);
+                  const isCurrentTeam = t.id === driver.teamId;
+                  return (
+                    <div
+                      key={t.id}
+                      onClick={() => retryCategorySeason(t.id)}
+                      className={`bg-[#070709] hover:bg-[#191926] border rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition-all cursor-pointer group shadow-lg ${
+                        isCurrentTeam ? 'border-[#e6ff55]/60' : 'border-white/10 hover:border-[#e6ff55]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-[9px] font-mono uppercase text-[#8e8e9c] block">
+                            {isCurrentTeam ? 'Sua Equipe Atual' : `Proposta ${driver.category.toUpperCase()}`}
+                          </span>
+                          <h4
+                            className="text-sm sm:text-base font-display font-black italic uppercase truncate"
+                            style={{ color: t.color }}
+                          >
+                            {t.name}
+                          </h4>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/15 shrink-0">
+                          Carro {t.carPerformance}
+                        </span>
+                      </div>
+
+                      <div className="bg-[#12121a] border border-white/5 rounded-xl p-2.5 flex items-center justify-center h-20 overflow-hidden">
+                        <CategoryCarVector
+                          category={driver.category}
+                          teamColor={t.color}
+                          secondaryColor="#ffffff"
+                          helmetColor={driver.helmetColor}
+                          className="w-full max-w-[180px] h-14 object-contain group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-mono text-emerald-400 font-bold truncate" title={t.bonusType}>
+                          ★ {t.bonusType}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {bonusBadges.map(b => (
+                            <span
+                              key={b.key}
+                              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border ${b.colorClass}`}
+                            >
+                              +{b.val} {b.label} ({b.short})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          retryCategorySeason(t.id);
+                        }}
+                        className="w-full min-h-[38px] py-2 px-3 bg-[#191924] group-hover:bg-[#e6ff55] group-hover:text-black text-[#e6ff55] font-display font-black italic uppercase rounded-xl text-xs transition-all cursor-pointer border border-[#e6ff55]/40 text-center"
+                      >
+                        {isCurrentTeam ? `RENOVAR COM ${t.shortName}` : `ASSINAR COM ${t.shortName}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* IN-GARAGE CHOOSE NEW TEAM MODAL (SHOWS NEW TEAM CAR & BONUSES FOR EACH TEAM) */}
+      {isChoosingTeamModalOpen && driver && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md overflow-hidden">
+          <motion.div
+            initial={{ scale: 0.94, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="max-w-4xl w-full max-h-[94vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col justify-between gap-3.5 overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 shrink-0">
+              <div>
+                <span className="text-[10px] font-mono uppercase text-[#e6ff55] font-bold">
+                  ESCUDERIAS OFICIAIS // CATEGORIA {driver.category.toUpperCase()}
+                </span>
+                <h3 className="text-lg sm:text-xl font-display font-black italic uppercase text-white">
+                  ESCOLHER NOVA EQUIPE & COMPARAR BÔNUS DE CARRO
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsChoosingTeamModalOpen(false)}
+                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#191924] hover:bg-[#252534] text-white font-mono text-xs font-bold border border-white/10 cursor-pointer"
+              >
+                FECHAR ✕
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-left">
+                {TEAMS.filter(t => t.category === driver.category).map(t => {
+                  const bonusBadges = getTeamBonusBadges(t);
+                  const isCurrentTeam = t.id === driver.teamId;
+                  return (
+                    <div
+                      key={t.id}
+                      onClick={() => handleSwitchTeamInCategory(t.id)}
+                      className={`bg-[#070709] hover:bg-[#191926] border rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition-all cursor-pointer group shadow-lg ${
+                        isCurrentTeam
+                          ? 'border-[#e6ff55] ring-1 ring-[#e6ff55]/40'
+                          : 'border-white/10 hover:border-[#e6ff55]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-[9px] font-mono uppercase text-[#8e8e9c] block">
+                            {isCurrentTeam ? '★ Equipe Atual' : `Escuderia ${driver.category.toUpperCase()}`}
+                          </span>
+                          <h4
+                            className="text-sm sm:text-base font-display font-black italic uppercase truncate"
+                            style={{ color: t.color }}
+                          >
+                            {t.name}
+                          </h4>
+                        </div>
+                        <div className="text-right font-mono shrink-0">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white border border-white/15 block">
+                            Carro {t.carPerformance}
+                          </span>
+                          <span className="text-[9px] text-[#8e8e9c] block mt-0.5">
+                            Conf. {t.reliability}%
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="bg-[#12121a] border border-white/5 rounded-xl p-2.5 flex items-center justify-center h-20 sm:h-24 overflow-hidden">
+                        <CategoryCarVector
+                          category={driver.category}
+                          teamColor={t.color}
+                          secondaryColor="#ffffff"
+                          helmetColor={driver.helmetColor}
+                          className="w-full max-w-[190px] h-14 sm:h-16 object-contain group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-mono text-emerald-400 font-bold truncate" title={t.bonusType}>
+                          ★ {t.bonusType}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {bonusBadges.map(b => (
+                            <span
+                              key={b.key}
+                              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg border ${b.colorClass}`}
+                            >
+                              +{b.val} {b.label} ({b.short})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSwitchTeamInCategory(t.id);
+                        }}
+                        className={`w-full min-h-[38px] py-2 px-3 font-display font-black italic uppercase rounded-xl text-xs transition-all cursor-pointer border text-center ${
+                          isCurrentTeam
+                            ? 'bg-[#e6ff55] text-black border-[#e6ff55]'
+                            : 'bg-[#191924] group-hover:bg-[#e6ff55] group-hover:text-black text-[#e6ff55] border-[#e6ff55]/40'
+                        }`}
+                      >
+                        {isCurrentTeam ? 'EQUIPE ATUAL (SELECIONADA)' : `ESCOLHER ${t.name}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </motion.div>
         </div>
       )}
@@ -6549,6 +7401,13 @@ export default function App() {
         settings={gameSettings}
         onSave={handleSaveSettings}
         onClose={() => setIsSettingsOpen(false)}
+        onReturnToSlots={handleSaveAndReturnToMenu}
+        currentUser={currentUser}
+        cloudSyncStatus={cloudSyncStatus}
+        lastCloudSyncAt={lastCloudSyncAt}
+        onGoogleSignIn={handleGoogleSignIn}
+        onGoogleSignOut={handleGoogleSignOut}
+        onForceCloudSync={handleForceCloudSync}
       />
 
       {/* NEW DRIVER BRIEF TUTORIAL MODAL (OPENS AUTOMATICALLY WHEN CREATING A NEW DRIVER, SKIPPABLE ANYTIME) */}

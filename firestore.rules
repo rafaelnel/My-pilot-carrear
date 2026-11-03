@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: userSaves
+    // Document ID: {userId} (must match request.auth.uid)
+    // Fields:
+    //   - uid: string (required, immutable, matches request.auth.uid)
+    //   - slotsJson: string (required, max 900,000 chars - serialized 4 career slots)
+    //   - settingsJson: string (required, max 10,000 chars - serialized GameSettings)
+    //   - lastDeletedDriverJson: string (optional, max 250,000 chars - serialized deleted driver backup)
+    //   - updatedAt: string (required, max 64 chars - ISO 8601 timestamp)
+    //   - displayName: string (optional, max 200 chars)
+    //   - photoURL: string (optional, max 1,000 chars)
+    //
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidUserSave(userId) {
+      let data = request.resource.data;
+      return hasRequiredFields(['uid', 'slotsJson', 'settingsJson', 'updatedAt'])
+        && hasOnlyAllowedFields(['uid', 'slotsJson', 'settingsJson', 'lastDeletedDriverJson', 'updatedAt', 'displayName', 'photoURL'])
+        && data.uid is string
+        && data.uid == userId
+        && data.slotsJson is string
+        && data.slotsJson.size() >= 2
+        && data.slotsJson.size() <= 900000
+        && data.settingsJson is string
+        && data.settingsJson.size() >= 2
+        && data.settingsJson.size() <= 10000
+        && data.updatedAt is string
+        && data.updatedAt.size() >= 10
+        && data.updatedAt.size() <= 64
+        && (!('lastDeletedDriverJson' in data) || (data.lastDeletedDriverJson is string && data.lastDeletedDriverJson.size() <= 250000))
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 200))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000));
+    }
+
+    match /userSaves/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserSave(userId);
+      allow update: if isOwner(userId) && isValidUserSave(userId) && request.resource.data.uid == resource.data.uid;
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

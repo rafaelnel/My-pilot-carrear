@@ -2,21 +2,56 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Apex GP: F1 Driver Career Simulator</title>
-    <script type="text/javascript">
-      // Redirect to root with hash or path for SPA on GitHub Pages
-      var pathSegmentsToKeep = 1;
-      var l = window.location;
-      l.replace(
-        l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
-        l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
-        l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/') +
-        (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
-        l.hash
-      );
+    <meta name="description" content="Simule sua carreira na Fórmula 1, dispute GPs, melhore seus atributos, negocie contratos com equipes e vença o Campeonato Mundial." />
+    <meta name="theme-color" content="#070709" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Apex GP" />
+    <meta property="og:title" content="Apex GP: F1 Driver Career Simulator" />
+    <meta property="og:description" content="Simule sua carreira na Fórmula 1, dispute GPs, melhore seus atributos, negocie contratos com equipes e vença o Campeonato Mundial." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="shortcut icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
+    <script>
+      (function () {
+        if (typeof window !== 'undefined' && window.location && window.location.hostname.indexOf('ais-dev-') === 0) {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function (registrations) {
+              for (var i = 0; i < registrations.length; i++) {
+                registrations[i].unregister();
+              }
+            }).catch(function () {});
+          }
+        }
+        window.addEventListener('unhandledrejection', function (event) {
+          var msg = event && event.reason ? String(event.reason.message || event.reason) : '';
+          if (msg.indexOf('WebSocket closed without opened') !== -1 || msg.indexOf('failed to connect to websocket') !== -1) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }, true);
+        window.addEventListener('error', function (event) {
+          var msg = event ? String(event.message || (event.error && event.error.message) || '') : '';
+          if (msg.indexOf('WebSocket closed without opened') !== -1 || msg.indexOf('failed to connect to websocket') !== -1) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }, true);
+      })();
     </script>
-  </head>
+    <script type="module" crossorigin src="./assets/index-Dxv-rAO2.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BZYCYZba.css">
+  <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body>
+    <div id="root"></div>
   </body>
 </html>

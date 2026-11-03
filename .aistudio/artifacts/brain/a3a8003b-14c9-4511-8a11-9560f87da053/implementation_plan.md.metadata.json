@@ -1,0 +1,6 @@
+{
+  "summary": "Plano de implementação da integração do Firebase Authentication (Google Sign-In com suporte offline) e sincronização em nuvem no Cloud Firestore para os 4 slots de carreira, configurações e piloto excluído recentemente.",
+  "updatedAt": "2026-11-03T19:11:08.839364637Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

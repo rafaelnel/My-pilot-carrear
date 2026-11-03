@@ -1,0 +1,479 @@
+import React, { useState } from 'react';
+import {
+  Cloud,
+  Mail,
+  HardDrive,
+  ChevronRight,
+  Lock,
+  User as UserIcon,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ArrowLeft,
+  LogOut,
+} from 'lucide-react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import type { Driver } from '../types';
+import { CategoryCarVector } from './MotorsportVectors';
+
+interface PreLaunchScreenProps {
+  currentUser: FirebaseUser | null;
+  localSlots: (Driver | null)[];
+  cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  onPlayWithGoogle: () => Promise<void>;
+  onPlayWithEmail: (
+    mode: 'login' | 'register',
+    email: string,
+    password: string,
+    displayName?: string
+  ) => Promise<{ ok: boolean; errorMessage?: string }>;
+  onResetEmailPassword?: (email: string) => Promise<{ ok: boolean; message: string }>;
+  onPlayLocally: (customLocalEmailProfile?: { name: string; email: string }) => void;
+  onContinueLoggedIn: () => void;
+  onSignOut: () => Promise<void>;
+}
+
+export const PreLaunchScreen: React.FC<PreLaunchScreenProps> = ({
+  currentUser,
+  localSlots,
+  cloudSyncStatus,
+  onPlayWithGoogle,
+  onPlayWithEmail,
+  onResetEmailPassword,
+  onPlayLocally,
+  onContinueLoggedIn,
+  onSignOut,
+}) => {
+  const [selectedPanel, setSelectedPanel] = useState<'cards' | 'email_form'>('cards');
+  const [emailMode, setEmailMode] = useState<'login' | 'register'>('login');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [displayNameInput, setDisplayNameInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
+  const [isLoadingEmail, setIsLoadingEmail] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState<{
+    type: 'error' | 'success' | 'info';
+    text: string;
+    allowLocalFallback?: boolean;
+  } | null>(null);
+
+  const activeLocalDriversCount = localSlots.filter((s) => s !== null).length;
+
+  const handleGoogleClick = async () => {
+    setFeedbackMessage(null);
+    setIsLoadingGoogle(true);
+    try {
+      await onPlayWithGoogle();
+    } catch {
+      setFeedbackMessage({
+        type: 'error',
+        text: 'Não foi possível conectar com o Google.',
+      });
+    } finally {
+      setIsLoadingGoogle(false);
+    }
+  };
+
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedbackMessage(null);
+
+    const trimmedEmail = emailInput.trim();
+    const trimmedName = displayNameInput.trim();
+
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setFeedbackMessage({
+        type: 'error',
+        text: 'Informe um e-mail válido.',
+      });
+      return;
+    }
+
+    if (passwordInput.length < 6) {
+      setFeedbackMessage({
+        type: 'error',
+        text: 'A senha precisa ter pelo menos 6 caracteres.',
+      });
+      return;
+    }
+
+    if (emailMode === 'register' && trimmedName.length < 2) {
+      setFeedbackMessage({
+        type: 'error',
+        text: 'Informe seu nome.',
+      });
+      return;
+    }
+
+    setIsLoadingEmail(true);
+    try {
+      const result = await onPlayWithEmail(
+        emailMode,
+        trimmedEmail,
+        passwordInput,
+        trimmedName || trimmedEmail.split('@')[0]
+      );
+
+      if (!result.ok) {
+        const isProviderDisabled =
+          result.errorMessage?.includes('operation-not-allowed') ||
+          result.errorMessage?.includes('desativado no Console');
+
+        setFeedbackMessage({
+          type: 'error',
+          text: result.errorMessage || 'Falha ao autenticar com e-mail.',
+          allowLocalFallback: isProviderDisabled,
+        });
+      }
+    } finally {
+      setIsLoadingEmail(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    const trimmedEmail = emailInput.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setFeedbackMessage({
+        type: 'error',
+        text: 'Digite seu e-mail acima para recuperar a senha.',
+      });
+      return;
+    }
+    if (!onResetEmailPassword) return;
+
+    setIsLoadingEmail(true);
+    try {
+      const res = await onResetEmailPassword(trimmedEmail);
+      setFeedbackMessage({
+        type: res.ok ? 'success' : 'error',
+        text: res.message,
+      });
+    } finally {
+      setIsLoadingEmail(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0c0d12] text-[#f4f2ed] font-sans flex flex-col justify-center items-center p-4 relative overflow-hidden">
+      {/* Subtle ambient glow */}
+      <div
+        className="pointer-events-none fixed inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 50% 0%, rgba(225, 6, 0, 0.28), transparent 55%)',
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-md flex flex-col gap-6">
+        {/* Compact Brand Header */}
+        <div className="text-center flex flex-col items-center">
+          <div className="w-52 sm:w-60 mb-2">
+            <CategoryCarVector
+              category="f1"
+              teamColor="#e10600"
+              secondaryColor="#e6ff55"
+              className="w-full h-16 drop-shadow-[0_10px_20px_rgba(225,6,0,0.35)]"
+            />
+          </div>
+
+          <h1 className="text-3xl sm:text-4xl font-black italic tracking-tighter uppercase text-white leading-none">
+            PODIUM <span className="text-[#e10600]">QUEST</span>
+          </h1>
+          <p className="text-xs font-mono uppercase tracking-widest text-zinc-400 mt-1.5">
+            Kart · F3 · F2 · Fórmula 1
+          </p>
+        </div>
+
+        {/* Logged-in quick bar */}
+        {currentUser && selectedPanel === 'cards' && (
+          <div className="bg-[#151822] border border-emerald-500/30 rounded-xl p-4 flex items-center justify-between gap-3 shadow-lg">
+            <div className="flex items-center gap-3 min-w-0">
+              {currentUser.photoURL ? (
+                <img
+                  src={currentUser.photoURL}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="w-9 h-9 rounded-full border border-emerald-400/50 shrink-0"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 font-black text-sm shrink-0">
+                  {(currentUser.displayName || currentUser.email || 'P')[0].toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">
+                  {currentUser.displayName || currentUser.email}
+                </p>
+                <p className="text-[11px] text-emerald-400 font-mono">
+                  {cloudSyncStatus === 'syncing' ? 'Sincronizando...' : 'Nuvem conectada'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={onContinueLoggedIn}
+                className="px-4 py-2 rounded-lg bg-[#e6ff55] hover:bg-[#d8f342] text-black font-black uppercase tracking-wider text-xs flex items-center gap-1 transition-all cursor-pointer"
+              >
+                Jogar
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={onSignOut}
+                title="Sair da conta"
+                className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Feedback Alert */}
+        {feedbackMessage && (
+          <div
+            className={`rounded-xl border p-3.5 flex flex-col gap-2 text-xs ${
+              feedbackMessage.type === 'error'
+                ? 'bg-red-950/50 border-red-500/40 text-red-200'
+                : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {feedbackMessage.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              )}
+              <span>{feedbackMessage.text}</span>
+            </div>
+
+            {feedbackMessage.allowLocalFallback && (
+              <button
+                type="button"
+                onClick={() =>
+                  onPlayLocally({
+                    name: displayNameInput.trim() || emailInput.split('@')[0] || 'Piloto',
+                    email: emailInput.trim(),
+                  })
+                }
+                className="self-start px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-[11px] transition-colors cursor-pointer"
+              >
+                Continuar com perfil local
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Main Selection or Email Form */}
+        {selectedPanel === 'cards' ? (
+          <div className="bg-[#151822]/95 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col gap-3 shadow-2xl">
+            <p className="text-xs font-mono uppercase tracking-wider text-zinc-400 text-center mb-1">
+              Como deseja jogar?
+            </p>
+
+            {/* Option 1: Google */}
+            <button
+              type="button"
+              onClick={handleGoogleClick}
+              disabled={isLoadingGoogle}
+              className="w-full p-3.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 flex items-center justify-between gap-3 transition-all shadow-md cursor-pointer disabled:opacity-60"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0">
+                  {isLoadingGoogle ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-800" />
+                  ) : (
+                    <Cloud className="w-4 h-4 text-[#e10600]" />
+                  )}
+                </div>
+                <div className="text-left">
+                  <div className="font-black text-sm uppercase tracking-wide">
+                    Entrar com Google
+                  </div>
+                  <div className="text-[11px] text-zinc-600 font-medium">
+                    Salva na nuvem automaticamente
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-zinc-500 shrink-0" />
+            </button>
+
+            {/* Option 2: Email */}
+            <button
+              type="button"
+              onClick={() => {
+                setFeedbackMessage(null);
+                setSelectedPanel('email_form');
+              }}
+              className="w-full p-3.5 rounded-xl bg-[#1d2230] hover:bg-[#252b3d] border border-white/10 text-white flex items-center justify-between gap-3 transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+                  <Mail className="w-4 h-4 text-sky-400" />
+                </div>
+                <div className="text-left">
+                  <div className="font-black text-sm uppercase tracking-wide">
+                    Entrar com E-mail
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Login ou criar conta com senha
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+            </button>
+
+            {/* Option 3: Local */}
+            <button
+              type="button"
+              onClick={() => onPlayLocally()}
+              className="w-full p-3.5 rounded-xl bg-[#1d2230]/60 hover:bg-[#252b3d] border border-white/10 text-white flex items-center justify-between gap-3 transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+                  <HardDrive className="w-4 h-4 text-amber-300" />
+                </div>
+                <div className="text-left">
+                  <div className="font-black text-sm uppercase tracking-wide">
+                    Jogar Localmente
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Offline · {activeLocalDriversCount}/4 slots salvos
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+            </button>
+          </div>
+        ) : (
+          /* Compact Email Form */
+          <div className="bg-[#151822]/95 border border-white/10 rounded-2xl p-5 flex flex-col gap-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedbackMessage(null);
+                  setSelectedPanel('cards');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Voltar
+              </button>
+
+              <div className="flex bg-[#0c0d12] p-0.5 rounded-lg border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailMode('login');
+                    setFeedbackMessage(null);
+                  }}
+                  className={`px-3 py-1 rounded-md text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                    emailMode === 'login'
+                      ? 'bg-sky-500 text-slate-950'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Entrar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailMode('register');
+                    setFeedbackMessage(null);
+                  }}
+                  className={`px-3 py-1 rounded-md text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                    emailMode === 'register'
+                      ? 'bg-sky-500 text-slate-950'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Criar Conta
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleEmailSubmit} className="space-y-3">
+              {emailMode === 'register' && (
+                <div className="relative">
+                  <UserIcon className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={displayNameInput}
+                    onChange={(e) => setDisplayNameInput(e.target.value)}
+                    placeholder="Nome do piloto"
+                    className="w-full bg-[#0c0d12] border border-white/15 focus:border-sky-400 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="relative">
+                <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="E-mail"
+                  className="w-full bg-[#0c0d12] border border-white/15 focus:border-sky-400 rounded-xl pl-10 pr-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none"
+                />
+              </div>
+
+              <div className="relative">
+                <Lock className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Senha (mín. 6 caracteres)"
+                  className="w-full bg-[#0c0d12] border border-white/15 focus:border-sky-400 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              {emailMode === 'login' && onResetEmailPassword && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handlePasswordReset}
+                    className="text-[11px] font-mono text-sky-400 hover:text-sky-300 cursor-pointer"
+                  >
+                    Esqueci a senha
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoadingEmail}
+                className="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-60 text-slate-950 font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                {isLoadingEmail ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Conectando...
+                  </>
+                ) : (
+                  <>
+                    {emailMode === 'login' ? 'Entrar' : 'Criar Conta'}
+                    <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
