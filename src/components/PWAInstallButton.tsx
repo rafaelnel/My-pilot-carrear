@@ -46,7 +46,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
               </div>
               <span className="text-[10px] font-mono text-[#8e8e9c] block leading-snug">
                 {isInstalled
-                  ? 'Você já está rodando o Apex GP instalado como app em tela cheia e com suporte offline.'
+                  ? 'Você já está rodando o Apex Racing: Carreira de Piloto instalado como app em tela cheia e com suporte offline.'
                   : 'Instale o jogo na tela inicial do seu celular (Android ou iPhone) para jogar em tela cheia e offline.'}
               </span>
             </div>
@@ -95,7 +95,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
           type="button"
           onClick={handleInstallClick}
           className="min-h-[32px] px-2.5 py-1 bg-[#e6ff55]/15 hover:bg-[#e6ff55] text-[#e6ff55] hover:text-black border border-[#e6ff55]/50 rounded-xl text-[10px] sm:text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 shadow-sm shrink-0 relative z-20"
-          title="Instalar o Apex GP na tela inicial do seu celular ou computador"
+          title="Instalar o Apex Racing: Carreira de Piloto na tela inicial do seu celular ou computador"
         >
           <Download className="w-3 h-3 shrink-0" />
           <span>INSTALAR APP</span>

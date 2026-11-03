@@ -4,8 +4,8 @@ export const TEAMS: Team[] = [
   // KART TEAMS
   { 
     id: 'kart_birel', 
-    name: 'Birel ART Karting', 
-    shortName: 'BIR', 
+    name: 'Birex ART Karting', 
+    shortName: 'BRX', 
     color: '#3b82f6', 
     category: 'kart', 
     carPerformance: 50, 
@@ -16,8 +16,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'kart_crg', 
-    name: 'CRG Racing Team', 
-    shortName: 'CRG', 
+    name: 'CRX Racing Team', 
+    shortName: 'CRX', 
     color: '#ef4444', 
     category: 'kart', 
     carPerformance: 52, 
@@ -28,8 +28,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'kart_tony', 
-    name: 'Tony Kart Official', 
-    shortName: 'TNY', 
+    name: 'Toni Kart Official', 
+    shortName: 'TNI', 
     color: '#10b981', 
     category: 'kart', 
     carPerformance: 51, 
@@ -42,8 +42,8 @@ export const TEAMS: Team[] = [
   // F3 TEAMS
   { 
     id: 'f3_prema', 
-    name: 'Prema Racing F3', 
-    shortName: 'PRE', 
+    name: 'Prima Racing F3', 
+    shortName: 'PRI', 
     color: '#e10600', 
     category: 'f3', 
     carPerformance: 72, 
@@ -54,8 +54,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'f3_trident', 
-    name: 'Trident F3', 
-    shortName: 'TRI', 
+    name: 'Tridente F3', 
+    shortName: 'TRD', 
     color: '#0284c7', 
     category: 'f3', 
     carPerformance: 70, 
@@ -66,8 +66,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'f3_art', 
-    name: 'ART Grand Prix F3', 
-    shortName: 'ART', 
+    name: 'ARC Grand Prix F3', 
+    shortName: 'ARC', 
     color: '#8b5cf6', 
     category: 'f3', 
     carPerformance: 69, 
@@ -80,7 +80,7 @@ export const TEAMS: Team[] = [
   // F2 TEAMS
   { 
     id: 'f2_invicta', 
-    name: 'Invicta Racing F2', 
+    name: 'Invictus Racing F2', 
     shortName: 'INV', 
     color: '#f59e0b', 
     category: 'f2', 
@@ -92,8 +92,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'f2_mp', 
-    name: 'MP Motorsport F2', 
-    shortName: 'MP', 
+    name: 'NP Motorsport F2', 
+    shortName: 'NPM', 
     color: '#f97316', 
     category: 'f2', 
     carPerformance: 80, 
@@ -104,8 +104,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'f2_cams', 
-    name: 'Campos Racing F2', 
-    shortName: 'CAM', 
+    name: 'Campas Racing F2', 
+    shortName: 'CMP', 
     color: '#06b6d4', 
     category: 'f2', 
     carPerformance: 81, 
@@ -118,7 +118,7 @@ export const TEAMS: Team[] = [
   // F1 TEAMS
   { 
     id: 'ferrari', 
-    name: 'Scuderia Ferrari F1', 
+    name: 'Scuderia Ferrucci F1', 
     shortName: 'FER', 
     color: '#e10600', 
     category: 'f1', 
@@ -130,7 +130,7 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'mclaren', 
-    name: 'McLaren F1 Team', 
+    name: 'McLaurin F1 Team', 
     shortName: 'MCL', 
     color: '#ff8000', 
     category: 'f1', 
@@ -142,8 +142,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'redbull', 
-    name: 'Red Bull Racing F1', 
-    shortName: 'RBR', 
+    name: 'Red Toro Racing F1', 
+    shortName: 'RTR', 
     color: '#3671c6', 
     category: 'f1', 
     carPerformance: 96, 
@@ -154,7 +154,7 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'mercedes', 
-    name: 'Mercedes-AMG Petronas F1', 
+    name: 'Mercedez-AMG Silver F1', 
     shortName: 'MER', 
     color: '#6cd3bf', 
     category: 'f1', 
@@ -166,8 +166,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'aston', 
-    name: 'Aston Martin Aramco F1', 
-    shortName: 'AMR', 
+    name: 'Aston Verde F1 Team', 
+    shortName: 'ASV', 
     color: '#229971', 
     category: 'f1', 
     carPerformance: 87, 
@@ -178,7 +178,7 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'alpine', 
-    name: 'BWT Alpine F1 Team', 
+    name: 'Alpen Blue F1 Team', 
     shortName: 'ALP', 
     color: '#0090ff', 
     category: 'f1', 
@@ -190,7 +190,7 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'vcarb', 
-    name: 'Visa Cash App RB F1', 
+    name: 'Veloce Cash RB F1', 
     shortName: 'VCB', 
     color: '#6692ff', 
     category: 'f1', 
@@ -202,7 +202,7 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'williams', 
-    name: 'Williams Racing F1', 
+    name: 'Willians Heritage F1', 
     shortName: 'WIL', 
     color: '#005aff', 
     category: 'f1', 
@@ -214,8 +214,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'haas', 
-    name: 'Haas F1 Team', 
-    shortName: 'HAS', 
+    name: 'Hess American F1', 
+    shortName: 'HES', 
     color: '#b6babd', 
     category: 'f1', 
     carPerformance: 76, 
@@ -226,8 +226,8 @@ export const TEAMS: Team[] = [
   },
   { 
     id: 'sauber', 
-    name: 'Stake F1 Team Sauber', 
-    shortName: 'SAU', 
+    name: 'Sauberon Kick F1', 
+    shortName: 'SBR', 
     color: '#52e252', 
     category: 'f1', 
     carPerformance: 74, 
@@ -242,9 +242,9 @@ export const TRACKS: Track[] = [
   // ================= KART (5 ETAPAS) =================
   {
     id: 'kart_lonato',
-    name: 'South Garda Karting (Lonato)',
+    name: 'Sul Garda Karting (Lonatto)',
     country: 'Itália',
-    circuit: 'SGP Karting Circuit',
+    circuit: 'Lonatto Karting Circuit',
     category: 'kart',
     laps: 18,
     realLaps: 18,
@@ -260,9 +260,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'kart_campina',
-    name: 'Kartódromo Granja Viana',
+    name: 'Kartódromo Granja Vianna',
     country: 'Brasil',
-    circuit: 'KGV Kart Circuit',
+    circuit: 'KGV Brasil Kart Circuit',
     category: 'kart',
     laps: 20,
     realLaps: 20,
@@ -278,9 +278,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'kart_genk',
-    name: 'Karting Genk',
+    name: 'Karting Genke',
     country: 'Bélgica',
-    circuit: 'Home of Champions',
+    circuit: 'Arena dos Campeões',
     category: 'kart',
     laps: 22,
     realLaps: 22,
@@ -296,15 +296,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'kart_lemans',
-    name: 'Le Mans Karting International',
+    name: 'La Sarthe Karting International',
     country: 'França',
-    circuit: 'Circuit Alain Prost',
+    circuit: 'Circuito Alain Proste',
     category: 'kart',
     laps: 20,
     realLaps: 20,
     weather: 'Chuva Pesada',
     difficulty: 55,
-    characteristics: 'Temporal em Le Mans! Exige pneus de Chuva Pesada para drenar a água nos setores de forte frenagem.',
+    characteristics: 'Temporal em La Sarthe! Exige pneus de Chuva Pesada para drenar a água nos setores de forte frenagem.',
     profileType: 'Travado (Rua)',
     straightWeight: 0.30,
     cornerWeight: 0.35,
@@ -314,9 +314,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'kart_portimao',
-    name: 'Kartódromo Internacional do Algarve',
+    name: 'Kartódromo Sul do Algarve',
     country: 'Portugal',
-    circuit: 'Portimão Karting',
+    circuit: 'Portimão Sul Karting',
     category: 'kart',
     laps: 22,
     realLaps: 22,
@@ -334,9 +334,9 @@ export const TRACKS: Track[] = [
   // ================= F3 (6 ETAPAS) =================
   {
     id: 'f3_bahrain',
-    name: 'Sakhir F3 Feature Race',
+    name: 'Sahkir F3 Feature Race',
     country: 'Bahrein',
-    circuit: 'Bahrain International Circuit',
+    circuit: 'Circuito Internacional de Sahkir',
     category: 'f3',
     laps: 22,
     realLaps: 22,
@@ -352,15 +352,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f3_imola',
-    name: 'GP da Emília-Romanha F3 (Imola)',
+    name: 'GP da Emília F3 (Imolla)',
     country: 'Itália',
-    circuit: 'Autodromo Enzo e Dino Ferrari',
+    circuit: 'Autódromo Santerno de Imolla',
     category: 'f3',
     laps: 24,
     realLaps: 24,
     weather: 'Chuva Leve',
     difficulty: 68,
-    characteristics: 'Curvas técnicas (Acque Minerali) sob chuva fina. Ideal para pneus de Chuva Leve.',
+    characteristics: 'Curvas técnicas de alta precisão sob chuva fina. Ideal para pneus de Chuva Leve.',
     profileType: 'Técnico (Muitas Curvas)',
     straightWeight: 0.30,
     cornerWeight: 0.45,
@@ -370,15 +370,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f3_monaco',
-    name: 'GP de Mônaco F3',
+    name: 'GP de Monte Carlo Bay F3',
     country: 'Mônaco',
-    circuit: 'Circuit de Monaco',
+    circuit: 'Circuito Urbano do Principado',
     category: 'f3',
     laps: 27,
     realLaps: 27,
     weather: 'Seco',
     difficulty: 78,
-    characteristics: 'Ruas estreitas de Monte Carlo. Ultrapassar é dificílimo e defesa é soberana.',
+    characteristics: 'Ruas estreitas do Principado. Ultrapassar é dificílimo e defesa é soberana.',
     profileType: 'Travado (Rua)',
     straightWeight: 0.15,
     cornerWeight: 0.40,
@@ -388,9 +388,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f3_redbullring',
-    name: 'GP da Áustria F3 (Spielberg)',
+    name: 'GP dos Alpes F3 (Spielbergen)',
     country: 'Áustria',
-    circuit: 'Red Bull Ring',
+    circuit: 'Red Toro Ring',
     category: 'f3',
     laps: 26,
     realLaps: 26,
@@ -406,15 +406,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f3_silverstone',
-    name: 'GP da Grã-Bretanha F3 (Silverstone)',
+    name: 'GP da Britânia F3 (Silverston)',
     country: 'Reino Unido',
-    circuit: 'Silverstone Circuit',
+    circuit: 'Circuito de Silverston Abbey',
     category: 'f3',
     laps: 24,
     realLaps: 24,
     weather: 'Chuva Pesada',
     difficulty: 74,
-    characteristics: 'Pista encharcada em Maggots e Becketts! Exige pneu de Chuva Pesada para evitar aquaplanagem.',
+    characteristics: 'Pista encharcada nas curvas de alta! Exige pneu de Chuva Pesada para evitar aquaplanagem.',
     profileType: 'Técnico (Muitas Curvas)',
     straightWeight: 0.35,
     cornerWeight: 0.45,
@@ -424,15 +424,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f3_monza',
-    name: 'GP da Itália F3 (Monza)',
+    name: 'GP da Lombardia F3 (Monzza)',
     country: 'Itália',
-    circuit: 'Autodromo Nazionale Monza',
+    circuit: 'Autódromo Real de Monzza',
     category: 'f3',
     laps: 25,
     realLaps: 25,
     weather: 'Seco',
     difficulty: 72,
-    characteristics: 'Vácuo constante nas longas retas de Monza e freadas fortes nas chicanes.',
+    characteristics: 'Vácuo constante nas longas retas de Monzza e freadas fortes nas chicanes.',
     profileType: 'Alta Velocidade (Retas)',
     straightWeight: 0.60,
     cornerWeight: 0.20,
@@ -444,9 +444,9 @@ export const TRACKS: Track[] = [
   // ================= F2 (7 ETAPAS) =================
   {
     id: 'f2_jeddah',
-    name: 'GP da Arábia Saudita F2 (Jeddah)',
+    name: 'GP do Mar Vermelho F2 (Jiddah)',
     country: 'Arábia Saudita',
-    circuit: 'Jeddah Corniche Circuit',
+    circuit: 'Circuito Costeiro de Jiddah',
     category: 'f2',
     laps: 28,
     realLaps: 28,
@@ -462,9 +462,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f2_imola',
-    name: 'GP de Imola F2',
+    name: 'GP de Imolla F2',
     country: 'Itália',
-    circuit: 'Autodromo Enzo e Dino Ferrari',
+    circuit: 'Autódromo Santerno de Imolla',
     category: 'f2',
     laps: 35,
     realLaps: 35,
@@ -480,9 +480,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f2_monaco',
-    name: 'GP de Mônaco F2',
+    name: 'GP de Monte Carlo Bay F2',
     country: 'Mônaco',
-    circuit: 'Circuit de Monaco',
+    circuit: 'Circuito Urbano do Principado',
     category: 'f2',
     laps: 42,
     realLaps: 42,
@@ -498,9 +498,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f2_silverstone',
-    name: 'GP da Grã-Bretanha F2',
+    name: 'GP da Britânia F2 (Silverston)',
     country: 'Reino Unido',
-    circuit: 'Silverstone Circuit',
+    circuit: 'Circuito de Silverston Abbey',
     category: 'f2',
     laps: 29,
     realLaps: 29,
@@ -516,15 +516,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f2_spa',
-    name: 'GP da Bélgica F2 (Spa)',
+    name: 'GP das Ardenas F2 (Spar-Francor)',
     country: 'Bélgica',
-    circuit: 'Spa-Francorchamps',
+    circuit: 'Circuito de Spar-Francor',
     category: 'f2',
     laps: 25,
     realLaps: 25,
     weather: 'Chuva Pesada',
     difficulty: 88,
-    characteristics: 'Tempestade pesada na floresta de Ardenas! Eau Rouge exige pneu de Chuva Pesada.',
+    characteristics: 'Tempestade pesada na floresta das Ardenas! A subida radical exige pneu de Chuva Pesada.',
     profileType: 'Misto Equilibrado',
     straightWeight: 0.45,
     cornerWeight: 0.35,
@@ -534,9 +534,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f2_monza',
-    name: 'GP da Itália F2 (Monza)',
+    name: 'GP da Lombardia F2 (Monzza)',
     country: 'Itália',
-    circuit: 'Autodromo Nazionale Monza',
+    circuit: 'Autódromo Real de Monzza',
     category: 'f2',
     laps: 30,
     realLaps: 30,
@@ -552,9 +552,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f2_abudhabi',
-    name: 'GP de Abu Dhabi F2 (Yas Marina)',
+    name: 'GP do Golfo F2 (Yas Bay)',
     country: 'Emirados Árabes',
-    circuit: 'Yas Marina Circuit',
+    circuit: 'Circuito Marina de Yas Bay',
     category: 'f2',
     laps: 33,
     realLaps: 33,
@@ -572,9 +572,9 @@ export const TRACKS: Track[] = [
   // ================= F1 (10 ETAPAS - VOLTAS REAIS) =================
   {
     id: 'f1_bahrain',
-    name: 'GP do Bahrein',
+    name: 'GP do Deserto (Sahkir)',
     country: 'Bahrein',
-    circuit: 'Sakhir International Circuit',
+    circuit: 'Circuito Internacional de Sahkir',
     category: 'f1',
     laps: 57,
     realLaps: 57,
@@ -590,9 +590,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_jeddah',
-    name: 'GP da Arábia Saudita (Jeddah)',
+    name: 'GP do Mar Vermelho (Jiddah)',
     country: 'Arábia Saudita',
-    circuit: 'Jeddah Corniche Circuit',
+    circuit: 'Circuito Costeiro de Jiddah',
     category: 'f1',
     laps: 50,
     realLaps: 50,
@@ -608,9 +608,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_monaco',
-    name: 'GP de Mônaco',
+    name: 'GP do Principado (Monte Carlo Bay)',
     country: 'Mônaco',
-    circuit: 'Circuit de Monaco',
+    circuit: 'Circuito Urbano do Principado',
     category: 'f1',
     laps: 78,
     realLaps: 78,
@@ -626,9 +626,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_canada',
-    name: 'GP do Canadá (Montreal)',
+    name: 'GP de Montreal (Ilha Notre-Dame)',
     country: 'Canadá',
-    circuit: 'Circuit Gilles-Villeneuve',
+    circuit: 'Circuito Gilles-Villeneuv',
     category: 'f1',
     laps: 70,
     realLaps: 70,
@@ -644,9 +644,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_austria',
-    name: 'GP da Áustria (Spielberg)',
+    name: 'GP dos Alpes (Spielbergen)',
     country: 'Áustria',
-    circuit: 'Red Bull Ring',
+    circuit: 'Red Toro Ring',
     category: 'f1',
     laps: 71,
     realLaps: 71,
@@ -662,9 +662,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_silverstone',
-    name: 'GP da Grã-Bretanha (Silverstone)',
+    name: 'GP da Britânia (Silverston)',
     country: 'Reino Unido',
-    circuit: 'Silverstone Circuit',
+    circuit: 'Circuito de Silverston Abbey',
     category: 'f1',
     laps: 52,
     realLaps: 52,
@@ -680,15 +680,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_spa',
-    name: 'GP da Bélgica (Spa)',
+    name: 'GP das Ardenas (Spar-Francor)',
     country: 'Bélgica',
-    circuit: 'Spa-Francorchamps',
+    circuit: 'Circuito de Spar-Francor',
     category: 'f1',
     laps: 44,
     realLaps: 44,
     weather: 'Chuva Pesada',
     difficulty: 90,
-    characteristics: 'Tempestade pesada em Spa! Pista encharcada exige pneu de Chuva Pesada contra aquaplanagem.',
+    characteristics: 'Tempestade pesada em Spar-Francor! Pista encharcada exige pneu de Chuva Pesada contra aquaplanagem.',
     profileType: 'Misto Equilibrado',
     straightWeight: 0.45,
     cornerWeight: 0.35,
@@ -698,9 +698,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_monza',
-    name: 'GP da Itália (Monza)',
+    name: 'GP da Lombardia (Monzza)',
     country: 'Itália',
-    circuit: 'Autodromo Nazionale Monza',
+    circuit: 'Autódromo Real de Monzza',
     category: 'f1',
     laps: 53,
     realLaps: 53,
@@ -716,15 +716,15 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_interlagos',
-    name: 'GP de São Paulo (Interlagos)',
+    name: 'GP Paulistano (Interlagos Sul)',
     country: 'Brasil',
-    circuit: 'Autódromo José Carlos Pace',
+    circuit: 'Autódromo Carlos Pacce',
     category: 'f1',
     laps: 71,
     realLaps: 71,
     weather: 'Chuva Pesada',
     difficulty: 92,
-    characteristics: 'Dilúvio histórico em Interlagos! Pneu de Chuva Pesada é obrigatório para sobreviver à Curva do Sol.',
+    characteristics: 'Dilúvio histórico em Interlagos Sul! Pneu de Chuva Pesada é obrigatório para sobreviver à Curva do Sol.',
     profileType: 'Técnico (Muitas Curvas)',
     straightWeight: 0.32,
     cornerWeight: 0.45,
@@ -734,9 +734,9 @@ export const TRACKS: Track[] = [
   },
   {
     id: 'f1_abudhabi',
-    name: 'GP de Abu Dhabi (Yas Marina)',
+    name: 'GP do Golfo (Yas Bay)',
     country: 'Emirados Árabes',
-    circuit: 'Yas Marina Circuit',
+    circuit: 'Circuito Marina de Yas Bay',
     category: 'f1',
     laps: 58,
     realLaps: 58,
@@ -752,90 +752,164 @@ export const TRACKS: Track[] = [
   }
 ];
 
-// REAL F1 DRIVERS - ALL CAPPED AT MAXIMUM AVERAGE OF 90 WITH SPECIALIZED PROFILES
+// F1 DRIVERS - ALL CAPPED AT MAXIMUM AVERAGE OF 90 WITH SPECIALIZED PROFILES
 export const REAL_F1_DRIVERS: RivalDriver[] = [
-  // Max Verstappen: Aggressive master, raw speed & cornering specialist (Avg: 90.0)
-  { name: 'Max Verstappen', nationality: 'Holanda 🇳🇱', category: 'f1', teamId: 'redbull', ovr: 90, speed: 95, cornering: 93, defense: 91, consistency: 88, starts: 83 },
-  // Charles Leclerc: Qualifying & pure speed specialist (Avg: 90.0)
-  { name: 'Charles Leclerc', nationality: 'Mônaco 🇲🇨', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 96, cornering: 92, defense: 84, consistency: 86, starts: 92 },
-  // Lewis Hamilton: Tire management & racecraft consistency specialist (Avg: 90.0)
-  { name: 'Lewis Hamilton', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 87, cornering: 91, defense: 93, consistency: 96, starts: 83 },
-  // Fernando Alonso: Defensive fortress & wheel-to-wheel master (Avg: 90.0)
-  { name: 'Fernando Alonso', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'aston', ovr: 90, speed: 85, cornering: 89, defense: 97, consistency: 93, starts: 86 },
-  // Lando Norris: High-speed flowing curves & attack specialist (Avg: 90.0)
-  { name: 'Lando Norris', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 93, cornering: 92, defense: 88, consistency: 89, starts: 88 },
-  // Oscar Piastri: Smooth precision & balanced race execution (Avg: 90.0)
-  { name: 'Oscar Piastri', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 92, cornering: 91, defense: 88, consistency: 90, starts: 89 },
-  // George Russell: Steady qualifier & race pace (Avg: 90.0)
-  { name: 'George Russell', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mercedes', ovr: 90, speed: 91, cornering: 90, defense: 90, consistency: 90, starts: 89 },
-  // Carlos Sainz: Strategic defense & adaptability (Avg: 90.0)
-  { name: 'Carlos Sainz', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'williams', ovr: 90, speed: 89, cornering: 90, defense: 92, consistency: 91, starts: 88 },
-  // Alex Albon: Straight line fighter (Avg: 88.0)
-  { name: 'Alex Albon', nationality: 'Tailândia 🇹🇭', category: 'f1', teamId: 'williams', ovr: 88, speed: 93, cornering: 86, defense: 89, consistency: 87, starts: 85 },
-  // Nico Hulkenberg: Qualifying ace & battle veteran (Avg: 88.0)
-  { name: 'Nico Hulkenberg', nationality: 'Alemanha 🇩🇪', category: 'f1', teamId: 'sauber', ovr: 88, speed: 92, cornering: 86, defense: 87, consistency: 88, starts: 87 },
-  // Yuki Tsunoda: Fast reactions & aggressive cornering (Avg: 87.0)
-  { name: 'Yuki Tsunoda', nationality: 'Japão 🇯🇵', category: 'f1', teamId: 'vcarb', ovr: 87, speed: 90, cornering: 88, defense: 84, consistency: 85, starts: 88 },
-  // Pierre Gasly: Well-rounded midfielder (Avg: 87.0)
-  { name: 'Pierre Gasly', nationality: 'França 🇫🇷', category: 'f1', teamId: 'alpine', ovr: 87, speed: 87, cornering: 88, defense: 88, consistency: 87, starts: 85 },
-  // Esteban Ocon: Fierce defender (Avg: 87.0)
-  { name: 'Esteban Ocon', nationality: 'França 🇫🇷', category: 'f1', teamId: 'haas', ovr: 87, speed: 84, cornering: 85, defense: 94, consistency: 86, starts: 86 },
-  // Andrea Kimi Antonelli: Young prodigy, high raw pace (Avg: 87.0)
-  { name: 'Andrea Kimi Antonelli', nationality: 'Itália 🇮🇹', category: 'f1', teamId: 'mercedes', ovr: 87, speed: 92, cornering: 87, defense: 82, consistency: 85, starts: 89 },
-  // Gabriel Bortoleto: High technical finesse (Avg: 87.0)
-  { name: 'Gabriel Bortoleto', nationality: 'Brasil 🇧🇷', category: 'f1', teamId: 'sauber', ovr: 87, speed: 88, cornering: 90, defense: 86, consistency: 87, starts: 84 },
-  // Oliver Bearman: Street circuit fighter (Avg: 86.0)
-  { name: 'Oliver Bearman', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'haas', ovr: 86, speed: 88, cornering: 86, defense: 86, consistency: 85, starts: 85 },
-  // Liam Lawson: Hard defender & clutch starter (Avg: 86.0)
-  { name: 'Liam Lawson', nationality: 'Nova Zelândia 🇳🇿', category: 'f1', teamId: 'vcarb', ovr: 86, speed: 87, cornering: 86, defense: 88, consistency: 85, starts: 84 },
-  // Franco Colapinto: Fearless overtaking (Avg: 86.0)
-  { name: 'Franco Colapinto', nationality: 'Argentina 🇦🇷', category: 'f1', teamId: 'williams', ovr: 86, speed: 89, cornering: 85, defense: 85, consistency: 85, starts: 86 },
-  // Jack Doohan: Consistent developmental driver (Avg: 85.0)
-  { name: 'Jack Doohan', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'alpine', ovr: 85, speed: 87, cornering: 85, defense: 84, consistency: 85, starts: 84 },
-  // Lance Stroll: Strong starts & wet weather capability (Avg: 85.0)
-  { name: 'Lance Stroll', nationality: 'Canadá 🇨🇦', category: 'f1', teamId: 'aston', ovr: 85, speed: 86, cornering: 83, defense: 85, consistency: 84, starts: 87 }
+  // Max Vesterpen: Aggressive master, raw speed & cornering specialist (Avg: 90.0)
+  { name: 'Max Vesterpen', nationality: 'Holanda 🇳🇱', category: 'f1', teamId: 'redbull', ovr: 90, speed: 95, cornering: 93, defense: 91, consistency: 88, starts: 83 },
+  // Charles Leclaire: Qualifying & pure speed specialist (Avg: 90.0)
+  { name: 'Charles Leclaire', nationality: 'Mônaco 🇲🇨', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 96, cornering: 92, defense: 84, consistency: 86, starts: 92 },
+  // Lewis Hamiltom: Tire management & racecraft consistency specialist (Avg: 90.0)
+  { name: 'Lewis Hamiltom', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 87, cornering: 91, defense: 93, consistency: 96, starts: 83 },
+  // Fernando Alonzo: Defensive fortress & wheel-to-wheel master (Avg: 90.0)
+  { name: 'Fernando Alonzo', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'aston', ovr: 90, speed: 85, cornering: 89, defense: 97, consistency: 93, starts: 86 },
+  // Lando Norrix: High-speed flowing curves & attack specialist (Avg: 90.0)
+  { name: 'Lando Norrix', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 93, cornering: 92, defense: 88, consistency: 89, starts: 88 },
+  // Oscar Piastre: Smooth precision & balanced race execution (Avg: 90.0)
+  { name: 'Oscar Piastre', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 92, cornering: 91, defense: 88, consistency: 90, starts: 89 },
+  // George Rusell: Steady qualifier & race pace (Avg: 90.0)
+  { name: 'George Rusell', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mercedes', ovr: 90, speed: 91, cornering: 90, defense: 90, consistency: 90, starts: 89 },
+  // Carlos Saenz: Strategic defense & adaptability (Avg: 90.0)
+  { name: 'Carlos Saenz', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'williams', ovr: 90, speed: 89, cornering: 90, defense: 92, consistency: 91, starts: 88 },
+  // Alex Albom: Straight line fighter (Avg: 88.0)
+  { name: 'Alex Albom', nationality: 'Tailândia 🇹🇭', category: 'f1', teamId: 'williams', ovr: 88, speed: 93, cornering: 86, defense: 89, consistency: 87, starts: 85 },
+  // Nico Hulkenburg: Qualifying ace & battle veteran (Avg: 88.0)
+  { name: 'Nico Hulkenburg', nationality: 'Alemanha 🇩🇪', category: 'f1', teamId: 'sauber', ovr: 88, speed: 92, cornering: 86, defense: 87, consistency: 88, starts: 87 },
+  // Yuki Sunoda: Fast reactions & aggressive cornering (Avg: 87.0)
+  { name: 'Yuki Sunoda', nationality: 'Japão 🇯🇵', category: 'f1', teamId: 'vcarb', ovr: 87, speed: 90, cornering: 88, defense: 84, consistency: 85, starts: 88 },
+  // Pierre Gasli: Well-rounded midfielder (Avg: 87.0)
+  { name: 'Pierre Gasli', nationality: 'França 🇫🇷', category: 'f1', teamId: 'alpine', ovr: 87, speed: 87, cornering: 88, defense: 88, consistency: 87, starts: 85 },
+  // Esteban Okon: Fierce defender (Avg: 87.0)
+  { name: 'Esteban Okon', nationality: 'França 🇫🇷', category: 'f1', teamId: 'haas', ovr: 87, speed: 84, cornering: 85, defense: 94, consistency: 86, starts: 86 },
+  // Kimi Antonelo: Young prodigy, high raw pace (Avg: 87.0)
+  { name: 'Kimi Antonelo', nationality: 'Itália 🇮🇹', category: 'f1', teamId: 'mercedes', ovr: 87, speed: 92, cornering: 87, defense: 82, consistency: 85, starts: 89 },
+  // Gabriel Bortolatto: High technical finesse (Avg: 87.0)
+  { name: 'Gabriel Bortolatto', nationality: 'Brasil 🇧🇷', category: 'f1', teamId: 'sauber', ovr: 87, speed: 88, cornering: 90, defense: 86, consistency: 87, starts: 84 },
+  // Oliver Berman: Street circuit fighter (Avg: 86.0)
+  { name: 'Oliver Berman', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'haas', ovr: 86, speed: 88, cornering: 86, defense: 86, consistency: 85, starts: 85 },
+  // Liam Lauson: Hard defender & clutch starter (Avg: 86.0)
+  { name: 'Liam Lauson', nationality: 'Nova Zelândia 🇳🇿', category: 'f1', teamId: 'vcarb', ovr: 86, speed: 87, cornering: 86, defense: 88, consistency: 85, starts: 84 },
+  // Franco Colapinta: Fearless overtaking (Avg: 86.0)
+  { name: 'Franco Colapinta', nationality: 'Argentina 🇦🇷', category: 'f1', teamId: 'williams', ovr: 86, speed: 89, cornering: 85, defense: 85, consistency: 85, starts: 86 },
+  // Jack Dohan: Consistent developmental driver (Avg: 85.0)
+  { name: 'Jack Dohan', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'alpine', ovr: 85, speed: 87, cornering: 85, defense: 84, consistency: 85, starts: 84 },
+  // Lance Strol: Strong starts & wet weather capability (Avg: 85.0)
+  { name: 'Lance Strol', nationality: 'Canadá 🇨🇦', category: 'f1', teamId: 'aston', ovr: 85, speed: 86, cornering: 83, defense: 85, consistency: 84, starts: 87 }
 ];
 
-// REAL F2 DRIVERS (Averages between 78 and 83)
+// F2 DRIVERS (Averages between 78 and 83)
 export const REAL_F2_DRIVERS: RivalDriver[] = [
-  { name: 'Isack Hadjar', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_invicta', ovr: 83, speed: 86, cornering: 84, defense: 82, consistency: 82, starts: 81 },
-  { name: 'Paul Aron', nationality: 'Estônia 🇪🇪', category: 'f2', teamId: 'f2_mp', ovr: 82, speed: 83, cornering: 85, defense: 81, consistency: 82, starts: 79 },
-  { name: 'Zane Maloney', nationality: 'Barbados 🇧🇧', category: 'f2', teamId: 'f2_cams', ovr: 82, speed: 84, cornering: 81, defense: 82, consistency: 82, starts: 81 },
-  { name: 'Victor Martins', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_mp', ovr: 81, speed: 85, cornering: 82, defense: 79, consistency: 80, starts: 79 },
-  { name: 'Jak Crawford', nationality: 'Estados Unidos 🇺🇸', category: 'f2', teamId: 'f2_invicta', ovr: 81, speed: 82, cornering: 80, defense: 81, consistency: 81, starts: 81 },
-  { name: 'Pepe Martí', nationality: 'Espanha 🇪🇸', category: 'f2', teamId: 'f2_cams', ovr: 80, speed: 80, cornering: 82, defense: 79, consistency: 80, starts: 79 },
-  { name: 'Zak O\'Sullivan', nationality: 'Reino Unido 🇬🇧', category: 'f2', teamId: 'f2_mp', ovr: 80, speed: 81, cornering: 80, defense: 79, consistency: 80, starts: 80 },
-  { name: 'Roman Staněk', nationality: 'República Tcheca 🇨🇿', category: 'f2', teamId: 'f2_cams', ovr: 79, speed: 78, cornering: 80, defense: 80, consistency: 79, starts: 78 },
-  { name: 'Kush Maini', nationality: 'Índia 🇮🇳', category: 'f2', teamId: 'f2_invicta', ovr: 79, speed: 81, cornering: 78, defense: 78, consistency: 79, starts: 79 },
-  { name: 'Oliver Goethe', nationality: 'Alemanha 🇩🇪', category: 'f2', teamId: 'f2_mp', ovr: 78, speed: 79, cornering: 78, defense: 77, consistency: 78, starts: 78 }
+  { name: 'Isack Hajar', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_invicta', ovr: 83, speed: 86, cornering: 84, defense: 82, consistency: 82, starts: 81 },
+  { name: 'Paul Aronn', nationality: 'Estônia 🇪🇪', category: 'f2', teamId: 'f2_mp', ovr: 82, speed: 83, cornering: 85, defense: 81, consistency: 82, starts: 79 },
+  { name: 'Zane Malone', nationality: 'Barbados 🇧🇧', category: 'f2', teamId: 'f2_cams', ovr: 82, speed: 84, cornering: 81, defense: 82, consistency: 82, starts: 81 },
+  { name: 'Victor Martinz', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_mp', ovr: 81, speed: 85, cornering: 82, defense: 79, consistency: 80, starts: 79 },
+  { name: 'Jak Crauford', nationality: 'Estados Unidos 🇺🇸', category: 'f2', teamId: 'f2_invicta', ovr: 81, speed: 82, cornering: 80, defense: 81, consistency: 81, starts: 81 },
+  { name: 'Pepe Marti', nationality: 'Espanha 🇪🇸', category: 'f2', teamId: 'f2_cams', ovr: 80, speed: 80, cornering: 82, defense: 79, consistency: 80, starts: 79 },
+  { name: 'Zak Sullivan', nationality: 'Reino Unido 🇬🇧', category: 'f2', teamId: 'f2_mp', ovr: 80, speed: 81, cornering: 80, defense: 79, consistency: 80, starts: 80 },
+  { name: 'Roman Stanek', nationality: 'República Tcheca 🇨🇿', category: 'f2', teamId: 'f2_cams', ovr: 79, speed: 78, cornering: 80, defense: 80, consistency: 79, starts: 78 },
+  { name: 'Kush Mayni', nationality: 'Índia 🇮🇳', category: 'f2', teamId: 'f2_invicta', ovr: 79, speed: 81, cornering: 78, defense: 78, consistency: 79, starts: 79 },
+  { name: 'Oliver Gothe', nationality: 'Alemanha 🇩🇪', category: 'f2', teamId: 'f2_mp', ovr: 78, speed: 79, cornering: 78, defense: 77, consistency: 78, starts: 78 }
 ];
 
-// REAL F3 DRIVERS (Averages between 70 and 76)
+// F3 DRIVERS (Averages between 70 and 76)
 export const REAL_F3_DRIVERS: RivalDriver[] = [
-  { name: 'Leonardo Fornaroli', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_trident', ovr: 76, speed: 75, cornering: 78, defense: 76, consistency: 76, starts: 75 },
-  { name: 'Gabriele Minì', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 77, cornering: 75, defense: 74, consistency: 75, starts: 74 },
-  { name: 'Arvid Lindblad', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 76, cornering: 75, defense: 73, consistency: 75, starts: 76 },
-  { name: 'Luke Browning', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_art', ovr: 74, speed: 75, cornering: 74, defense: 74, consistency: 74, starts: 73 },
-  { name: 'Dino Beganovic', nationality: 'Suécia 🇸🇪', category: 'f3', teamId: 'f3_prema', ovr: 74, speed: 73, cornering: 76, defense: 73, consistency: 74, starts: 74 },
-  { name: 'Tim Tramnitz', nationality: 'Alemanha 🇩🇪', category: 'f3', teamId: 'f3_trident', ovr: 72, speed: 73, cornering: 71, defense: 72, consistency: 72, starts: 72 },
-  { name: 'Noel León', nationality: 'México 🇲🇽', category: 'f3', teamId: 'f3_art', ovr: 71, speed: 71, cornering: 72, defense: 70, consistency: 71, starts: 71 },
-  { name: 'Nikola Tsolov', nationality: 'Bulgária 🇧🇬', category: 'f3', teamId: 'f3_art', ovr: 71, speed: 72, cornering: 70, defense: 70, consistency: 71, starts: 72 },
-  { name: 'Mari Boya', nationality: 'Espanha 🇪🇸', category: 'f3', teamId: 'f3_trident', ovr: 70, speed: 70, cornering: 71, defense: 69, consistency: 70, starts: 70 }
+  { name: 'Leonardo Fornarolli', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_trident', ovr: 76, speed: 75, cornering: 78, defense: 76, consistency: 76, starts: 75 },
+  { name: 'Gabriele Minni', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 77, cornering: 75, defense: 74, consistency: 75, starts: 74 },
+  { name: 'Arvid Lindblade', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 76, cornering: 75, defense: 73, consistency: 75, starts: 76 },
+  { name: 'Luke Brownin', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_art', ovr: 74, speed: 75, cornering: 74, defense: 74, consistency: 74, starts: 73 },
+  { name: 'Dino Beganovik', nationality: 'Suécia 🇸🇪', category: 'f3', teamId: 'f3_prema', ovr: 74, speed: 73, cornering: 76, defense: 73, consistency: 74, starts: 74 },
+  { name: 'Tim Tramnit', nationality: 'Alemanha 🇩🇪', category: 'f3', teamId: 'f3_trident', ovr: 72, speed: 73, cornering: 71, defense: 72, consistency: 72, starts: 72 },
+  { name: 'Noel Leonn', nationality: 'México 🇲🇽', category: 'f3', teamId: 'f3_art', ovr: 71, speed: 71, cornering: 72, defense: 70, consistency: 71, starts: 71 },
+  { name: 'Nikola Solov', nationality: 'Bulgária 🇧🇬', category: 'f3', teamId: 'f3_art', ovr: 71, speed: 72, cornering: 70, defense: 70, consistency: 71, starts: 72 },
+  { name: 'Mari Boia', nationality: 'Espanha 🇪🇸', category: 'f3', teamId: 'f3_trident', ovr: 70, speed: 70, cornering: 71, defense: 69, consistency: 70, starts: 70 }
 ];
 
 // KART RIVALS (Averages between 45 and 54)
 export const KART_RIVAL_DRIVERS: RivalDriver[] = [
-  { name: 'Enzo Rossi', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_tony', ovr: 54, speed: 55, cornering: 54, defense: 52, consistency: 54, starts: 55 },
-  { name: 'Lucas Vance', nationality: 'Reino Unido 🇬🇧', category: 'kart', teamId: 'kart_birel', ovr: 53, speed: 52, cornering: 55, defense: 52, consistency: 53, starts: 53 },
-  { name: 'Matteo Silva', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_crg', ovr: 52, speed: 54, cornering: 51, defense: 51, consistency: 52, starts: 52 },
-  { name: 'Noah Becker', nationality: 'Alemanha 🇩🇪', category: 'kart', teamId: 'kart_tony', ovr: 51, speed: 50, cornering: 52, defense: 52, consistency: 51, starts: 50 },
-  { name: 'Leo Laurent', nationality: 'França 🇫🇷', category: 'kart', teamId: 'kart_birel', ovr: 50, speed: 51, cornering: 50, defense: 49, consistency: 50, starts: 50 },
-  { name: 'Daniel Santos', nationality: 'Portugal 🇵🇹', category: 'kart', teamId: 'kart_crg', ovr: 49, speed: 48, cornering: 51, defense: 48, consistency: 49, starts: 49 },
-  { name: 'Julian Weber', nationality: 'Áustria 🇦🇹', category: 'kart', teamId: 'kart_tony', ovr: 48, speed: 49, cornering: 47, defense: 48, consistency: 48, starts: 48 },
-  { name: 'Marco Moretti', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_birel', ovr: 47, speed: 47, cornering: 48, defense: 46, consistency: 47, starts: 47 },
-  { name: 'Theo Martin', nationality: 'Bélgica 🇧🇪', category: 'kart', teamId: 'kart_crg', ovr: 46, speed: 48, cornering: 45, defense: 45, consistency: 46, starts: 46 },
-  { name: 'Alexandre Costa', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_birel', ovr: 45, speed: 45, cornering: 46, defense: 44, consistency: 45, starts: 45 }
+  { name: 'Enzo Rossini', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_tony', ovr: 54, speed: 55, cornering: 54, defense: 52, consistency: 54, starts: 55 },
+  { name: 'Lucas Vancce', nationality: 'Reino Unido 🇬🇧', category: 'kart', teamId: 'kart_birel', ovr: 53, speed: 52, cornering: 55, defense: 52, consistency: 53, starts: 53 },
+  { name: 'Matteo Silveira', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_crg', ovr: 52, speed: 54, cornering: 51, defense: 51, consistency: 52, starts: 52 },
+  { name: 'Noah Beckert', nationality: 'Alemanha 🇩🇪', category: 'kart', teamId: 'kart_tony', ovr: 51, speed: 50, cornering: 52, defense: 52, consistency: 51, starts: 50 },
+  { name: 'Leo Laurenti', nationality: 'França 🇫🇷', category: 'kart', teamId: 'kart_birel', ovr: 50, speed: 51, cornering: 50, defense: 49, consistency: 50, starts: 50 },
+  { name: 'Daniel Santoro', nationality: 'Portugal 🇵🇹', category: 'kart', teamId: 'kart_crg', ovr: 49, speed: 48, cornering: 51, defense: 48, consistency: 49, starts: 49 },
+  { name: 'Julian Webner', nationality: 'Áustria 🇦🇹', category: 'kart', teamId: 'kart_tony', ovr: 48, speed: 49, cornering: 47, defense: 48, consistency: 48, starts: 48 },
+  { name: 'Marco Moretto', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_birel', ovr: 47, speed: 47, cornering: 48, defense: 46, consistency: 47, starts: 47 },
+  { name: 'Theo Marten', nationality: 'Bélgica 🇧🇪', category: 'kart', teamId: 'kart_crg', ovr: 46, speed: 48, cornering: 45, defense: 45, consistency: 46, starts: 46 },
+  { name: 'Alexandre Costta', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_birel', ovr: 45, speed: 45, cornering: 46, defense: 44, consistency: 45, starts: 45 }
 ];
+
+export const LEGACY_DRIVER_NAME_MAP: Record<string, string> = {
+  'Max Verstappen': 'Max Vesterpen',
+  'Charles Leclerc': 'Charles Leclaire',
+  'Lewis Hamilton': 'Lewis Hamiltom',
+  'Fernando Alonso': 'Fernando Alonzo',
+  'Lando Norris': 'Lando Norrix',
+  'Oscar Piastri': 'Oscar Piastre',
+  'George Russell': 'George Rusell',
+  'Carlos Sainz': 'Carlos Saenz',
+  'Alex Albon': 'Alex Albom',
+  'Nico Hulkenberg': 'Nico Hulkenburg',
+  'Yuki Tsunoda': 'Yuki Sunoda',
+  'Pierre Gasly': 'Pierre Gasli',
+  'Esteban Ocon': 'Esteban Okon',
+  'Andrea Kimi Antonelli': 'Kimi Antonelo',
+  'Gabriel Bortoleto': 'Gabriel Bortolatto',
+  'Oliver Bearman': 'Oliver Berman',
+  'Liam Lawson': 'Liam Lauson',
+  'Franco Colapinto': 'Franco Colapinta',
+  'Jack Doohan': 'Jack Dohan',
+  'Lance Stroll': 'Lance Strol',
+  'Isack Hadjar': 'Isack Hajar',
+  'Paul Aron': 'Paul Aronn',
+  'Zane Maloney': 'Zane Malone',
+  'Victor Martins': 'Victor Martinz',
+  'Jak Crawford': 'Jak Crauford',
+  'Pepe Martí': 'Pepe Marti',
+  "Zak O'Sullivan": 'Zak Sullivan',
+  'Roman Staněk': 'Roman Stanek',
+  'Kush Maini': 'Kush Mayni',
+  'Oliver Goethe': 'Oliver Gothe',
+  'Leonardo Fornaroli': 'Leonardo Fornarolli',
+  'Gabriele Minì': 'Gabriele Minni',
+  'Arvid Lindblad': 'Arvid Lindblade',
+  'Luke Browning': 'Luke Brownin',
+  'Dino Beganovic': 'Dino Beganovik',
+  'Tim Tramnitz': 'Tim Tramnit',
+  'Noel León': 'Noel Leonn',
+  'Nikola Tsolov': 'Nikola Solov',
+  'Mari Boya': 'Mari Boia',
+  'Enzo Rossi': 'Enzo Rossini',
+  'Lucas Vance': 'Lucas Vancce',
+  'Matteo Silva': 'Matteo Silveira',
+  'Noah Becker': 'Noah Beckert',
+  'Leo Laurent': 'Leo Laurenti',
+  'Daniel Santos': 'Daniel Santoro',
+  'Julian Weber': 'Julian Webner',
+  'Marco Moretti': 'Marco Moretto',
+  'Theo Martin': 'Theo Marten',
+  'Alexandre Costa': 'Alexandre Costta'
+};
+
+export const LEGACY_TEAM_NAME_MAP: Record<string, string> = {
+  'Birel ART Karting': 'Birex ART Karting',
+  'CRG Racing Team': 'CRX Racing Team',
+  'Tony Kart Official': 'Toni Kart Official',
+  'Prema Racing F3': 'Prima Racing F3',
+  'Trident F3': 'Tridente F3',
+  'ART Grand Prix F3': 'ARC Grand Prix F3',
+  'Invicta Racing F2': 'Invictus Racing F2',
+  'MP Motorsport F2': 'NP Motorsport F2',
+  'Campos Racing F2': 'Campas Racing F2',
+  'Scuderia Ferrari F1': 'Scuderia Ferrucci F1',
+  'McLaren F1 Team': 'McLaurin F1 Team',
+  'Red Bull Racing F1': 'Red Toro Racing F1',
+  'Mercedes-AMG Petronas F1': 'Mercedez-AMG Silver F1',
+  'Aston Martin Aramco F1': 'Aston Verde F1 Team',
+  'BWT Alpine F1 Team': 'Alpen Blue F1 Team',
+  'Visa Cash App RB F1': 'Veloce Cash RB F1',
+  'Williams Racing F1': 'Willians Heritage F1',
+  'Haas F1 Team': 'Hess American F1',
+  'Stake F1 Team Sauber': 'Sauberon Kick F1'
+};
 
 // METAS DE PATROCÍNIO PARA A TEMPORADA (3 FÁCEIS, 2 MÉDIAS, 1 DIFÍCIL)
 export const SPONSOR_CONTRACTS: SponsorContract[] = [
@@ -892,8 +966,8 @@ export const SPONSOR_CONTRACTS: SponsorContract[] = [
   // --- 2 METAS MÉDIAS ---
   {
     id: 'goal_media_1_podiums',
-    name: 'Pirelli P-Zero Pro',
-    brand: 'Pirelli',
+    name: 'Pirello P-Zero Pro',
+    brand: 'Pirello',
     logo: '🟡',
     tier: 'regional',
     difficulty: 'media',
@@ -926,8 +1000,8 @@ export const SPONSOR_CONTRACTS: SponsorContract[] = [
   // --- 1 META DIFÍCIL ---
   {
     id: 'goal_dificil_1_victory_top3',
-    name: 'Rolex & Michelin Global Elite',
-    brand: 'Rolex',
+    name: 'Rollex & Michellin Global Elite',
+    brand: 'Rollex',
     logo: '👑',
     tier: 'global',
     difficulty: 'dificil',

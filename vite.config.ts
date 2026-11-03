@@ -23,8 +23,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: './',
-          name: 'Apex GP: F1 Driver Career Simulator',
-          short_name: 'Apex GP',
+          name: 'Apex Racing: Carreira de Piloto',
+          short_name: 'Apex Racing',
           description:
             'Simule sua carreira do Kart à Fórmula 1, gerencie estratégias de pneus, chuva e vença o Campeonato Mundial.',
           theme_color: '#070709',

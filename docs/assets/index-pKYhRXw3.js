@@ -22121,8 +22121,8 @@ var Zap = createLucideIcon("zap", [["path", {
 var TEAMS = [
 	{
 		id: "kart_birel",
-		name: "Birel ART Karting",
-		shortName: "BIR",
+		name: "Birex ART Karting",
+		shortName: "BRX",
 		color: "#3b82f6",
 		category: "kart",
 		carPerformance: 50,
@@ -22136,8 +22136,8 @@ var TEAMS = [
 	},
 	{
 		id: "kart_crg",
-		name: "CRG Racing Team",
-		shortName: "CRG",
+		name: "CRX Racing Team",
+		shortName: "CRX",
 		color: "#ef4444",
 		category: "kart",
 		carPerformance: 52,
@@ -22151,8 +22151,8 @@ var TEAMS = [
 	},
 	{
 		id: "kart_tony",
-		name: "Tony Kart Official",
-		shortName: "TNY",
+		name: "Toni Kart Official",
+		shortName: "TNI",
 		color: "#10b981",
 		category: "kart",
 		carPerformance: 51,
@@ -22166,8 +22166,8 @@ var TEAMS = [
 	},
 	{
 		id: "f3_prema",
-		name: "Prema Racing F3",
-		shortName: "PRE",
+		name: "Prima Racing F3",
+		shortName: "PRI",
 		color: "#e10600",
 		category: "f3",
 		carPerformance: 72,
@@ -22181,8 +22181,8 @@ var TEAMS = [
 	},
 	{
 		id: "f3_trident",
-		name: "Trident F3",
-		shortName: "TRI",
+		name: "Tridente F3",
+		shortName: "TRD",
 		color: "#0284c7",
 		category: "f3",
 		carPerformance: 70,
@@ -22196,8 +22196,8 @@ var TEAMS = [
 	},
 	{
 		id: "f3_art",
-		name: "ART Grand Prix F3",
-		shortName: "ART",
+		name: "ARC Grand Prix F3",
+		shortName: "ARC",
 		color: "#8b5cf6",
 		category: "f3",
 		carPerformance: 69,
@@ -22211,7 +22211,7 @@ var TEAMS = [
 	},
 	{
 		id: "f2_invicta",
-		name: "Invicta Racing F2",
+		name: "Invictus Racing F2",
 		shortName: "INV",
 		color: "#f59e0b",
 		category: "f2",
@@ -22226,8 +22226,8 @@ var TEAMS = [
 	},
 	{
 		id: "f2_mp",
-		name: "MP Motorsport F2",
-		shortName: "MP",
+		name: "NP Motorsport F2",
+		shortName: "NPM",
 		color: "#f97316",
 		category: "f2",
 		carPerformance: 80,
@@ -22241,8 +22241,8 @@ var TEAMS = [
 	},
 	{
 		id: "f2_cams",
-		name: "Campos Racing F2",
-		shortName: "CAM",
+		name: "Campas Racing F2",
+		shortName: "CMP",
 		color: "#06b6d4",
 		category: "f2",
 		carPerformance: 81,
@@ -22256,7 +22256,7 @@ var TEAMS = [
 	},
 	{
 		id: "ferrari",
-		name: "Scuderia Ferrari F1",
+		name: "Scuderia Ferrucci F1",
 		shortName: "FER",
 		color: "#e10600",
 		category: "f1",
@@ -22272,7 +22272,7 @@ var TEAMS = [
 	},
 	{
 		id: "mclaren",
-		name: "McLaren F1 Team",
+		name: "McLaurin F1 Team",
 		shortName: "MCL",
 		color: "#ff8000",
 		category: "f1",
@@ -22288,8 +22288,8 @@ var TEAMS = [
 	},
 	{
 		id: "redbull",
-		name: "Red Bull Racing F1",
-		shortName: "RBR",
+		name: "Red Toro Racing F1",
+		shortName: "RTR",
 		color: "#3671c6",
 		category: "f1",
 		carPerformance: 96,
@@ -22304,7 +22304,7 @@ var TEAMS = [
 	},
 	{
 		id: "mercedes",
-		name: "Mercedes-AMG Petronas F1",
+		name: "Mercedez-AMG Silver F1",
 		shortName: "MER",
 		color: "#6cd3bf",
 		category: "f1",
@@ -22320,8 +22320,8 @@ var TEAMS = [
 	},
 	{
 		id: "aston",
-		name: "Aston Martin Aramco F1",
-		shortName: "AMR",
+		name: "Aston Verde F1 Team",
+		shortName: "ASV",
 		color: "#229971",
 		category: "f1",
 		carPerformance: 87,
@@ -22336,7 +22336,7 @@ var TEAMS = [
 	},
 	{
 		id: "alpine",
-		name: "BWT Alpine F1 Team",
+		name: "Alpen Blue F1 Team",
 		shortName: "ALP",
 		color: "#0090ff",
 		category: "f1",
@@ -22352,7 +22352,7 @@ var TEAMS = [
 	},
 	{
 		id: "vcarb",
-		name: "Visa Cash App RB F1",
+		name: "Veloce Cash RB F1",
 		shortName: "VCB",
 		color: "#6692ff",
 		category: "f1",
@@ -22368,7 +22368,7 @@ var TEAMS = [
 	},
 	{
 		id: "williams",
-		name: "Williams Racing F1",
+		name: "Willians Heritage F1",
 		shortName: "WIL",
 		color: "#005aff",
 		category: "f1",
@@ -22383,8 +22383,8 @@ var TEAMS = [
 	},
 	{
 		id: "haas",
-		name: "Haas F1 Team",
-		shortName: "HAS",
+		name: "Hess American F1",
+		shortName: "HES",
 		color: "#b6babd",
 		category: "f1",
 		carPerformance: 76,
@@ -22399,8 +22399,8 @@ var TEAMS = [
 	},
 	{
 		id: "sauber",
-		name: "Stake F1 Team Sauber",
-		shortName: "SAU",
+		name: "Sauberon Kick F1",
+		shortName: "SBR",
 		color: "#52e252",
 		category: "f1",
 		carPerformance: 74,
@@ -22417,9 +22417,9 @@ var TEAMS = [
 var TRACKS = [
 	{
 		id: "kart_lonato",
-		name: "South Garda Karting (Lonato)",
+		name: "Sul Garda Karting (Lonatto)",
 		country: "Itália",
-		circuit: "SGP Karting Circuit",
+		circuit: "Lonatto Karting Circuit",
 		category: "kart",
 		laps: 18,
 		realLaps: 18,
@@ -22435,9 +22435,9 @@ var TRACKS = [
 	},
 	{
 		id: "kart_campina",
-		name: "Kartódromo Granja Viana",
+		name: "Kartódromo Granja Vianna",
 		country: "Brasil",
-		circuit: "KGV Kart Circuit",
+		circuit: "KGV Brasil Kart Circuit",
 		category: "kart",
 		laps: 20,
 		realLaps: 20,
@@ -22453,9 +22453,9 @@ var TRACKS = [
 	},
 	{
 		id: "kart_genk",
-		name: "Karting Genk",
+		name: "Karting Genke",
 		country: "Bélgica",
-		circuit: "Home of Champions",
+		circuit: "Arena dos Campeões",
 		category: "kart",
 		laps: 22,
 		realLaps: 22,
@@ -22471,15 +22471,15 @@ var TRACKS = [
 	},
 	{
 		id: "kart_lemans",
-		name: "Le Mans Karting International",
+		name: "La Sarthe Karting International",
 		country: "França",
-		circuit: "Circuit Alain Prost",
+		circuit: "Circuito Alain Proste",
 		category: "kart",
 		laps: 20,
 		realLaps: 20,
 		weather: "Chuva Pesada",
 		difficulty: 55,
-		characteristics: "Temporal em Le Mans! Exige pneus de Chuva Pesada para drenar a água nos setores de forte frenagem.",
+		characteristics: "Temporal em La Sarthe! Exige pneus de Chuva Pesada para drenar a água nos setores de forte frenagem.",
 		profileType: "Travado (Rua)",
 		straightWeight: .3,
 		cornerWeight: .35,
@@ -22489,9 +22489,9 @@ var TRACKS = [
 	},
 	{
 		id: "kart_portimao",
-		name: "Kartódromo Internacional do Algarve",
+		name: "Kartódromo Sul do Algarve",
 		country: "Portugal",
-		circuit: "Portimão Karting",
+		circuit: "Portimão Sul Karting",
 		category: "kart",
 		laps: 22,
 		realLaps: 22,
@@ -22507,9 +22507,9 @@ var TRACKS = [
 	},
 	{
 		id: "f3_bahrain",
-		name: "Sakhir F3 Feature Race",
+		name: "Sahkir F3 Feature Race",
 		country: "Bahrein",
-		circuit: "Bahrain International Circuit",
+		circuit: "Circuito Internacional de Sahkir",
 		category: "f3",
 		laps: 22,
 		realLaps: 22,
@@ -22525,15 +22525,15 @@ var TRACKS = [
 	},
 	{
 		id: "f3_imola",
-		name: "GP da Emília-Romanha F3 (Imola)",
+		name: "GP da Emília F3 (Imolla)",
 		country: "Itália",
-		circuit: "Autodromo Enzo e Dino Ferrari",
+		circuit: "Autódromo Santerno de Imolla",
 		category: "f3",
 		laps: 24,
 		realLaps: 24,
 		weather: "Chuva Leve",
 		difficulty: 68,
-		characteristics: "Curvas técnicas (Acque Minerali) sob chuva fina. Ideal para pneus de Chuva Leve.",
+		characteristics: "Curvas técnicas de alta precisão sob chuva fina. Ideal para pneus de Chuva Leve.",
 		profileType: "Técnico (Muitas Curvas)",
 		straightWeight: .3,
 		cornerWeight: .45,
@@ -22543,15 +22543,15 @@ var TRACKS = [
 	},
 	{
 		id: "f3_monaco",
-		name: "GP de Mônaco F3",
+		name: "GP de Monte Carlo Bay F3",
 		country: "Mônaco",
-		circuit: "Circuit de Monaco",
+		circuit: "Circuito Urbano do Principado",
 		category: "f3",
 		laps: 27,
 		realLaps: 27,
 		weather: "Seco",
 		difficulty: 78,
-		characteristics: "Ruas estreitas de Monte Carlo. Ultrapassar é dificílimo e defesa é soberana.",
+		characteristics: "Ruas estreitas do Principado. Ultrapassar é dificílimo e defesa é soberana.",
 		profileType: "Travado (Rua)",
 		straightWeight: .15,
 		cornerWeight: .4,
@@ -22561,9 +22561,9 @@ var TRACKS = [
 	},
 	{
 		id: "f3_redbullring",
-		name: "GP da Áustria F3 (Spielberg)",
+		name: "GP dos Alpes F3 (Spielbergen)",
 		country: "Áustria",
-		circuit: "Red Bull Ring",
+		circuit: "Red Toro Ring",
 		category: "f3",
 		laps: 26,
 		realLaps: 26,
@@ -22579,15 +22579,15 @@ var TRACKS = [
 	},
 	{
 		id: "f3_silverstone",
-		name: "GP da Grã-Bretanha F3 (Silverstone)",
+		name: "GP da Britânia F3 (Silverston)",
 		country: "Reino Unido",
-		circuit: "Silverstone Circuit",
+		circuit: "Circuito de Silverston Abbey",
 		category: "f3",
 		laps: 24,
 		realLaps: 24,
 		weather: "Chuva Pesada",
 		difficulty: 74,
-		characteristics: "Pista encharcada em Maggots e Becketts! Exige pneu de Chuva Pesada para evitar aquaplanagem.",
+		characteristics: "Pista encharcada nas curvas de alta! Exige pneu de Chuva Pesada para evitar aquaplanagem.",
 		profileType: "Técnico (Muitas Curvas)",
 		straightWeight: .35,
 		cornerWeight: .45,
@@ -22597,15 +22597,15 @@ var TRACKS = [
 	},
 	{
 		id: "f3_monza",
-		name: "GP da Itália F3 (Monza)",
+		name: "GP da Lombardia F3 (Monzza)",
 		country: "Itália",
-		circuit: "Autodromo Nazionale Monza",
+		circuit: "Autódromo Real de Monzza",
 		category: "f3",
 		laps: 25,
 		realLaps: 25,
 		weather: "Seco",
 		difficulty: 72,
-		characteristics: "Vácuo constante nas longas retas de Monza e freadas fortes nas chicanes.",
+		characteristics: "Vácuo constante nas longas retas de Monzza e freadas fortes nas chicanes.",
 		profileType: "Alta Velocidade (Retas)",
 		straightWeight: .6,
 		cornerWeight: .2,
@@ -22615,9 +22615,9 @@ var TRACKS = [
 	},
 	{
 		id: "f2_jeddah",
-		name: "GP da Arábia Saudita F2 (Jeddah)",
+		name: "GP do Mar Vermelho F2 (Jiddah)",
 		country: "Arábia Saudita",
-		circuit: "Jeddah Corniche Circuit",
+		circuit: "Circuito Costeiro de Jiddah",
 		category: "f2",
 		laps: 28,
 		realLaps: 28,
@@ -22633,9 +22633,9 @@ var TRACKS = [
 	},
 	{
 		id: "f2_imola",
-		name: "GP de Imola F2",
+		name: "GP de Imolla F2",
 		country: "Itália",
-		circuit: "Autodromo Enzo e Dino Ferrari",
+		circuit: "Autódromo Santerno de Imolla",
 		category: "f2",
 		laps: 35,
 		realLaps: 35,
@@ -22651,9 +22651,9 @@ var TRACKS = [
 	},
 	{
 		id: "f2_monaco",
-		name: "GP de Mônaco F2",
+		name: "GP de Monte Carlo Bay F2",
 		country: "Mônaco",
-		circuit: "Circuit de Monaco",
+		circuit: "Circuito Urbano do Principado",
 		category: "f2",
 		laps: 42,
 		realLaps: 42,
@@ -22669,9 +22669,9 @@ var TRACKS = [
 	},
 	{
 		id: "f2_silverstone",
-		name: "GP da Grã-Bretanha F2",
+		name: "GP da Britânia F2 (Silverston)",
 		country: "Reino Unido",
-		circuit: "Silverstone Circuit",
+		circuit: "Circuito de Silverston Abbey",
 		category: "f2",
 		laps: 29,
 		realLaps: 29,
@@ -22687,15 +22687,15 @@ var TRACKS = [
 	},
 	{
 		id: "f2_spa",
-		name: "GP da Bélgica F2 (Spa)",
+		name: "GP das Ardenas F2 (Spar-Francor)",
 		country: "Bélgica",
-		circuit: "Spa-Francorchamps",
+		circuit: "Circuito de Spar-Francor",
 		category: "f2",
 		laps: 25,
 		realLaps: 25,
 		weather: "Chuva Pesada",
 		difficulty: 88,
-		characteristics: "Tempestade pesada na floresta de Ardenas! Eau Rouge exige pneu de Chuva Pesada.",
+		characteristics: "Tempestade pesada na floresta das Ardenas! A subida radical exige pneu de Chuva Pesada.",
 		profileType: "Misto Equilibrado",
 		straightWeight: .45,
 		cornerWeight: .35,
@@ -22705,9 +22705,9 @@ var TRACKS = [
 	},
 	{
 		id: "f2_monza",
-		name: "GP da Itália F2 (Monza)",
+		name: "GP da Lombardia F2 (Monzza)",
 		country: "Itália",
-		circuit: "Autodromo Nazionale Monza",
+		circuit: "Autódromo Real de Monzza",
 		category: "f2",
 		laps: 30,
 		realLaps: 30,
@@ -22723,9 +22723,9 @@ var TRACKS = [
 	},
 	{
 		id: "f2_abudhabi",
-		name: "GP de Abu Dhabi F2 (Yas Marina)",
+		name: "GP do Golfo F2 (Yas Bay)",
 		country: "Emirados Árabes",
-		circuit: "Yas Marina Circuit",
+		circuit: "Circuito Marina de Yas Bay",
 		category: "f2",
 		laps: 33,
 		realLaps: 33,
@@ -22741,9 +22741,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_bahrain",
-		name: "GP do Bahrein",
+		name: "GP do Deserto (Sahkir)",
 		country: "Bahrein",
-		circuit: "Sakhir International Circuit",
+		circuit: "Circuito Internacional de Sahkir",
 		category: "f1",
 		laps: 57,
 		realLaps: 57,
@@ -22759,9 +22759,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_jeddah",
-		name: "GP da Arábia Saudita (Jeddah)",
+		name: "GP do Mar Vermelho (Jiddah)",
 		country: "Arábia Saudita",
-		circuit: "Jeddah Corniche Circuit",
+		circuit: "Circuito Costeiro de Jiddah",
 		category: "f1",
 		laps: 50,
 		realLaps: 50,
@@ -22777,9 +22777,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_monaco",
-		name: "GP de Mônaco",
+		name: "GP do Principado (Monte Carlo Bay)",
 		country: "Mônaco",
-		circuit: "Circuit de Monaco",
+		circuit: "Circuito Urbano do Principado",
 		category: "f1",
 		laps: 78,
 		realLaps: 78,
@@ -22795,9 +22795,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_canada",
-		name: "GP do Canadá (Montreal)",
+		name: "GP de Montreal (Ilha Notre-Dame)",
 		country: "Canadá",
-		circuit: "Circuit Gilles-Villeneuve",
+		circuit: "Circuito Gilles-Villeneuv",
 		category: "f1",
 		laps: 70,
 		realLaps: 70,
@@ -22813,9 +22813,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_austria",
-		name: "GP da Áustria (Spielberg)",
+		name: "GP dos Alpes (Spielbergen)",
 		country: "Áustria",
-		circuit: "Red Bull Ring",
+		circuit: "Red Toro Ring",
 		category: "f1",
 		laps: 71,
 		realLaps: 71,
@@ -22831,9 +22831,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_silverstone",
-		name: "GP da Grã-Bretanha (Silverstone)",
+		name: "GP da Britânia (Silverston)",
 		country: "Reino Unido",
-		circuit: "Silverstone Circuit",
+		circuit: "Circuito de Silverston Abbey",
 		category: "f1",
 		laps: 52,
 		realLaps: 52,
@@ -22849,15 +22849,15 @@ var TRACKS = [
 	},
 	{
 		id: "f1_spa",
-		name: "GP da Bélgica (Spa)",
+		name: "GP das Ardenas (Spar-Francor)",
 		country: "Bélgica",
-		circuit: "Spa-Francorchamps",
+		circuit: "Circuito de Spar-Francor",
 		category: "f1",
 		laps: 44,
 		realLaps: 44,
 		weather: "Chuva Pesada",
 		difficulty: 90,
-		characteristics: "Tempestade pesada em Spa! Pista encharcada exige pneu de Chuva Pesada contra aquaplanagem.",
+		characteristics: "Tempestade pesada em Spar-Francor! Pista encharcada exige pneu de Chuva Pesada contra aquaplanagem.",
 		profileType: "Misto Equilibrado",
 		straightWeight: .45,
 		cornerWeight: .35,
@@ -22867,9 +22867,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_monza",
-		name: "GP da Itália (Monza)",
+		name: "GP da Lombardia (Monzza)",
 		country: "Itália",
-		circuit: "Autodromo Nazionale Monza",
+		circuit: "Autódromo Real de Monzza",
 		category: "f1",
 		laps: 53,
 		realLaps: 53,
@@ -22885,15 +22885,15 @@ var TRACKS = [
 	},
 	{
 		id: "f1_interlagos",
-		name: "GP de São Paulo (Interlagos)",
+		name: "GP Paulistano (Interlagos Sul)",
 		country: "Brasil",
-		circuit: "Autódromo José Carlos Pace",
+		circuit: "Autódromo Carlos Pacce",
 		category: "f1",
 		laps: 71,
 		realLaps: 71,
 		weather: "Chuva Pesada",
 		difficulty: 92,
-		characteristics: "Dilúvio histórico em Interlagos! Pneu de Chuva Pesada é obrigatório para sobreviver à Curva do Sol.",
+		characteristics: "Dilúvio histórico em Interlagos Sul! Pneu de Chuva Pesada é obrigatório para sobreviver à Curva do Sol.",
 		profileType: "Técnico (Muitas Curvas)",
 		straightWeight: .32,
 		cornerWeight: .45,
@@ -22903,9 +22903,9 @@ var TRACKS = [
 	},
 	{
 		id: "f1_abudhabi",
-		name: "GP de Abu Dhabi (Yas Marina)",
+		name: "GP do Golfo (Yas Bay)",
 		country: "Emirados Árabes",
-		circuit: "Yas Marina Circuit",
+		circuit: "Circuito Marina de Yas Bay",
 		category: "f1",
 		laps: 58,
 		realLaps: 58,
@@ -22922,7 +22922,7 @@ var TRACKS = [
 ];
 var REAL_F1_DRIVERS = [
 	{
-		name: "Max Verstappen",
+		name: "Max Vesterpen",
 		nationality: "Holanda 🇳🇱",
 		category: "f1",
 		teamId: "redbull",
@@ -22934,7 +22934,7 @@ var REAL_F1_DRIVERS = [
 		starts: 83
 	},
 	{
-		name: "Charles Leclerc",
+		name: "Charles Leclaire",
 		nationality: "Mônaco 🇲🇨",
 		category: "f1",
 		teamId: "ferrari",
@@ -22946,7 +22946,7 @@ var REAL_F1_DRIVERS = [
 		starts: 92
 	},
 	{
-		name: "Lewis Hamilton",
+		name: "Lewis Hamiltom",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f1",
 		teamId: "ferrari",
@@ -22958,7 +22958,7 @@ var REAL_F1_DRIVERS = [
 		starts: 83
 	},
 	{
-		name: "Fernando Alonso",
+		name: "Fernando Alonzo",
 		nationality: "Espanha 🇪🇸",
 		category: "f1",
 		teamId: "aston",
@@ -22970,7 +22970,7 @@ var REAL_F1_DRIVERS = [
 		starts: 86
 	},
 	{
-		name: "Lando Norris",
+		name: "Lando Norrix",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f1",
 		teamId: "mclaren",
@@ -22982,7 +22982,7 @@ var REAL_F1_DRIVERS = [
 		starts: 88
 	},
 	{
-		name: "Oscar Piastri",
+		name: "Oscar Piastre",
 		nationality: "Austrália 🇦🇺",
 		category: "f1",
 		teamId: "mclaren",
@@ -22994,7 +22994,7 @@ var REAL_F1_DRIVERS = [
 		starts: 89
 	},
 	{
-		name: "George Russell",
+		name: "George Rusell",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f1",
 		teamId: "mercedes",
@@ -23006,7 +23006,7 @@ var REAL_F1_DRIVERS = [
 		starts: 89
 	},
 	{
-		name: "Carlos Sainz",
+		name: "Carlos Saenz",
 		nationality: "Espanha 🇪🇸",
 		category: "f1",
 		teamId: "williams",
@@ -23018,7 +23018,7 @@ var REAL_F1_DRIVERS = [
 		starts: 88
 	},
 	{
-		name: "Alex Albon",
+		name: "Alex Albom",
 		nationality: "Tailândia 🇹🇭",
 		category: "f1",
 		teamId: "williams",
@@ -23030,7 +23030,7 @@ var REAL_F1_DRIVERS = [
 		starts: 85
 	},
 	{
-		name: "Nico Hulkenberg",
+		name: "Nico Hulkenburg",
 		nationality: "Alemanha 🇩🇪",
 		category: "f1",
 		teamId: "sauber",
@@ -23042,7 +23042,7 @@ var REAL_F1_DRIVERS = [
 		starts: 87
 	},
 	{
-		name: "Yuki Tsunoda",
+		name: "Yuki Sunoda",
 		nationality: "Japão 🇯🇵",
 		category: "f1",
 		teamId: "vcarb",
@@ -23054,7 +23054,7 @@ var REAL_F1_DRIVERS = [
 		starts: 88
 	},
 	{
-		name: "Pierre Gasly",
+		name: "Pierre Gasli",
 		nationality: "França 🇫🇷",
 		category: "f1",
 		teamId: "alpine",
@@ -23066,7 +23066,7 @@ var REAL_F1_DRIVERS = [
 		starts: 85
 	},
 	{
-		name: "Esteban Ocon",
+		name: "Esteban Okon",
 		nationality: "França 🇫🇷",
 		category: "f1",
 		teamId: "haas",
@@ -23078,7 +23078,7 @@ var REAL_F1_DRIVERS = [
 		starts: 86
 	},
 	{
-		name: "Andrea Kimi Antonelli",
+		name: "Kimi Antonelo",
 		nationality: "Itália 🇮🇹",
 		category: "f1",
 		teamId: "mercedes",
@@ -23090,7 +23090,7 @@ var REAL_F1_DRIVERS = [
 		starts: 89
 	},
 	{
-		name: "Gabriel Bortoleto",
+		name: "Gabriel Bortolatto",
 		nationality: "Brasil 🇧🇷",
 		category: "f1",
 		teamId: "sauber",
@@ -23102,7 +23102,7 @@ var REAL_F1_DRIVERS = [
 		starts: 84
 	},
 	{
-		name: "Oliver Bearman",
+		name: "Oliver Berman",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f1",
 		teamId: "haas",
@@ -23114,7 +23114,7 @@ var REAL_F1_DRIVERS = [
 		starts: 85
 	},
 	{
-		name: "Liam Lawson",
+		name: "Liam Lauson",
 		nationality: "Nova Zelândia 🇳🇿",
 		category: "f1",
 		teamId: "vcarb",
@@ -23126,7 +23126,7 @@ var REAL_F1_DRIVERS = [
 		starts: 84
 	},
 	{
-		name: "Franco Colapinto",
+		name: "Franco Colapinta",
 		nationality: "Argentina 🇦🇷",
 		category: "f1",
 		teamId: "williams",
@@ -23138,7 +23138,7 @@ var REAL_F1_DRIVERS = [
 		starts: 86
 	},
 	{
-		name: "Jack Doohan",
+		name: "Jack Dohan",
 		nationality: "Austrália 🇦🇺",
 		category: "f1",
 		teamId: "alpine",
@@ -23150,7 +23150,7 @@ var REAL_F1_DRIVERS = [
 		starts: 84
 	},
 	{
-		name: "Lance Stroll",
+		name: "Lance Strol",
 		nationality: "Canadá 🇨🇦",
 		category: "f1",
 		teamId: "aston",
@@ -23164,7 +23164,7 @@ var REAL_F1_DRIVERS = [
 ];
 var REAL_F2_DRIVERS = [
 	{
-		name: "Isack Hadjar",
+		name: "Isack Hajar",
 		nationality: "França 🇫🇷",
 		category: "f2",
 		teamId: "f2_invicta",
@@ -23176,7 +23176,7 @@ var REAL_F2_DRIVERS = [
 		starts: 81
 	},
 	{
-		name: "Paul Aron",
+		name: "Paul Aronn",
 		nationality: "Estônia 🇪🇪",
 		category: "f2",
 		teamId: "f2_mp",
@@ -23188,7 +23188,7 @@ var REAL_F2_DRIVERS = [
 		starts: 79
 	},
 	{
-		name: "Zane Maloney",
+		name: "Zane Malone",
 		nationality: "Barbados 🇧🇧",
 		category: "f2",
 		teamId: "f2_cams",
@@ -23200,7 +23200,7 @@ var REAL_F2_DRIVERS = [
 		starts: 81
 	},
 	{
-		name: "Victor Martins",
+		name: "Victor Martinz",
 		nationality: "França 🇫🇷",
 		category: "f2",
 		teamId: "f2_mp",
@@ -23212,7 +23212,7 @@ var REAL_F2_DRIVERS = [
 		starts: 79
 	},
 	{
-		name: "Jak Crawford",
+		name: "Jak Crauford",
 		nationality: "Estados Unidos 🇺🇸",
 		category: "f2",
 		teamId: "f2_invicta",
@@ -23224,7 +23224,7 @@ var REAL_F2_DRIVERS = [
 		starts: 81
 	},
 	{
-		name: "Pepe Martí",
+		name: "Pepe Marti",
 		nationality: "Espanha 🇪🇸",
 		category: "f2",
 		teamId: "f2_cams",
@@ -23236,7 +23236,7 @@ var REAL_F2_DRIVERS = [
 		starts: 79
 	},
 	{
-		name: "Zak O'Sullivan",
+		name: "Zak Sullivan",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f2",
 		teamId: "f2_mp",
@@ -23248,7 +23248,7 @@ var REAL_F2_DRIVERS = [
 		starts: 80
 	},
 	{
-		name: "Roman Staněk",
+		name: "Roman Stanek",
 		nationality: "República Tcheca 🇨🇿",
 		category: "f2",
 		teamId: "f2_cams",
@@ -23260,7 +23260,7 @@ var REAL_F2_DRIVERS = [
 		starts: 78
 	},
 	{
-		name: "Kush Maini",
+		name: "Kush Mayni",
 		nationality: "Índia 🇮🇳",
 		category: "f2",
 		teamId: "f2_invicta",
@@ -23272,7 +23272,7 @@ var REAL_F2_DRIVERS = [
 		starts: 79
 	},
 	{
-		name: "Oliver Goethe",
+		name: "Oliver Gothe",
 		nationality: "Alemanha 🇩🇪",
 		category: "f2",
 		teamId: "f2_mp",
@@ -23286,7 +23286,7 @@ var REAL_F2_DRIVERS = [
 ];
 var REAL_F3_DRIVERS = [
 	{
-		name: "Leonardo Fornaroli",
+		name: "Leonardo Fornarolli",
 		nationality: "Itália 🇮🇹",
 		category: "f3",
 		teamId: "f3_trident",
@@ -23298,7 +23298,7 @@ var REAL_F3_DRIVERS = [
 		starts: 75
 	},
 	{
-		name: "Gabriele Minì",
+		name: "Gabriele Minni",
 		nationality: "Itália 🇮🇹",
 		category: "f3",
 		teamId: "f3_prema",
@@ -23310,7 +23310,7 @@ var REAL_F3_DRIVERS = [
 		starts: 74
 	},
 	{
-		name: "Arvid Lindblad",
+		name: "Arvid Lindblade",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f3",
 		teamId: "f3_prema",
@@ -23322,7 +23322,7 @@ var REAL_F3_DRIVERS = [
 		starts: 76
 	},
 	{
-		name: "Luke Browning",
+		name: "Luke Brownin",
 		nationality: "Reino Unido 🇬🇧",
 		category: "f3",
 		teamId: "f3_art",
@@ -23334,7 +23334,7 @@ var REAL_F3_DRIVERS = [
 		starts: 73
 	},
 	{
-		name: "Dino Beganovic",
+		name: "Dino Beganovik",
 		nationality: "Suécia 🇸🇪",
 		category: "f3",
 		teamId: "f3_prema",
@@ -23346,7 +23346,7 @@ var REAL_F3_DRIVERS = [
 		starts: 74
 	},
 	{
-		name: "Tim Tramnitz",
+		name: "Tim Tramnit",
 		nationality: "Alemanha 🇩🇪",
 		category: "f3",
 		teamId: "f3_trident",
@@ -23358,7 +23358,7 @@ var REAL_F3_DRIVERS = [
 		starts: 72
 	},
 	{
-		name: "Noel León",
+		name: "Noel Leonn",
 		nationality: "México 🇲🇽",
 		category: "f3",
 		teamId: "f3_art",
@@ -23370,7 +23370,7 @@ var REAL_F3_DRIVERS = [
 		starts: 71
 	},
 	{
-		name: "Nikola Tsolov",
+		name: "Nikola Solov",
 		nationality: "Bulgária 🇧🇬",
 		category: "f3",
 		teamId: "f3_art",
@@ -23382,7 +23382,7 @@ var REAL_F3_DRIVERS = [
 		starts: 72
 	},
 	{
-		name: "Mari Boya",
+		name: "Mari Boia",
 		nationality: "Espanha 🇪🇸",
 		category: "f3",
 		teamId: "f3_trident",
@@ -23396,7 +23396,7 @@ var REAL_F3_DRIVERS = [
 ];
 var KART_RIVAL_DRIVERS = [
 	{
-		name: "Enzo Rossi",
+		name: "Enzo Rossini",
 		nationality: "Itália 🇮🇹",
 		category: "kart",
 		teamId: "kart_tony",
@@ -23408,7 +23408,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 55
 	},
 	{
-		name: "Lucas Vance",
+		name: "Lucas Vancce",
 		nationality: "Reino Unido 🇬🇧",
 		category: "kart",
 		teamId: "kart_birel",
@@ -23420,7 +23420,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 53
 	},
 	{
-		name: "Matteo Silva",
+		name: "Matteo Silveira",
 		nationality: "Brasil 🇧🇷",
 		category: "kart",
 		teamId: "kart_crg",
@@ -23432,7 +23432,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 52
 	},
 	{
-		name: "Noah Becker",
+		name: "Noah Beckert",
 		nationality: "Alemanha 🇩🇪",
 		category: "kart",
 		teamId: "kart_tony",
@@ -23444,7 +23444,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 50
 	},
 	{
-		name: "Leo Laurent",
+		name: "Leo Laurenti",
 		nationality: "França 🇫🇷",
 		category: "kart",
 		teamId: "kart_birel",
@@ -23456,7 +23456,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 50
 	},
 	{
-		name: "Daniel Santos",
+		name: "Daniel Santoro",
 		nationality: "Portugal 🇵🇹",
 		category: "kart",
 		teamId: "kart_crg",
@@ -23468,7 +23468,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 49
 	},
 	{
-		name: "Julian Weber",
+		name: "Julian Webner",
 		nationality: "Áustria 🇦🇹",
 		category: "kart",
 		teamId: "kart_tony",
@@ -23480,7 +23480,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 48
 	},
 	{
-		name: "Marco Moretti",
+		name: "Marco Moretto",
 		nationality: "Itália 🇮🇹",
 		category: "kart",
 		teamId: "kart_birel",
@@ -23492,7 +23492,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 47
 	},
 	{
-		name: "Theo Martin",
+		name: "Theo Marten",
 		nationality: "Bélgica 🇧🇪",
 		category: "kart",
 		teamId: "kart_crg",
@@ -23504,7 +23504,7 @@ var KART_RIVAL_DRIVERS = [
 		starts: 46
 	},
 	{
-		name: "Alexandre Costa",
+		name: "Alexandre Costta",
 		nationality: "Brasil 🇧🇷",
 		category: "kart",
 		teamId: "kart_birel",
@@ -23516,6 +23516,78 @@ var KART_RIVAL_DRIVERS = [
 		starts: 45
 	}
 ];
+var LEGACY_DRIVER_NAME_MAP = {
+	"Max Verstappen": "Max Vesterpen",
+	"Charles Leclerc": "Charles Leclaire",
+	"Lewis Hamilton": "Lewis Hamiltom",
+	"Fernando Alonso": "Fernando Alonzo",
+	"Lando Norris": "Lando Norrix",
+	"Oscar Piastri": "Oscar Piastre",
+	"George Russell": "George Rusell",
+	"Carlos Sainz": "Carlos Saenz",
+	"Alex Albon": "Alex Albom",
+	"Nico Hulkenberg": "Nico Hulkenburg",
+	"Yuki Tsunoda": "Yuki Sunoda",
+	"Pierre Gasly": "Pierre Gasli",
+	"Esteban Ocon": "Esteban Okon",
+	"Andrea Kimi Antonelli": "Kimi Antonelo",
+	"Gabriel Bortoleto": "Gabriel Bortolatto",
+	"Oliver Bearman": "Oliver Berman",
+	"Liam Lawson": "Liam Lauson",
+	"Franco Colapinto": "Franco Colapinta",
+	"Jack Doohan": "Jack Dohan",
+	"Lance Stroll": "Lance Strol",
+	"Isack Hadjar": "Isack Hajar",
+	"Paul Aron": "Paul Aronn",
+	"Zane Maloney": "Zane Malone",
+	"Victor Martins": "Victor Martinz",
+	"Jak Crawford": "Jak Crauford",
+	"Pepe Martí": "Pepe Marti",
+	"Zak O'Sullivan": "Zak Sullivan",
+	"Roman Staněk": "Roman Stanek",
+	"Kush Maini": "Kush Mayni",
+	"Oliver Goethe": "Oliver Gothe",
+	"Leonardo Fornaroli": "Leonardo Fornarolli",
+	"Gabriele Minì": "Gabriele Minni",
+	"Arvid Lindblad": "Arvid Lindblade",
+	"Luke Browning": "Luke Brownin",
+	"Dino Beganovic": "Dino Beganovik",
+	"Tim Tramnitz": "Tim Tramnit",
+	"Noel León": "Noel Leonn",
+	"Nikola Tsolov": "Nikola Solov",
+	"Mari Boya": "Mari Boia",
+	"Enzo Rossi": "Enzo Rossini",
+	"Lucas Vance": "Lucas Vancce",
+	"Matteo Silva": "Matteo Silveira",
+	"Noah Becker": "Noah Beckert",
+	"Leo Laurent": "Leo Laurenti",
+	"Daniel Santos": "Daniel Santoro",
+	"Julian Weber": "Julian Webner",
+	"Marco Moretti": "Marco Moretto",
+	"Theo Martin": "Theo Marten",
+	"Alexandre Costa": "Alexandre Costta"
+};
+var LEGACY_TEAM_NAME_MAP = {
+	"Birel ART Karting": "Birex ART Karting",
+	"CRG Racing Team": "CRX Racing Team",
+	"Tony Kart Official": "Toni Kart Official",
+	"Prema Racing F3": "Prima Racing F3",
+	"Trident F3": "Tridente F3",
+	"ART Grand Prix F3": "ARC Grand Prix F3",
+	"Invicta Racing F2": "Invictus Racing F2",
+	"MP Motorsport F2": "NP Motorsport F2",
+	"Campos Racing F2": "Campas Racing F2",
+	"Scuderia Ferrari F1": "Scuderia Ferrucci F1",
+	"McLaren F1 Team": "McLaurin F1 Team",
+	"Red Bull Racing F1": "Red Toro Racing F1",
+	"Mercedes-AMG Petronas F1": "Mercedez-AMG Silver F1",
+	"Aston Martin Aramco F1": "Aston Verde F1 Team",
+	"BWT Alpine F1 Team": "Alpen Blue F1 Team",
+	"Visa Cash App RB F1": "Veloce Cash RB F1",
+	"Williams Racing F1": "Willians Heritage F1",
+	"Haas F1 Team": "Hess American F1",
+	"Stake F1 Team Sauber": "Sauberon Kick F1"
+};
 var SPONSOR_CONTRACTS = [
 	{
 		id: "goal_facil_1_points",
@@ -23567,8 +23639,8 @@ var SPONSOR_CONTRACTS = [
 	},
 	{
 		id: "goal_media_1_podiums",
-		name: "Pirelli P-Zero Pro",
-		brand: "Pirelli",
+		name: "Pirello P-Zero Pro",
+		brand: "Pirello",
 		logo: "🟡",
 		tier: "regional",
 		difficulty: "media",
@@ -23599,8 +23671,8 @@ var SPONSOR_CONTRACTS = [
 	},
 	{
 		id: "goal_dificil_1_victory_top3",
-		name: "Rolex & Michelin Global Elite",
-		brand: "Rolex",
+		name: "Rollex & Michellin Global Elite",
+		brand: "Rollex",
 		logo: "👑",
 		tier: "global",
 		difficulty: "dificil",
@@ -26668,7 +26740,7 @@ var PWAInstallButton = ({ variant = "header" }) => {
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 					className: "text-[10px] font-mono text-[#8e8e9c] block leading-snug",
-					children: isInstalled ? "Você já está rodando o Apex GP instalado como app em tela cheia e com suporte offline." : "Instale o jogo na tela inicial do seu celular (Android ou iPhone) para jogar em tela cheia e offline."
+					children: isInstalled ? "Você já está rodando o Apex Racing: Carreira de Piloto instalado como app em tela cheia e com suporte offline." : "Instale o jogo na tela inicial do seu celular (Android ou iPhone) para jogar em tela cheia e offline."
 				})]
 			})]
 		}), !isInstalled && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
@@ -26698,7 +26770,7 @@ var PWAInstallButton = ({ variant = "header" }) => {
 			type: "button",
 			onClick: handleInstallClick,
 			className: "min-h-[32px] px-2.5 py-1 bg-[#e6ff55]/15 hover:bg-[#e6ff55] text-[#e6ff55] hover:text-black border border-[#e6ff55]/50 rounded-xl text-[10px] sm:text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 shadow-sm shrink-0 relative z-20",
-			title: "Instalar o Apex GP na tela inicial do seu celular ou computador",
+			title: "Instalar o Apex Racing: Carreira de Piloto na tela inicial do seu celular ou computador",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3 h-3 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "INSTALAR APP" })]
 		}),
 		showGuideModal && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PWAInstallModal, {
@@ -27031,8 +27103,30 @@ var SettingsModal = ({ isOpen, settings, onSave, onClose, onReturnToSlots, curre
 								}), onGoogleSignIn && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: onGoogleSignIn,
-									className: "w-full sm:w-auto px-3 py-2 rounded-xl bg-[#38bdf8] hover:brightness-110 text-black font-display font-black italic uppercase text-[11px] tracking-wide transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-[#38bdf8]/20",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cloud, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ENTRAR COM GOOGLE" })]
+									className: "w-full sm:w-auto px-3 py-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 font-display font-black italic uppercase text-[11px] tracking-wide transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-md",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+										className: "w-4 h-4 shrink-0",
+										viewBox: "0 0 24 24",
+										"aria-hidden": "true",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#4285F4",
+												d: "M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#34A853",
+												d: "M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#FBBC05",
+												d: "M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.13-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#EA4335",
+												d: "M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+											})
+										]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ENTRAR COM GOOGLE" })]
 								})]
 							})]
 						}),
@@ -27604,13 +27698,17 @@ var PreLaunchScreen = ({ currentUser, localSlots, cloudSyncStatus, onPlayWithGoo
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", {
 							className: "text-3xl sm:text-4xl font-black italic tracking-tighter uppercase text-white leading-none",
-							children: ["PODIUM ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							children: ["APEX ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-[#e10600]",
-								children: "QUEST"
+								children: "RACING"
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs font-mono uppercase tracking-widest text-zinc-400 mt-1.5",
+							className: "text-sm font-black italic uppercase tracking-wider text-[#e6ff55] mt-1",
+							children: "Carreira de Piloto"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs font-mono uppercase tracking-widest text-zinc-400 mt-1",
 							children: "Kart · F3 · F2 · Fórmula 1"
 						})
 					]
@@ -27682,7 +27780,29 @@ var PreLaunchScreen = ({ currentUser, localSlots, cloudSyncStatus, onPlayWithGoo
 								className: "flex items-center gap-3",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0",
-									children: isLoadingGoogle ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "w-4 h-4 animate-spin text-zinc-800" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cloud, { className: "w-4 h-4 text-[#e10600]" })
+									children: isLoadingGoogle ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "w-4 h-4 animate-spin text-zinc-800" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+										className: "w-5 h-5",
+										viewBox: "0 0 24 24",
+										"aria-hidden": "true",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#4285F4",
+												d: "M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#34A853",
+												d: "M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#FBBC05",
+												d: "M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.13-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+												fill: "#EA4335",
+												d: "M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+											})
+										]
+									})
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "text-left",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -54609,6 +54729,22 @@ async function requestPersistentBrowserCache() {
 	} catch {}
 	return false;
 }
+function migrateDriverNamesAndTeams(driver, index) {
+	const migratedDriverStandings = Array.isArray(driver.savedDriverStandings) ? driver.savedDriverStandings.map((ds) => ({
+		...ds,
+		driverName: LEGACY_DRIVER_NAME_MAP[ds.driverName] || ds.driverName
+	})) : driver.savedDriverStandings;
+	const migratedSeasonHistory = Array.isArray(driver.seasonHistory) ? driver.seasonHistory.map((sh) => ({
+		...sh,
+		teamName: LEGACY_TEAM_NAME_MAP[sh.teamName] || sh.teamName
+	})) : driver.seasonHistory;
+	return {
+		...driver,
+		id: index,
+		savedDriverStandings: migratedDriverStandings,
+		seasonHistory: migratedSeasonHistory
+	};
+}
 function normalizeSlots(parsed) {
 	if (!Array.isArray(parsed)) return null;
 	const normalized = [
@@ -54619,10 +54755,7 @@ function normalizeSlots(parsed) {
 	];
 	for (let i = 0; i < 4; i++) {
 		const item = parsed[i];
-		if (item && typeof item === "object" && typeof item.name === "string") normalized[i] = {
-			...item,
-			id: i
-		};
+		if (item && typeof item === "object" && typeof item.name === "string") normalized[i] = migrateDriverNamesAndTeams(item, i);
 		else normalized[i] = null;
 	}
 	return normalized;
@@ -61793,6 +61926,33 @@ async function updateProfile(user, profile) {
 * See the License for the specific language governing permissions and
 * limitations under the License.
 */
+/**
+* Changes the type of persistence on the {@link Auth} instance for the currently saved
+* `Auth` session and applies this type of persistence for future sign-in requests, including
+* sign-in with redirect requests.
+*
+* @remarks
+* This makes it easy for a user signing in to specify whether their session should be
+* remembered or not. It also makes it easier to never persist the `Auth` state for applications
+* that are shared by other users or have sensitive data.
+*
+* This method does not work in a Node.js environment or with {@link Auth} instances created with a
+* {@link @firebase/app#FirebaseServerApp}.
+*
+* @example
+* ```javascript
+* setPersistence(auth, browserSessionPersistence);
+* ```
+*
+* @param auth - The {@link Auth} instance.
+* @param persistence - The {@link Persistence} to use.
+* @returns A `Promise` that resolves once the persistence change has completed
+*
+* @public
+*/
+function setPersistence(auth, persistence) {
+	return getModularInstance(auth).setPersistence(persistence);
+}
 /**
 * Adds an observer for changes to the signed-in user's ID token.
 *
@@ -91087,8 +91247,10 @@ var firebase_applet_config_default = {
 var app = initializeApp(firebase_applet_config_default);
 var db = getFirestore(app, firebase_applet_config_default.firestoreDatabaseId);
 var auth = getAuth(app);
+setPersistence(auth, browserLocalPersistence).catch((err) => {
+	console.error("Failed to set auth persistence:", err);
+});
 var googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: "select_account" });
 var OperationType = /* @__PURE__ */ function(OperationType) {
 	OperationType["CREATE"] = "create";
 	OperationType["UPDATE"] = "update";
@@ -91225,11 +91387,12 @@ function mergeLocalAndCloudSlots(localSlots, cloudSlots) {
 			id: emptyIdx
 		};
 	}
-	const mergedJson = JSON.stringify(merged);
+	const sanitizedMerged = merged.map((slot, idx) => slot ? migrateDriverNamesAndTeams(slot, idx) : null);
+	const mergedJson = JSON.stringify(sanitizedMerged);
 	const localJson = JSON.stringify(normalizedLocal);
 	const cloudJson = JSON.stringify(normalizedCloud);
 	return {
-		mergedSlots: merged,
+		mergedSlots: sanitizedMerged,
 		hadChangesFromCloud: mergedJson !== localJson,
 		hadChangesFromLocal: mergedJson !== cloudJson
 	};
@@ -91393,8 +91556,17 @@ function App() {
 	const [gameSettings, setGameSettings] = (0, import_react.useState)(getInitialSettings);
 	const [isSettingsOpen, setIsSettingsOpen] = (0, import_react.useState)(false);
 	const [isTutorialOpen, setIsTutorialOpen] = (0, import_react.useState)(false);
-	const [currentUser, setCurrentUser] = (0, import_react.useState)(null);
-	const [hasEnteredPaddockGate, setHasEnteredPaddockGate] = (0, import_react.useState)(false);
+	const [currentUser, setCurrentUser] = (0, import_react.useState)(() => auth.currentUser);
+	const [hasEnteredPaddockGate, setHasEnteredPaddockGate] = (0, import_react.useState)(() => {
+		try {
+			if (auth.currentUser) return true;
+			if (localStorage.getItem("apex_gp_active_session_v1") === "true") return true;
+			if (localStorage.getItem("apex_gp_local_email_profile_v1")) return true;
+		} catch (e) {
+			console.error("Failed to load active session flag", e);
+		}
+		return false;
+	});
 	const [localEmailProfile, setLocalEmailProfile] = (0, import_react.useState)(() => {
 		try {
 			const saved = localStorage.getItem("apex_gp_local_email_profile_v1");
@@ -91778,6 +91950,12 @@ function App() {
 				setCloudSyncStatus("idle");
 				return;
 			}
+			setHasEnteredPaddockGate(true);
+			try {
+				localStorage.setItem("apex_gp_active_session_v1", "true");
+			} catch (e) {
+				console.error("Failed to persist active session flag", e);
+			}
 			setCloudSyncStatus("syncing");
 			isCloudHydratingRef.current = true;
 			try {
@@ -91834,6 +92012,11 @@ function App() {
 		try {
 			setCloudSyncStatus("syncing");
 			await signInWithPopup(auth, googleProvider);
+			try {
+				localStorage.setItem("apex_gp_active_session_v1", "true");
+			} catch (e) {
+				console.error("Failed to save active session flag", e);
+			}
 			setHasEnteredPaddockGate(true);
 			triggerSaveToast("☁️ Conectado com Google! Sincronizando carreira na nuvem...");
 		} catch (err) {
@@ -91850,11 +92033,21 @@ function App() {
 			if (mode === "register") {
 				const cred = await createUserWithEmailAndPassword(auth, email, password);
 				if (displayName && cred.user) await updateProfile(cred.user, { displayName });
+				try {
+					localStorage.setItem("apex_gp_active_session_v1", "true");
+				} catch (e) {
+					console.error("Failed to save active session flag", e);
+				}
 				setHasEnteredPaddockGate(true);
 				triggerSaveToast("☁️ Conta criada com E-mail! Sincronizando carreira na nuvem...");
 				return { ok: true };
 			} else {
 				await signInWithEmailAndPassword(auth, email, password);
+				try {
+					localStorage.setItem("apex_gp_active_session_v1", "true");
+				} catch (e) {
+					console.error("Failed to save active session flag", e);
+				}
 				setHasEnteredPaddockGate(true);
 				triggerSaveToast("☁️ Conectado com E-mail! Sincronizando carreira na nuvem...");
 				return { ok: true };
@@ -91909,6 +92102,7 @@ function App() {
 			setLocalEmailProfile(customLocalEmailProfile);
 			try {
 				localStorage.setItem("apex_gp_local_email_profile_v1", JSON.stringify(customLocalEmailProfile));
+				localStorage.setItem("apex_gp_active_session_v1", "true");
 			} catch (e) {
 				console.error("Failed to save local email profile", e);
 			}
@@ -91923,10 +92117,14 @@ function App() {
 			setLocalEmailProfile(null);
 			try {
 				localStorage.removeItem("apex_gp_local_email_profile_v1");
+				localStorage.removeItem("apex_gp_active_session_v1");
 			} catch (e) {
-				console.error("Failed to remove local email profile", e);
+				console.error("Failed to remove session keys", e);
 			}
 			setCloudSyncStatus("idle");
+			setIsSettingsOpen(false);
+			setGameState("title");
+			setHasEnteredPaddockGate(false);
 			triggerSaveToast("🔌 Conta desconectada. Seus dados continuam salvos neste navegador.");
 		} catch (err) {
 			console.error("Erro ao desconectar conta:", err);
@@ -92079,7 +92277,7 @@ function App() {
 	const handleCreateDriver = (e) => {
 		e.preventDefault();
 		const formData = new FormData(e.currentTarget);
-		const name = formData.get("driverName") || "Lucas Senna";
+		const name = formData.get("driverName") || "Lucas Serra";
 		const nationality = formData.get("nationality") || "Brasil 🇧🇷";
 		const startingTeam = TEAMS.find((t) => t.category === "kart" && t.id === newDriverTeamId) || TEAMS.find((t) => t.category === "kart");
 		const initialAttrs = {
@@ -93561,7 +93759,7 @@ function App() {
 				className: "hidden sm:flex items-center justify-between w-full max-w-[430px] mb-1 px-2 text-xs font-mono shrink-0",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 					className: "text-[#070709] font-black italic tracking-wide uppercase font-display text-xs",
-					children: "APEX GP // MOBILE FRAME"
+					children: "APEX RACING // CARREIRA DE PILOTO"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					onClick: () => setIsWidescreenMode(true),
 					className: "px-2.5 py-0.5 bg-[#070709] text-[#e6ff55] rounded-full text-[10px] font-bold tracking-tight hover:brightness-125 transition-all cursor-pointer shadow",
@@ -93625,9 +93823,9 @@ function App() {
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h1", {
 												className: "text-lg sm:text-2xl font-display font-black italic text-white tracking-tight uppercase leading-none",
-												children: ["APEX GP ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												children: ["APEX RACING: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 													className: "text-[#e6ff55]",
-													children: "// CAREER HUB"
+													children: "CARREIRA DE PILOTO"
 												})]
 											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 												className: "text-[10px] text-[#8e8e9c] font-mono hidden sm:block mt-0.5",
@@ -93944,7 +94142,7 @@ function App() {
 							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "text-center pt-1 text-[10px] text-[#8e8e9c] font-mono shrink-0",
-							children: "APEX GP MOTORSPORT · TEMPORADA OFICIAL 2026 · DESKTOP & MOBILE EDITION"
+							children: "APEX RACING: CARREIRA DE PILOTO · TEMPORADA OFICIAL 2026 · DESKTOP & MOBILE EDITION"
 						})]
 					}),
 					deletingSlotIndex !== null && slots[deletingSlotIndex] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -94081,7 +94279,7 @@ function App() {
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 										type: "text",
 										name: "driverName",
-										defaultValue: "Lucas Senna",
+										defaultValue: "Lucas Serra",
 										required: true,
 										className: "w-full min-h-[42px] bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-[#e6ff55]"
 									})] }),
@@ -94353,13 +94551,13 @@ function App() {
 													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-4 h-4" })
 												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 													className: "text-base font-display font-black italic uppercase text-white leading-none",
-													children: ["APEX GP ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													children: ["APEX ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 														className: "text-[#e6ff55]",
-														children: "26"
+														children: "RACING"
 													})]
 												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 													className: "text-[9px] font-mono text-[#8e8e9c] uppercase",
-													children: "Desktop Pit Wall"
+													children: "Carreira de Piloto"
 												})] })]
 											})
 										}),

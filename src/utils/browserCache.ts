@@ -1,4 +1,5 @@
 import { Driver } from '../types';
+import { LEGACY_DRIVER_NAME_MAP, LEGACY_TEAM_NAME_MAP } from '../data/gameData';
 
 export const SLOTS_CACHE_KEY = 'apex_gp_career_slots_v2';
 export const LEGACY_SLOTS_KEYS = ['apex_gp_career_slots_v1', 'apex_gp_career_slots'];
@@ -30,13 +31,36 @@ export async function requestPersistentBrowserCache(): Promise<boolean> {
   return false;
 }
 
+export function migrateDriverNamesAndTeams(driver: Driver, index: number): Driver {
+  const migratedDriverStandings = Array.isArray(driver.savedDriverStandings)
+    ? driver.savedDriverStandings.map(ds => ({
+        ...ds,
+        driverName: LEGACY_DRIVER_NAME_MAP[ds.driverName] || ds.driverName
+      }))
+    : driver.savedDriverStandings;
+
+  const migratedSeasonHistory = Array.isArray(driver.seasonHistory)
+    ? driver.seasonHistory.map(sh => ({
+        ...sh,
+        teamName: LEGACY_TEAM_NAME_MAP[sh.teamName] || sh.teamName
+      }))
+    : driver.seasonHistory;
+
+  return {
+    ...driver,
+    id: index,
+    savedDriverStandings: migratedDriverStandings,
+    seasonHistory: migratedSeasonHistory
+  };
+}
+
 function normalizeSlots(parsed: unknown): (Driver | null)[] | null {
   if (!Array.isArray(parsed)) return null;
   const normalized: (Driver | null)[] = [null, null, null, null];
   for (let i = 0; i < 4; i++) {
     const item = parsed[i];
     if (item && typeof item === 'object' && typeof (item as Driver).name === 'string') {
-      normalized[i] = { ...(item as Driver), id: i };
+      normalized[i] = migrateDriverNamesAndTeams(item as Driver, i);
     } else {
       normalized[i] = null;
     }

@@ -85,8 +85,17 @@ export default function App() {
   const [isTutorialOpen, setIsTutorialOpen] = useState<boolean>(false);
 
   // Firebase Auth & Cloud Sync States
-  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
-  const [hasEnteredPaddockGate, setHasEnteredPaddockGate] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(() => auth.currentUser);
+  const [hasEnteredPaddockGate, setHasEnteredPaddockGate] = useState<boolean>(() => {
+    try {
+      if (auth.currentUser) return true;
+      if (localStorage.getItem('apex_gp_active_session_v1') === 'true') return true;
+      if (localStorage.getItem('apex_gp_local_email_profile_v1')) return true;
+    } catch (e) {
+      console.error('Failed to load active session flag', e);
+    }
+    return false;
+  });
   const [localEmailProfile, setLocalEmailProfile] = useState<{ name: string; email: string } | null>(() => {
     try {
       const saved = localStorage.getItem('apex_gp_local_email_profile_v1');
@@ -559,6 +568,13 @@ export default function App() {
         return;
       }
 
+      setHasEnteredPaddockGate(true);
+      try {
+        localStorage.setItem('apex_gp_active_session_v1', 'true');
+      } catch (e) {
+        console.error('Failed to persist active session flag', e);
+      }
+
       setCloudSyncStatus('syncing');
       isCloudHydratingRef.current = true;
       try {
@@ -631,6 +647,11 @@ export default function App() {
     try {
       setCloudSyncStatus('syncing');
       await signInWithPopup(auth, googleProvider);
+      try {
+        localStorage.setItem('apex_gp_active_session_v1', 'true');
+      } catch (e) {
+        console.error('Failed to save active session flag', e);
+      }
       setHasEnteredPaddockGate(true);
       triggerSaveToast('☁️ Conectado com Google! Sincronizando carreira na nuvem...');
     } catch (err: any) {
@@ -655,11 +676,21 @@ export default function App() {
         if (displayName && cred.user) {
           await updateProfile(cred.user, { displayName });
         }
+        try {
+          localStorage.setItem('apex_gp_active_session_v1', 'true');
+        } catch (e) {
+          console.error('Failed to save active session flag', e);
+        }
         setHasEnteredPaddockGate(true);
         triggerSaveToast('☁️ Conta criada com E-mail! Sincronizando carreira na nuvem...');
         return { ok: true };
       } else {
         await signInWithEmailAndPassword(auth, email, password);
+        try {
+          localStorage.setItem('apex_gp_active_session_v1', 'true');
+        } catch (e) {
+          console.error('Failed to save active session flag', e);
+        }
         setHasEnteredPaddockGate(true);
         triggerSaveToast('☁️ Conectado com E-mail! Sincronizando carreira na nuvem...');
         return { ok: true };
@@ -715,6 +746,7 @@ export default function App() {
       setLocalEmailProfile(customLocalEmailProfile);
       try {
         localStorage.setItem('apex_gp_local_email_profile_v1', JSON.stringify(customLocalEmailProfile));
+        localStorage.setItem('apex_gp_active_session_v1', 'true');
       } catch (e) {
         console.error('Failed to save local email profile', e);
       }
@@ -732,10 +764,14 @@ export default function App() {
       setLocalEmailProfile(null);
       try {
         localStorage.removeItem('apex_gp_local_email_profile_v1');
+        localStorage.removeItem('apex_gp_active_session_v1');
       } catch (e) {
-        console.error('Failed to remove local email profile', e);
+        console.error('Failed to remove session keys', e);
       }
       setCloudSyncStatus('idle');
+      setIsSettingsOpen(false);
+      setGameState('title');
+      setHasEnteredPaddockGate(false);
       triggerSaveToast('🔌 Conta desconectada. Seus dados continuam salvos neste navegador.');
     } catch (err) {
       console.error('Erro ao desconectar conta:', err);
@@ -924,7 +960,7 @@ export default function App() {
   const handleCreateDriver = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const name = formData.get('driverName') as string || 'Lucas Senna';
+    const name = formData.get('driverName') as string || 'Lucas Serra';
     const nationality = formData.get('nationality') as string || 'Brasil 🇧🇷';
 
     const startingTeam =
@@ -2922,7 +2958,7 @@ export default function App() {
       {!isWidescreenMode && (
         <div className="hidden sm:flex items-center justify-between w-full max-w-[430px] mb-1 px-2 text-xs font-mono shrink-0">
           <span className="text-[#070709] font-black italic tracking-wide uppercase font-display text-xs">
-            APEX GP // MOBILE FRAME
+            APEX RACING // CARREIRA DE PILOTO
           </span>
           <button
             onClick={() => setIsWidescreenMode(true)}
@@ -2990,7 +3026,7 @@ export default function App() {
                   </div>
                   <div>
                     <h1 className="text-lg sm:text-2xl font-display font-black italic text-white tracking-tight uppercase leading-none">
-                      APEX GP <span className="text-[#e6ff55]">// CAREER HUB</span>
+                      APEX RACING: <span className="text-[#e6ff55]">CARREIRA DE PILOTO</span>
                     </h1>
                     <p className="text-[10px] text-[#8e8e9c] font-mono hidden sm:block mt-0.5">
                       Selecione um slot abaixo para continuar sua carreira ou criar um novo piloto
@@ -3310,7 +3346,7 @@ export default function App() {
             </div>
 
             <div className="text-center pt-1 text-[10px] text-[#8e8e9c] font-mono shrink-0">
-              APEX GP MOTORSPORT · TEMPORADA OFICIAL 2026 · DESKTOP & MOBILE EDITION
+              APEX RACING: CARREIRA DE PILOTO · TEMPORADA OFICIAL 2026 · DESKTOP & MOBILE EDITION
             </div>
           </div>
         )}
@@ -3415,7 +3451,7 @@ export default function App() {
                 <input 
                   type="text" 
                   name="driverName" 
-                  defaultValue="Lucas Senna" 
+                  defaultValue="Lucas Serra" 
                   required
                   className="w-full min-h-[42px] bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-[#e6ff55]"
                 />
@@ -3656,9 +3692,9 @@ export default function App() {
                     </div>
                     <div>
                       <div className="text-base font-display font-black italic uppercase text-white leading-none">
-                        APEX GP <span className="text-[#e6ff55]">26</span>
+                        APEX <span className="text-[#e6ff55]">RACING</span>
                       </div>
-                      <span className="text-[9px] font-mono text-[#8e8e9c] uppercase">Desktop Pit Wall</span>
+                      <span className="text-[9px] font-mono text-[#8e8e9c] uppercase">Carreira de Piloto</span>
                     </div>
                   </div>
                 </div>

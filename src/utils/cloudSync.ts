@@ -8,6 +8,7 @@ import {
   handleFirestoreError
 } from '../firebase';
 import { Driver, GameSettings } from '../types';
+import { migrateDriverNamesAndTeams } from './browserCache';
 
 export interface CloudSaveDocument {
   uid: string;
@@ -139,12 +140,16 @@ export function mergeLocalAndCloudSlots(
     }
   }
 
-  const mergedJson = JSON.stringify(merged);
+  const sanitizedMerged = merged.map((slot, idx) =>
+    slot ? migrateDriverNamesAndTeams(slot, idx) : null
+  );
+
+  const mergedJson = JSON.stringify(sanitizedMerged);
   const localJson = JSON.stringify(normalizedLocal);
   const cloudJson = JSON.stringify(normalizedCloud);
 
   return {
-    mergedSlots: merged,
+    mergedSlots: sanitizedMerged,
     hadChangesFromCloud: mergedJson !== localJson,
     hadChangesFromLocal: mergedJson !== cloudJson,
   };
