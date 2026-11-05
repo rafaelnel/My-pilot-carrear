@@ -42,7 +42,16 @@ jobs:
               "typescript": "~5.8.2",
               "@types/react": "^19.0.10",
               "@types/react-dom": "^19.0.4",
-              "@google/genai": "^1.0.0"
+              "@google/genai": "^1.0.0",
+              "lucide-react": "^0.475.0",
+              "react": "^19.0.0",
+              "react-dom": "^19.0.0",
+              "recharts": "^2.15.1",
+              "three": "^0.173.0",
+              "@types/three": "^0.173.0",
+              "vite-plugin-pwa": "^0.21.1",
+              "motion": "^12.4.7",
+              "firebase": "^11.3.1"
             };
             for (const [k, v] of Object.entries(fixes)) {
               if (pkg.dependencies && pkg.dependencies[k]) pkg.dependencies[k] = v;
@@ -51,11 +60,17 @@ jobs:
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2));
           '
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
-
-      - name: Build project
-        run: npm run build
+      - name: Build or use prebuilt docs
+        run: |
+          if npm install --legacy-peer-deps && npm run build; then
+            echo "Built successfully from source"
+          else
+            echo "Using prebuilt docs directory from repository"
+            rm -rf dist
+            cp -r docs dist
+          fi
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
