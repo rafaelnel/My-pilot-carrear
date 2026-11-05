@@ -1,6 +1,6 @@
 {
-  "summary": "Plano de implementação da integração do Firebase Authentication (Google Sign-In com suporte offline) e sincronização em nuvem no Cloud Firestore para os 4 slots de carreira, configurações e piloto excluído recentemente.",
-  "updatedAt": "2026-11-03T19:11:08.839364637Z",
+  "summary": "Plano de implementação para o GPS de Telemetria Realista com 20 pilotos na pista, contagem de voltas sincronizada com a volta completa do P1, etiquetas em P1/P2/P3 e piloto do jogador, e animação de ultrapassagem com deslocamento lateral e efeito luminoso.",
+  "updatedAt": "2026-11-04T13:56:11.497417484Z",
   "requestFeedback": true,
   "userFacing": true
 }

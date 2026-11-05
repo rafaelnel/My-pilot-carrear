@@ -1,5 +1,5 @@
-import React from 'react';
-import { MotorsportCategory, TireCompound } from '../types';
+import React, { useMemo, useId } from 'react';
+import { MotorsportCategory, TireCompound, LiveRaceCar, Team } from '../types';
 
 interface HelmetVectorProps {
   primaryColor: string;
@@ -146,6 +146,8 @@ interface CarVectorProps {
   teamColor: string;
   secondaryColor?: string;
   helmetColor?: string;
+  helmetSecondaryColor?: string;
+  tireStripeColor?: string;
   className?: string;
 }
 
@@ -154,9 +156,12 @@ export function CategoryCarVector({
   teamColor,
   secondaryColor = '#ffffff',
   helmetColor = '#facc15',
+  helmetSecondaryColor,
+  tireStripeColor,
   className = 'w-full h-40'
 }: CarVectorProps) {
   const uid = React.useId().replace(/:/g, '');
+  const activeHelmetSec = helmetSecondaryColor || secondaryColor;
 
   if (category === 'kart') {
     return (
@@ -213,11 +218,11 @@ export function CategoryCarVector({
         <g>
           <rect x="112" y="10" width="68" height="44" rx="10" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="120" y="15" width="52" height="8" rx="3" fill="#ffffff" fillOpacity="0.09" />
-          <rect x="128" y="48" width="36" height="6" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
+          <rect x="128" y="48" width="36" height="6" rx="2" fill={tireStripeColor || '#eab308'} stroke="#090d16" strokeWidth="1.5" />
 
           <rect x="112" y="176" width="68" height="44" rx="10" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="120" y="182" width="52" height="8" rx="3" fill="#ffffff" fillOpacity="0.09" />
-          <rect x="128" y="176" width="36" height="6" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
+          <rect x="128" y="176" width="36" height="6" rx="2" fill={tireStripeColor || '#eab308'} stroke="#090d16" strokeWidth="1.5" />
         </g>
 
         {/* Front Steering Knuckles & Tie Rods */}
@@ -228,11 +233,11 @@ export function CategoryCarVector({
         <g>
           <rect x="302" y="18" width="56" height="36" rx="9" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="310" y="23" width="40" height="6" rx="2.5" fill="#ffffff" fillOpacity="0.1" />
-          <rect x="316" y="49" width="28" height="5" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
+          <rect x="316" y="49" width="28" height="5" rx="2" fill={tireStripeColor || '#eab308'} stroke="#090d16" strokeWidth="1.5" />
 
           <rect x="302" y="176" width="56" height="36" rx="9" fill={`url(#kart-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="310" y="181" width="40" height="6" rx="2.5" fill="#ffffff" fillOpacity="0.1" />
-          <rect x="316" y="176" width="28" height="5" rx="2" fill="#eab308" stroke="#090d16" strokeWidth="1.5" />
+          <rect x="316" y="176" width="28" height="5" rx="2" fill={tireStripeColor || '#eab308'} stroke="#090d16" strokeWidth="1.5" />
         </g>
 
         {/* Chromoly Tubular Chassis Frame & Carbon Floorpan */}
@@ -365,7 +370,7 @@ export function CategoryCarVector({
 
         {/* Driver Helmet Top-Down View with Visor & Spoiler */}
         <circle cx="214" cy="115" r="21" fill={helmetColor} stroke="#090d16" strokeWidth="3.5" />
-        <path d="M198 106 L224 106 L220 124 L198 124 Z" fill={secondaryColor} fillOpacity="0.45" />
+        <path d="M198 106 L224 106 L220 124 L198 124 Z" fill={activeHelmetSec} fillOpacity="0.7" />
         <path d="M225 99 C236 106, 236 124, 225 131" stroke="#090d16" strokeWidth="6.5" strokeLinecap="round" />
         <path d="M227 103 C234 108, 234 122, 227 127" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="208" cy="109" r="4" fill="#ffffff" fillOpacity="0.55" />
@@ -439,20 +444,20 @@ export function CategoryCarVector({
           {/* Front Left & Right */}
           <rect x="126" y="14" width="64" height="38" rx="10" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="134" y="19" width="48" height="7" rx="3" fill="#ffffff" fillOpacity="0.1" />
-          <line x1="136" y1="48" x2="180" y2="48" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="136" y1="48" x2="180" y2="48" stroke={tireStripeColor || secondaryColor} strokeWidth="3" strokeLinecap="round" />
 
           <rect x="126" y="178" width="64" height="38" rx="10" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="134" y="183" width="48" height="7" rx="3" fill="#ffffff" fillOpacity="0.1" />
-          <line x1="136" y1="182" x2="180" y2="182" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="136" y1="182" x2="180" y2="182" stroke={tireStripeColor || secondaryColor} strokeWidth="3" strokeLinecap="round" />
 
           {/* Rear Left & Right */}
           <rect x="386" y="12" width="72" height="44" rx="11" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="396" y="18" width="52" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.1" />
-          <line x1="398" y1="52" x2="446" y2="52" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="398" y1="52" x2="446" y2="52" stroke={tireStripeColor || secondaryColor} strokeWidth="3" strokeLinecap="round" />
 
           <rect x="386" y="174" width="72" height="44" rx="11" fill={`url(#f3-tire-${uid})`} stroke="#090d16" strokeWidth="3.5" />
           <rect x="396" y="180" width="52" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.1" />
-          <line x1="398" y1="178" x2="446" y2="178" stroke={secondaryColor} strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="398" y1="178" x2="446" y2="178" stroke={tireStripeColor || secondaryColor} strokeWidth="3" strokeLinecap="round" />
         </g>
 
         {/* Carbon Underfloor, Bargeboards & Diffuser */}
@@ -503,6 +508,7 @@ export function CategoryCarVector({
         <rect x="246" y="106" width="8" height="18" rx="2" fill="#1e293b" stroke={secondaryColor} strokeWidth="1.5" />
         {/* Driver Helmet */}
         <circle cx="276" cy="115" r="15" fill={helmetColor} stroke="#090d16" strokeWidth="3" />
+        <path d="M270 107 L286 107 L284 123 L270 123 Z" fill={activeHelmetSec} fillOpacity="0.65" />
         <path d="M268 104 C260 109, 260 121, 268 126" stroke="#090d16" strokeWidth="5" strokeLinecap="round" />
         <path d="M267 107 C262 111, 262 119, 267 123" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
 
@@ -601,20 +607,20 @@ export function CategoryCarVector({
           {/* Front Tires */}
           <rect x="116" y="10" width="70" height="42" rx="11" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
           <rect x="126" y="16" width="50" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.11" />
-          <line x1="128" y1="48" x2="174" y2="48" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+          <line x1="128" y1="48" x2="174" y2="48" stroke={tireStripeColor || teamColor} strokeWidth="3.2" strokeLinecap="round" />
 
           <rect x="116" y="188" width="70" height="42" rx="11" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
           <rect x="126" y="194" width="50" height="8" rx="3.5" fill="#ffffff" fillOpacity="0.11" />
-          <line x1="128" y1="192" x2="174" y2="192" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+          <line x1="128" y1="192" x2="174" y2="192" stroke={tireStripeColor || teamColor} strokeWidth="3.2" strokeLinecap="round" />
 
           {/* Rear Tires */}
           <rect x="422" y="8" width="80" height="48" rx="12" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
           <rect x="434" y="14" width="56" height="9" rx="4" fill="#ffffff" fillOpacity="0.11" />
-          <line x1="436" y1="52" x2="488" y2="52" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+          <line x1="436" y1="52" x2="488" y2="52" stroke={tireStripeColor || teamColor} strokeWidth="3.2" strokeLinecap="round" />
 
           <rect x="422" y="184" width="80" height="48" rx="12" fill={`url(#f2-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
           <rect x="434" y="190" width="56" height="9" rx="4" fill="#ffffff" fillOpacity="0.11" />
-          <line x1="436" y1="188" x2="488" y2="188" stroke={teamColor} strokeWidth="3" strokeLinecap="round" />
+          <line x1="436" y1="188" x2="488" y2="188" stroke={tireStripeColor || teamColor} strokeWidth="3.2" strokeLinecap="round" />
         </g>
 
         {/* Ground-Effect Carbon Floor, Venturi Tunnels & Side Strakes */}
@@ -666,6 +672,7 @@ export function CategoryCarVector({
         <path d="M280 98 C298 98, 308 106, 308 120 C308 134, 298 142, 280 142 Z" fill={teamColor} />
         <rect x="256" y="110" width="9" height="20" rx="2.5" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.5" />
         <circle cx="290" cy="120" r="16" fill={helmetColor} stroke="#090d16" strokeWidth="3.5" />
+        <path d="M284 111 L301 111 L299 129 L284 129 Z" fill={activeHelmetSec} fillOpacity="0.65" />
         <path d="M281 108 C272 113, 272 127, 281 132" stroke="#090d16" strokeWidth="5.5" strokeLinecap="round" />
         <path d="M280 111 C274 115, 274 125, 280 129" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
 
@@ -777,24 +784,24 @@ export function CategoryCarVector({
         {/* Front Left Tire & Aero Deflector */}
         <rect x="116" y="8" width="78" height="46" rx="12" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
         <rect x="128" y="14" width="54" height="9" rx="4" fill="#ffffff" fillOpacity="0.12" />
-        <line x1="128" y1="50" x2="182" y2="50" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+        <line x1="128" y1="50" x2="182" y2="50" stroke={tireStripeColor || '#ef4444'} strokeWidth="3.2" strokeLinecap="round" />
         <path d="M178 44 L198 52 L192 62 L172 54 Z" fill="#090d16" stroke={teamColor} strokeWidth="1.8" />
 
         {/* Front Right Tire & Aero Deflector */}
         <rect x="116" y="196" width="78" height="46" rx="12" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
         <rect x="128" y="202" width="54" height="9" rx="4" fill="#ffffff" fillOpacity="0.12" />
-        <line x1="128" y1="200" x2="182" y2="200" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+        <line x1="128" y1="200" x2="182" y2="200" stroke={tireStripeColor || '#ef4444'} strokeWidth="3.2" strokeLinecap="round" />
         <path d="M178 206 L198 198 L192 188 L172 196 Z" fill="#090d16" stroke={teamColor} strokeWidth="1.8" />
 
         {/* Rear Left Tire */}
         <rect x="454" y="6" width="88" height="52" rx="13" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
         <rect x="468" y="13" width="60" height="10" rx="4.5" fill="#ffffff" fillOpacity="0.12" />
-        <line x1="468" y1="54" x2="528" y2="54" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+        <line x1="468" y1="54" x2="528" y2="54" stroke={tireStripeColor || '#ef4444'} strokeWidth="3.2" strokeLinecap="round" />
 
         {/* Rear Right Tire */}
         <rect x="454" y="192" width="88" height="52" rx="13" fill={`url(#f1-tire-${uid})`} stroke="#090d16" strokeWidth="4" />
         <rect x="468" y="199" width="60" height="10" rx="4.5" fill="#ffffff" fillOpacity="0.12" />
-        <line x1="468" y1="196" x2="528" y2="196" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" />
+        <line x1="468" y1="196" x2="528" y2="196" stroke={tireStripeColor || '#ef4444'} strokeWidth="3.2" strokeLinecap="round" />
       </g>
 
       {/* Massive Ground-Effect Carbon Floor, Venturi Inlets & Edge Wing Slots */}
@@ -860,6 +867,7 @@ export function CategoryCarVector({
 
       {/* Driver Helmet with Iridescent Visor */}
       <circle cx="308" cy="125" r="17" fill={helmetColor} stroke="#090d16" strokeWidth="3.5" />
+      <path d="M301 115 L320 115 L318 135 L301 135 Z" fill={activeHelmetSec} fillOpacity="0.65" />
       <path d="M298 112 C288 118, 288 132, 298 138" stroke="#090d16" strokeWidth="6" strokeLinecap="round" />
       <path d="M297 115 C290 120, 290 130, 297 135" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
       <circle cx="314" cy="119" r="3.5" fill="#ffffff" fillOpacity="0.6" />
@@ -912,6 +920,20 @@ interface TrackMapVectorProps {
   playerColor?: string;
   className?: string;
   showDirectionArrow?: boolean;
+  racePositions?: LiveRaceCar[];
+  lapProgress?: number; // 0.0 to 1.0 representing P1's progress through the current lap
+  teams?: Team[];
+  currentLap?: number;
+  totalLaps?: number;
+}
+
+interface SampledTrackPoint {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  nx: number;
+  ny: number;
 }
 
 export function TrackMapVector({
@@ -920,90 +942,603 @@ export function TrackMapVector({
   isRacing = false,
   playerColor = '#e6ff55',
   className = 'w-full h-36',
-  showDirectionArrow = true
+  showDirectionArrow = true,
+  racePositions = [],
+  lapProgress = 0,
+  teams = [],
 }: TrackMapVectorProps) {
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  const sampledPoints = useMemo<SampledTrackPoint[]>(() => {
+    if (!svgPath) return [];
+
+    // 1. Primary synchronous browser SVG path measurement
+    if (typeof document !== 'undefined') {
+      try {
+        const tempPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        tempPath.setAttribute('d', svgPath);
+        const totalLen = tempPath.getTotalLength();
+        if (totalLen && totalLen > 0) {
+          const N = 360;
+          const pts: SampledTrackPoint[] = [];
+          const delta = Math.max(0.5, totalLen / 720);
+
+          for (let i = 0; i < N; i++) {
+            const len = (i / N) * totalLen;
+            const p = tempPath.getPointAtLength(len);
+            const pPrev = tempPath.getPointAtLength((len - delta + totalLen) % totalLen);
+            const pNext = tempPath.getPointAtLength((len + delta) % totalLen);
+            const dx = pNext.x - pPrev.x;
+            const dy = pNext.y - pPrev.y;
+            const mag = Math.hypot(dx, dy) || 1;
+            const tx = dx / mag;
+            const ty = dy / mag;
+            const nx = -ty;
+            const ny = tx;
+            pts.push({ x: p.x, y: p.y, tx, ty, nx, ny });
+          }
+          if (pts.length > 0) return pts;
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+
+    // 2. Fallback pure-JS coordinate extractor so sampledPoints is never empty
+    const nums = (svgPath.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+    const rawVertices: { x: number; y: number }[] = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      rawVertices.push({ x: nums[i], y: nums[i + 1] });
+    }
+    if (rawVertices.length < 2) {
+      return [{ x: 55, y: 135, tx: 1, ty: 0, nx: 0, ny: 1 }];
+    }
+    const N = 360;
+    const pts: SampledTrackPoint[] = [];
+    for (let i = 0; i < N; i++) {
+      const f = (i / N) * rawVertices.length;
+      const idx0 = Math.floor(f) % rawVertices.length;
+      const idx1 = (idx0 + 1) % rawVertices.length;
+      const t = f - Math.floor(f);
+      const x = rawVertices[idx0].x + (rawVertices[idx1].x - rawVertices[idx0].x) * t;
+      const y = rawVertices[idx0].y + (rawVertices[idx1].y - rawVertices[idx0].y) * t;
+      const dx = rawVertices[idx1].x - rawVertices[idx0].x;
+      const dy = rawVertices[idx1].y - rawVertices[idx0].y;
+      const mag = Math.hypot(dx, dy) || 1;
+      const tx = dx / mag;
+      const ty = dy / mag;
+      pts.push({ x, y, tx, ty, nx: -ty, ny: tx });
+    }
+    return pts;
+  }, [svgPath]);
+
+  const getPointAtNormalized = (fraction: number): SampledTrackPoint => {
+    if (sampledPoints.length === 0) {
+      return { x: 55, y: 135, tx: 1, ty: 0, nx: 0, ny: 1 };
+    }
+    const norm = ((fraction % 1) + 1) % 1;
+    const exactIdx = norm * sampledPoints.length;
+    const idx0 = Math.floor(exactIdx) % sampledPoints.length;
+    const idx1 = (idx0 + 1) % sampledPoints.length;
+    const t = exactIdx - Math.floor(exactIdx);
+    const p0 = sampledPoints[idx0];
+    const p1 = sampledPoints[idx1];
+    return {
+      x: p0.x + (p1.x - p0.x) * t,
+      y: p0.y + (p1.y - p0.y) * t,
+      tx: p0.tx + (p1.tx - p0.tx) * t,
+      ty: p0.ty + (p1.ty - p0.ty) * t,
+      nx: p0.nx + (p1.nx - p0.nx) * t,
+      ny: p0.ny + (p1.ny - p0.ny) * t,
+    };
+  };
+
+  const startFinishPoint = getPointAtNormalized(0);
+
+  // Smooth S-curve for position/overtake transitions inside the lap window [0.12, 0.84]
+  const rawPhase = Math.max(0, Math.min(1, (lapProgress - 0.12) / 0.72));
+  const smoothOvertakePhase = rawPhase * rawPhase * (3 - 2 * rawPhase);
+
+  // Compute live positions and coordinates for all 20 cars when racePositions are available
+  const hasTelemetryCars = (isRacing || racePositions.length > 0) && racePositions.length > 0 && sampledPoints.length > 0;
+
+  type ComputedCarMarker = {
+    car: LiveRaceCar;
+    teamColor: string;
+    currentOffset: number;
+    livePos: number;
+    x: number;
+    y: number;
+    tx: number;
+    ty: number;
+    nx: number;
+    ny: number;
+    isActivelyOvertaking: boolean;
+    overtakeGlowIntensity: number;
+  };
+
+  let markers: ComputedCarMarker[] = [];
+
+  if (hasTelemetryCars) {
+    // Base offset behind P1 (0.0 = right on P1, up to ~0.68 of the circuit for P20)
+    const getPosOffset = (posOneBased: number, isDnf?: boolean, isInPit?: boolean) => {
+      const zeroIdx = Math.max(0, posOneBased - 1);
+      // 20 cars spaced cleanly around the track (~2.6% per slot so dots are clearly separated)
+      let offset = zeroIdx * 0.0265;
+      if (isInPit) offset += 0.035;
+      if (isDnf) offset += 0.06;
+      return Math.min(0.76, offset);
+    };
+
+    const temp = racePositions.map((car) => {
+      const teamObj = teams.find((t) => t.id === car.teamId);
+      const teamColor = teamObj?.color || (car.isPlayer ? playerColor : '#38bdf8');
+      const prevPos = car.prevPos || car.pos;
+      const targetPos = car.pos;
+
+      const startOffset = getPosOffset(prevPos, false, false);
+      const endOffset = getPosOffset(targetPos, car.dnf, car.inPit);
+      const currentOffset = startOffset + (endOffset - startOffset) * smoothOvertakePhase;
+
+      const gainedPositions = !car.dnf && !car.inPit && prevPos > targetPos;
+      const lostPositions = !car.dnf && !car.inPit && prevPos < targetPos;
+
+      return {
+        car,
+        teamColor,
+        startOffset,
+        endOffset,
+        currentOffset,
+        gainedPositions,
+        lostPositions,
+      };
+    });
+
+    // Sort by currentOffset ascending to determine instantaneous live order on the track
+    const sortedByOffset = [...temp].sort((a, b) => {
+      if (Boolean(a.car.dnf) !== Boolean(b.car.dnf)) return a.car.dnf ? 1 : -1;
+      return a.currentOffset - b.currentOffset;
+    });
+
+    const livePosMap = new Map<string, number>();
+    sortedByOffset.forEach((item, idx) => {
+      livePosMap.set(item.car.driverName, idx + 1);
+    });
+
+    markers = temp.map((item) => {
+      const { car, teamColor, currentOffset, gainedPositions, lostPositions } = item;
+      const livePos = livePosMap.get(car.driverName) ?? car.pos;
+
+      // Check if this car is currently side-by-side passing another car on track
+      let minRivalDist = 999;
+      if (gainedPositions || lostPositions) {
+        for (const other of temp) {
+          if (other.car.driverName === car.driverName || other.car.dnf) continue;
+          const dist = Math.abs(other.currentOffset - currentOffset);
+          if (dist < minRivalDist) {
+            minRivalDist = dist;
+          }
+        }
+      }
+
+      // Active overtake window: car gained positions this lap and is within the passing zone
+      const inPassWindow = gainedPositions && rawPhase > 0.04 && rawPhase < 0.96;
+      const proximityBoost = minRivalDist < 0.032 ? Math.max(0, 1 - minRivalDist / 0.032) : 0;
+      const sineBell = inPassWindow ? Math.sin(rawPhase * Math.PI) : 0;
+      const overtakeGlowIntensity = inPassWindow ? Math.min(1, sineBell * 0.75 + proximityBoost * 0.55) : 0;
+      const isActivelyOvertaking = overtakeGlowIntensity > 0.15;
+
+      // Lateral displacement perpendicular to the racing line
+      let lateralShift = 0;
+      if (car.dnf) {
+        lateralShift = 7.5; // Parked safely off the racing line
+      } else if (car.inPit) {
+        lateralShift = -6.0; // Inside pit lane line
+      } else if (isActivelyOvertaking) {
+        // Pulls out laterally to the outside racing line to execute the overtake
+        lateralShift = (4.8 + proximityBoost * 2.8) * Math.sin(rawPhase * Math.PI);
+      } else if (lostPositions && minRivalDist < 0.026 && rawPhase > 0.1 && rawPhase < 0.9) {
+        // Car being overtaken yields slightly to the inside line
+        lateralShift = -2.4 * Math.sin(rawPhase * Math.PI);
+      }
+
+      // Track fraction: P1 is at lapProgress (0.0 -> 1.0 per lap); cars behind trail by currentOffset
+      const trackFraction = car.dnf
+        ? ((0.18 + (car.startGridPos || 1) * 0.037) % 1)
+        : lapProgress - currentOffset;
+
+      const basePt = getPointAtNormalized(trackFraction);
+      const x = basePt.x + basePt.nx * lateralShift;
+      const y = basePt.y + basePt.ny * lateralShift;
+
+      return {
+        car,
+        teamColor,
+        currentOffset,
+        livePos,
+        x,
+        y,
+        tx: basePt.tx,
+        ty: basePt.ty,
+        nx: basePt.nx,
+        ny: basePt.ny,
+        isActivelyOvertaking,
+        overtakeGlowIntensity,
+      };
+    });
+  }
+
+  // Build floating badges ONLY for P1, P2, P3, and the Player's driver ("VOCÊ")
+  type FloatingBadge = {
+    id: string;
+    marker: ComputedCarMarker;
+    label: string;
+    bg: string;
+    fg: string;
+    border: string;
+    bx: number;
+    by: number;
+    width: number;
+    height: number;
+    isPlayer: boolean;
+  };
+
+  const badges: FloatingBadge[] = [];
+  if (hasTelemetryCars) {
+    const labeledMarkers = markers.filter(
+      (m) => m.livePos === 1 || m.livePos === 2 || m.livePos === 3 || m.car.isPlayer
+    );
+
+    // Sort labeled markers by priority: Player first, then P1, P2, P3
+    labeledMarkers.sort((a, b) => a.livePos - b.livePos);
+
+    labeledMarkers.forEach((m, idx) => {
+      const isP1 = m.livePos === 1 && !m.car.dnf;
+      const isP2 = m.livePos === 2 && !m.car.dnf;
+      const isP3 = m.livePos === 3 && !m.car.dnf;
+      const isPlayer = m.car.isPlayer;
+
+      let label = `P${m.livePos}`;
+      if (isPlayer) {
+        label = m.car.dnf ? 'VOCÊ (OUT)' : `VOCÊ · P${m.livePos}`;
+      } else if (isP1) {
+        label = 'P1';
+      } else if (isP2) {
+        label = 'P2';
+      } else if (isP3) {
+        label = 'P3';
+      }
+
+      let bg = '#14141c';
+      let fg = '#ffffff';
+      let border = m.teamColor;
+
+      if (isPlayer) {
+        bg = '#e6ff55';
+        fg = '#070709';
+        border = '#ffffff';
+      } else if (isP1) {
+        bg = '#facc15';
+        fg = '#070709';
+        border = '#fef08a';
+      } else if (isP2) {
+        bg = '#38bdf8';
+        fg = '#070709';
+        border = '#bae6fd';
+      } else if (isP3) {
+        bg = '#ff5f8f';
+        fg = '#070709';
+        border = '#fecdd3';
+      }
+
+      const width = isPlayer ? 50 : 24;
+      const height = 14;
+
+      // Stagger initial badge anchor direction so P1, P2, P3, and VOCÊ naturally fan out
+      const fanAngles = [-Math.PI * 0.65, Math.PI * 0.45, -Math.PI * 0.25, Math.PI * 0.75];
+      const angle = fanAngles[idx % fanAngles.length];
+      const dist = isPlayer ? 18 : 15;
+      const bx = Math.max(width / 2 + 4, Math.min(296 - width / 2, m.x + Math.cos(angle) * dist + m.nx * 6));
+      const by = Math.max(height / 2 + 4, Math.min(166 - height / 2, m.y + Math.sin(angle) * dist + m.ny * 6));
+
+      badges.push({
+        id: m.car.driverName,
+        marker: m,
+        label,
+        bg,
+        fg,
+        border,
+        bx,
+        by,
+        width,
+        height,
+        isPlayer,
+      });
+    });
+
+    // Simple pairwise repulsion so P1, P2, P3, and VOCÊ labels never overlap each other
+    for (let iter = 0; iter < 5; iter++) {
+      for (let i = 0; i < badges.length; i++) {
+        for (let j = i + 1; j < badges.length; j++) {
+          const a = badges[i];
+          const b = badges[j];
+          const minDx = (a.width + b.width) / 2 + 4;
+          const minDy = (a.height + b.height) / 2 + 3;
+          const dx = b.bx - a.bx;
+          const dy = b.by - a.by;
+          if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+            const pushX = (minDx - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1);
+            const pushY = (minDy - Math.abs(dy)) * 0.5 * (dy >= 0 ? 1 : -1);
+            if (Math.abs(dx) / minDx < Math.abs(dy) / minDy) {
+              a.by = Math.max(a.height / 2 + 3, Math.min(167 - a.height / 2, a.by - pushY));
+              b.by = Math.max(b.height / 2 + 3, Math.min(167 - b.height / 2, b.by + pushY));
+            } else {
+              a.bx = Math.max(a.width / 2 + 3, Math.min(297 - a.width / 2, a.bx - pushX));
+              b.bx = Math.max(b.width / 2 + 3, Math.min(297 - b.width / 2, b.bx + pushX));
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Draw order for dots: regular cars first, then overtaking cars, then P3, P2, P1, and Player on very top
+  const orderedMarkers = [...markers].sort((a, b) => {
+    const score = (m: ComputedCarMarker) => {
+      if (m.car.isPlayer) return 100;
+      if (m.livePos === 1) return 90;
+      if (m.livePos === 2) return 80;
+      if (m.livePos === 3) return 70;
+      if (m.isActivelyOvertaking) return 50;
+      if (m.car.dnf) return 0;
+      return 30 - m.livePos;
+    };
+    return score(a) - score(b);
+  });
+
   return (
-    <svg viewBox="0 0 300 170" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <svg
+      viewBox="0 0 300 170"
+      width="100%"
+      height="100%"
+      preserveAspectRatio="xMidYMid meet"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      style={{ minHeight: '110px', display: 'block' }}
+    >
       <defs>
-        <filter id="track-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-        <marker 
-          id="pink-arrow" 
-          viewBox="0 0 10 10" 
-          refX="5" 
-          refY="5" 
-          markerWidth="6" 
-          markerHeight="6" 
+        <marker
+          id={`pink-arrow-${uid}`}
+          viewBox="0 0 10 10"
+          refX="5"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
           orient="auto-start-reverse"
         >
           <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff5f8f" />
         </marker>
       </defs>
 
-      {/* Track base dark shadow */}
+      {/* Track outer curb / runoff border */}
       <path
         d={svgPath}
         stroke="#15151c"
-        strokeWidth="14"
+        strokeWidth="15"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Track surface dark line */}
+      {/* Track asphalt surface */}
       <path
         d={svgPath}
-        stroke="#262633"
-        strokeWidth="7"
+        stroke="#272736"
+        strokeWidth="8.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Electric Yellow Racing line with subtle neon glow */}
+      {/* Soft Neon Racing Line Outer Glow (pure vector layer, immune to filter clipping) */}
       <path
-        id="circuit-racing-line"
         d={svgPath}
         stroke={accentColor}
-        strokeWidth="3"
+        strokeOpacity={hasTelemetryCars ? '0.18' : '0.28'}
+        strokeWidth="6.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        filter="url(#track-glow)"
+      />
+      {/* Center Racing Line */}
+      <path
+        d={svgPath}
+        stroke={accentColor}
+        strokeOpacity={hasTelemetryCars ? '0.6' : '0.95'}
+        strokeWidth={hasTelemetryCars ? '2.2' : '3'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
 
-      {/* Start / Finish Checkered line mark */}
-      <circle cx="55" cy="135" r="3.5" fill="#ffffff" stroke="#ff5f8f" strokeWidth="2" />
+      {/* Start / Finish Checkered Line Gate perpendicular to track start */}
+      <g>
+        <line
+          x1={startFinishPoint.x - startFinishPoint.nx * 6.5}
+          y1={startFinishPoint.y - startFinishPoint.ny * 6.5}
+          x2={startFinishPoint.x + startFinishPoint.nx * 6.5}
+          y2={startFinishPoint.y + startFinishPoint.ny * 6.5}
+          stroke="#ffffff"
+          strokeWidth="3"
+          strokeLinecap="butt"
+        />
+        <line
+          x1={startFinishPoint.x - startFinishPoint.nx * 6.5}
+          y1={startFinishPoint.y - startFinishPoint.ny * 6.5}
+          x2={startFinishPoint.x + startFinishPoint.nx * 6.5}
+          y2={startFinishPoint.y + startFinishPoint.ny * 6.5}
+          stroke="#ff5f8f"
+          strokeWidth="3"
+          strokeDasharray="2.5 2.5"
+          strokeLinecap="butt"
+        />
+      </g>
 
       {/* Direction indicator arrow when not racing */}
-      {showDirectionArrow && !isRacing && (
+      {showDirectionArrow && !hasTelemetryCars && (
         <path
           d={svgPath}
           stroke="transparent"
           strokeWidth="1"
-          markerMid="url(#pink-arrow)"
+          markerMid={`url(#pink-arrow-${uid})`}
           strokeDasharray="1 160"
         />
       )}
 
-      {/* Live animated cars on track when racing */}
-      {isRacing && (
-        <>
-          {/* Rival pack dots */}
-          <circle r="4" fill="#38bdf8" stroke="#070709" strokeWidth="1.5">
-            <animateMotion dur="5.2s" repeatCount="indefinite" path={svgPath} />
-          </circle>
-          <circle r="4" fill="#ff5f8f" stroke="#070709" strokeWidth="1.5">
-            <animateMotion dur="5.6s" begin="-1.4s" repeatCount="indefinite" path={svgPath} />
-          </circle>
-          <circle r="4" fill="#a855f7" stroke="#070709" strokeWidth="1.5">
-            <animateMotion dur="6.0s" begin="-2.8s" repeatCount="indefinite" path={svgPath} />
-          </circle>
-          {/* Player dot in bright glowing acid yellow */}
-          <circle r="6" fill="#e6ff55" stroke="#ffffff" strokeWidth="2">
-            <animateMotion dur="5.4s" begin="-0.7s" repeatCount="indefinite" path={svgPath} />
-          </circle>
-        </>
+      {/* Live 20-Driver Dots & Overtake Telemetry */}
+      {hasTelemetryCars && (
+        <g>
+          {/* 1. Render all 20 driver dots ("bolinhas") */}
+          {orderedMarkers.map((m) => {
+            const isPlayer = m.car.isPlayer;
+            const isPodium = !m.car.dnf && (m.livePos === 1 || m.livePos === 2 || m.livePos === 3);
+            const dotRadius = isPlayer ? 5.2 : m.livePos === 1 ? 4.8 : isPodium ? 4.3 : 3.5;
+
+            return (
+              <g key={m.car.driverName} opacity={m.car.dnf ? 0.42 : m.car.inPit ? 0.72 : 1}>
+                {/* Luminous Overtake Trail & Halo when actively overtaking */}
+                {m.isActivelyOvertaking && !m.car.dnf && (
+                  <>
+                    <line
+                      x1={m.x}
+                      y1={m.y}
+                      x2={m.x - m.tx * 13}
+                      y2={m.y - m.ty * 13}
+                      stroke="#e6ff55"
+                      strokeWidth="4.5"
+                      strokeOpacity={0.35 * m.overtakeGlowIntensity}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={m.x}
+                      y1={m.y}
+                      x2={m.x - m.tx * 11}
+                      y2={m.y - m.ty * 11}
+                      stroke="#ffffff"
+                      strokeWidth="2.2"
+                      strokeOpacity={0.85 * m.overtakeGlowIntensity}
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx={m.x}
+                      cy={m.y}
+                      r={dotRadius + 5.5}
+                      fill="#e6ff55"
+                      fillOpacity={0.22 * m.overtakeGlowIntensity}
+                    />
+                    <circle
+                      cx={m.x}
+                      cy={m.y}
+                      r={dotRadius + 3.4}
+                      fill="#e6ff55"
+                      fillOpacity={0.38 * m.overtakeGlowIntensity}
+                      stroke="#e6ff55"
+                      strokeWidth="1.3"
+                      strokeOpacity={0.95 * m.overtakeGlowIntensity}
+                    />
+                  </>
+                )}
+
+                {/* Player outer highlight ring */}
+                {isPlayer && !m.car.dnf && (
+                  <circle
+                    cx={m.x}
+                    cy={m.y}
+                    r={dotRadius + 3.2}
+                    fill={playerColor}
+                    fillOpacity="0.24"
+                    stroke="#e6ff55"
+                    strokeWidth="1.3"
+                  />
+                )}
+
+                {/* P1 Leader subtle gold aura */}
+                {m.livePos === 1 && !isPlayer && !m.car.dnf && (
+                  <circle
+                    cx={m.x}
+                    cy={m.y}
+                    r={dotRadius + 2.4}
+                    fill="#facc15"
+                    fillOpacity="0.24"
+                    stroke="#facc15"
+                    strokeWidth="1"
+                  />
+                )}
+
+                {/* Main Team-Colored Driver Bolinha */}
+                <circle
+                  cx={m.x}
+                  cy={m.y}
+                  r={dotRadius}
+                  fill={m.car.dnf ? '#475569' : m.teamColor}
+                  stroke={
+                    isPlayer
+                      ? '#ffffff'
+                      : m.isActivelyOvertaking
+                      ? '#e6ff55'
+                      : m.livePos === 1
+                      ? '#facc15'
+                      : m.livePos === 2
+                      ? '#38bdf8'
+                      : m.livePos === 3
+                      ? '#ff5f8f'
+                      : '#070709'
+                  }
+                  strokeWidth={isPlayer || isPodium || m.isActivelyOvertaking ? '1.6' : '1.2'}
+                />
+
+                {/* Inner specular dot for Player and P1 */}
+                {(isPlayer || m.livePos === 1) && !m.car.dnf && (
+                  <circle cx={m.x} cy={m.y} r="1.6" fill="#ffffff" />
+                )}
+              </g>
+            );
+          })}
+
+          {/* 2. Render fixed floating labels ONLY for P1, P2, P3, and Player ("VOCÊ") */}
+          {badges.map((b) => (
+            <g key={`badge-${b.id}`}>
+              {/* Thin connector line from badge to driver dot */}
+              <line
+                x1={b.marker.x}
+                y1={b.marker.y}
+                x2={b.bx}
+                y2={b.by}
+                stroke={b.bg}
+                strokeWidth="1.2"
+                strokeOpacity="0.85"
+              />
+              <rect
+                x={b.bx - b.width / 2}
+                y={b.by - b.height / 2}
+                width={b.width}
+                height={b.height}
+                rx="4"
+                fill={b.bg}
+                stroke={b.border}
+                strokeWidth="1"
+              />
+              <text
+                x={b.bx}
+                y={b.by + 0.5}
+                fill={b.fg}
+                fontSize={b.isPlayer ? '7.2' : '7.5'}
+                fontWeight="900"
+                fontFamily="monospace"
+                textAnchor="middle"
+                dominantBaseline="middle"
+              >
+                {b.label}
+              </text>
+            </g>
+          ))}
+        </g>
       )}
     </svg>
   );
@@ -1392,6 +1927,313 @@ export function PodiumDriverVector({
     </svg>
   );
 }
+
+interface ChampionshipTrophyVectorProps {
+  className?: string;
+  accentColor?: string;
+  label?: string;
+}
+
+export function ChampionshipTrophyVector({
+  className = 'w-24 h-28',
+  accentColor = '#e6ff55',
+  label = 'CAMPEÃO',
+}: ChampionshipTrophyVectorProps) {
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  return (
+    <svg
+      viewBox="0 0 220 240"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      <defs>
+        <linearGradient id={`trophy-gold-${uid}`} x1="40" y1="20" x2="180" y2="190" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="30%" stopColor="#facc15" />
+          <stop offset="65%" stopColor="#eab308" />
+          <stop offset="100%" stopColor="#a16207" />
+        </linearGradient>
+        <linearGradient id={`trophy-shine-${uid}`} x1="70" y1="30" x2="130" y2="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
+          <stop offset="50%" stopColor="#fef08a" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#eab308" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={`trophy-aura-${uid}`} cx="50%" cy="46%" r="48%">
+          <stop offset="0%" stopColor={accentColor} stopOpacity="0.48" />
+          <stop offset="55%" stopColor="#facc15" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Pulsing Aura Glow & Victory Rings */}
+      <circle cx="110" cy="108" r="96" fill={`url(#trophy-aura-${uid})`} />
+      <circle
+        cx="110"
+        cy="105"
+        r="74"
+        stroke={accentColor}
+        strokeOpacity="0.35"
+        strokeWidth="1.5"
+        strokeDasharray="6 6"
+      />
+      <circle
+        cx="110"
+        cy="105"
+        r="60"
+        stroke="#facc15"
+        strokeOpacity="0.25"
+        strokeWidth="1"
+      />
+
+      {/* Golden Laurel Wreath Left & Right */}
+      <path
+        d="M52 142 C32 122, 30 82, 54 54 C44 82, 46 114, 64 134 Z"
+        fill="#facc15"
+        fillOpacity="0.35"
+        stroke="#facc15"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M168 142 C188 122, 190 82, 166 54 C176 82, 174 114, 156 134 Z"
+        fill="#facc15"
+        fillOpacity="0.35"
+        stroke="#facc15"
+        strokeWidth="1.5"
+      />
+
+      {/* Ornate Aerodynamic Handles */}
+      <path
+        d="M68 52 C34 52, 32 104, 72 112"
+        stroke={`url(#trophy-gold-${uid})`}
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M68 52 C40 52, 38 98, 72 106"
+        stroke="#fef9c3"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeOpacity="0.7"
+      />
+      <path
+        d="M152 52 C186 52, 188 104, 148 112"
+        stroke={`url(#trophy-gold-${uid})`}
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M152 52 C180 52, 182 98, 148 106"
+        stroke="#fef9c3"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeOpacity="0.7"
+      />
+
+      {/* Main Trophy Cup Body */}
+      <path
+        d="M64 36 L156 36 L146 106 C142 134, 126 146, 110 146 C94 146, 78 134, 74 106 Z"
+        fill={`url(#trophy-gold-${uid})`}
+        stroke="#fef08a"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+
+      {/* Metallic Specular Highlight on Cup */}
+      <path
+        d="M74 42 L102 42 L96 124 C86 118, 80 104, 77 84 Z"
+        fill={`url(#trophy-shine-${uid})`}
+      />
+
+      {/* Top Crown Rim */}
+      <ellipse
+        cx="110"
+        cy="36"
+        rx="46"
+        ry="8"
+        fill="#fef08a"
+        stroke="#ca8a04"
+        strokeWidth="2"
+      />
+      <ellipse
+        cx="110"
+        cy="36"
+        rx="38"
+        ry="4.5"
+        fill="#713f12"
+      />
+
+      {/* Center Star Emblem on Cup */}
+      <polygon
+        points="110,60 116,74 131,75 119,85 123,99 110,91 97,99 101,85 89,75 104,74"
+        fill="#ffffff"
+        stroke="#ca8a04"
+        strokeWidth="1.5"
+      />
+
+      {/* Sculpted Stem & Collar */}
+      <rect x="98" y="144" width="24" height="10" rx="4" fill="#fde047" stroke="#a16207" strokeWidth="2" />
+      <path
+        d="M102 154 L118 154 L124 182 L96 182 Z"
+        fill={`url(#trophy-gold-${uid})`}
+        stroke="#fef08a"
+        strokeWidth="2"
+      />
+
+      {/* Multi-Tiered Marble & Carbon Pedestal Base */}
+      <rect x="76" y="180" width="68" height="10" rx="4" fill="#eab308" stroke="#fef08a" strokeWidth="1.5" />
+      <rect x="62" y="190" width="96" height="32" rx="7" fill="#0f172a" stroke={accentColor} strokeWidth="2.5" />
+
+      {/* Engraved Gold Plaque on Base */}
+      <rect x="72" y="196" width="76" height="20" rx="4" fill="#1e293b" stroke="#facc15" strokeWidth="1.5" />
+      <text
+        x="110"
+        y="209.5"
+        textAnchor="middle"
+        fill={accentColor}
+        fontSize="10"
+        fontFamily="monospace"
+        fontWeight="900"
+        letterSpacing="1"
+      >
+        {label}
+      </text>
+
+      {/* Sparkling Stars Around Trophy */}
+      <g fill="#fef08a">
+        <circle cx="42" cy="40" r="3" />
+        <circle cx="178" cy="38" r="3.5" />
+        <circle cx="34" cy="118" r="2.5" />
+        <circle cx="186" cy="122" r="2.5" />
+        <circle cx="110" cy="14" r="3" fill={accentColor} />
+      </g>
+    </svg>
+  );
+}
+
+interface VictoryConfettiParticlesProps {
+  intensity?: 'standard' | 'championship';
+}
+
+export function VictoryConfettiParticles({
+  intensity = 'championship',
+}: VictoryConfettiParticlesProps) {
+  const pieces = useMemo(() => {
+    const count = intensity === 'championship' ? 64 : 40;
+    const palette = ['#e6ff55', '#facc15', '#38bdf8', '#ff5f8f', '#10b981', '#ffffff'];
+    return Array.from({ length: count }, (_, i) => {
+      const leftPct = (i * 17.3 + (i % 7) * 5.1) % 100;
+      const delaySec = ((i * 0.19) % 2.6).toFixed(2);
+      const durationSec = (2.6 + ((i * 7) % 18) * 0.14).toFixed(2);
+      const sizePx = 6 + (i % 5) * 2;
+      const color = palette[i % palette.length];
+      const isRibbon = i % 3 !== 0;
+      const driftPx = ((i % 2 === 0 ? 1 : -1) * (18 + (i % 6) * 9));
+      const rotateDeg = (i * 47) % 360;
+      return {
+        id: i,
+        leftPct,
+        delaySec,
+        durationSec,
+        sizePx,
+        color,
+        isRibbon,
+        driftPx,
+        rotateDeg,
+      };
+    });
+  }, [intensity]);
+
+  const sparks = useMemo(() => {
+    const count = intensity === 'championship' ? 24 : 14;
+    const palette = ['#e6ff55', '#facc15', '#38bdf8', '#ffffff'];
+    return Array.from({ length: count }, (_, i) => ({
+      id: i,
+      leftPct: 12 + ((i * 13.7) % 76),
+      topPct: 15 + ((i * 19.3) % 70),
+      delaySec: ((i * 0.23) % 2.2).toFixed(2),
+      durationSec: (1.5 + (i % 5) * 0.35).toFixed(2),
+      color: palette[i % palette.length],
+      size: 4 + (i % 4) * 2,
+    }));
+  }, [intensity]);
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden z-30 select-none"
+      aria-hidden="true"
+    >
+      <style>{`
+        @keyframes apexConfettiFall {
+          0% {
+            transform: translate3d(0, -12%, 0) rotate(0deg) scale(0.9);
+            opacity: 0;
+          }
+          12% {
+            opacity: 1;
+          }
+          85% {
+            opacity: 0.95;
+          }
+          100% {
+            transform: translate3d(var(--confetti-drift, 24px), 108vh, 0) rotate(720deg) scale(1);
+            opacity: 0;
+          }
+        }
+        @keyframes apexSparklePulse {
+          0%, 100% {
+            transform: scale(0.2) rotate(0deg);
+            opacity: 0;
+          }
+          50% {
+            transform: scale(1.35) rotate(90deg);
+            opacity: 0.95;
+          }
+        }
+      `}</style>
+
+      {/* Falling Confetti Ribbons & Particles */}
+      {pieces.map((p) => (
+        <span
+          key={`confetti-${p.id}`}
+          style={{
+            left: `${p.leftPct}%`,
+            top: '-24px',
+            width: `${p.sizePx}px`,
+            height: `${p.isRibbon ? Math.round(p.sizePx * 2.1) : p.sizePx}px`,
+            backgroundColor: p.color,
+            boxShadow: `0 0 10px ${p.color}80`,
+            borderRadius: p.isRibbon ? '2px' : '9999px',
+            animation: `apexConfettiFall ${p.durationSec}s cubic-bezier(0.22, 0.61, 0.36, 1) ${p.delaySec}s infinite`,
+            ['--confetti-drift' as any]: `${p.driftPx}px`,
+            transform: `rotate(${p.rotateDeg}deg)`,
+          }}
+          className="absolute block"
+        />
+      ))}
+
+      {/* Glowing Golden & Cyan Burst Sparks */}
+      {sparks.map((s) => (
+        <span
+          key={`spark-${s.id}`}
+          style={{
+            left: `${s.leftPct}%`,
+            top: `${s.topPct}%`,
+            width: `${s.size}px`,
+            height: `${s.size}px`,
+            backgroundColor: s.color,
+            boxShadow: `0 0 14px 3px ${s.color}`,
+            animation: `apexSparklePulse ${s.durationSec}s ease-in-out ${s.delaySec}s infinite`,
+          }}
+          className="absolute rounded-full"
+        />
+      ))}
+    </div>
+  );
+}
+
 
 
 

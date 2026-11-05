@@ -347,13 +347,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) =>
                         setTempSettings((prev) => ({
                           ...prev,
-                          simulationSpeed: Number(e.target.value) as 1 | 2,
+                          simulationSpeed: Number(e.target.value) as 1 | 2 | 3,
                         }))
                       }
                       className="w-full bg-[#191924] border border-white/10 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:outline-none focus:border-[#e6ff55]"
                     >
-                      <option value={1}>1x Velocidade Normal</option>
-                      <option value={2}>2x Velocidade Acelerada</option>
+                      <option value={1}>1x Velocidade Normal (10s/volta)</option>
+                      <option value={2}>2x Velocidade Acelerada (5s/volta)</option>
+                      <option value={3}>3x Velocidade Ultra (3.3s/volta)</option>
                     </select>
                   </div>
 

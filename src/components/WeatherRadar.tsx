@@ -478,18 +478,18 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
 
   if (variant === 'compact') {
     return (
-      <div className="bg-[#070709]/95 border border-white/10 rounded-2xl p-3 flex flex-col gap-2 shadow-inner">
+      <div className="weather-radar-component bg-[#070709]/95 border border-[#38bdf8]/55 rounded-2xl p-3 flex flex-col gap-2 shadow-[inset_0_0_24px_rgba(56,189,248,0.16),0_0_18px_rgba(56,189,248,0.18)] ring-1 ring-[#38bdf8]/25 relative overflow-hidden shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] flex items-center justify-center shrink-0">
+            <div className="w-6 h-6 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/50 text-[#38bdf8] shadow-[inset_0_0_10px_rgba(56,189,248,0.25),0_0_10px_rgba(56,189,248,0.25)] flex items-center justify-center shrink-0">
               <CloudRain className="w-3.5 h-3.5" />
             </div>
             <div>
               <span className="text-[11px] font-display font-black italic uppercase text-white tracking-wide block leading-none">
-                Radar · Próximas 5 Voltas (V.{firstVisibleLap}–V.{lastVisibleLap})
+                Radar de Chuva · Próximas 5 Voltas (V.{firstVisibleLap}–V.{lastVisibleLap})
               </span>
               <span className="text-[10px] font-mono text-[#8e8e9c] tabular-nums">
-                Sorteio de Chuva: <strong className="text-[#38bdf8]">{forecastData.baseRainChance}%</strong> · Agora: <strong className="text-white">{currentVisibleMm.toFixed(1)} mm</strong>
+                Chance de Chuva: <strong className="text-[#38bdf8]">{forecastData.baseRainChance}%</strong> · Volume Atual: <strong className="text-white">{currentVisibleMm.toFixed(1)} mm</strong>
               </span>
             </div>
           </div>
@@ -497,22 +497,33 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
           <div className="flex items-center gap-2 text-[9px] font-mono text-[#8e8e9c]">
             <span className="text-emerald-400">0.5–3.9 mm: Leve</span>
             <span>·</span>
-            <span className="text-blue-400">4.0+ mm: Pesada</span>
+            <span className="text-blue-400">≥ 4.0 mm: Pesada</span>
           </div>
         </div>
 
-        {/* 5-Lap Forecast Strip showing mm of rain */}
+        {/* 5-Lap Forecast Strip showing exact mm volume of rain */}
         <div className="grid grid-cols-5 gap-1.5 pt-0.5">
           {visibleLaps.map((item) => {
             const meta = getWeatherMeta(item.weather, item.rainMm);
             const Icon = meta.Icon;
+            const isCurrent = currentLap > 0 && item.lap === currentLap;
             return (
               <div
                 key={item.lap}
-                className="rounded-lg px-2 py-1.5 border bg-[#14141c] border-white/5 text-center font-mono"
-                title={`Volta ${item.lap}: ${item.rainMm.toFixed(1)} mm (${forecastData.baseRainChance}% chance de chuva no GP)`}
+                className={`rounded-lg px-1.5 py-1.5 border text-center font-mono transition-all ${
+                  isCurrent
+                    ? 'bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/50 shadow-md'
+                    : item.rainMm >= 4.0
+                    ? 'bg-[#121c2e] border-blue-500/40 shadow-[inset_0_0_10px_rgba(59,130,246,0.15)]'
+                    : item.rainMm >= 0.5
+                    ? 'bg-[#0f241a] border-emerald-500/40 shadow-[inset_0_0_10px_rgba(16,185,129,0.15)]'
+                    : 'bg-[#14141c] border-[#38bdf8]/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.08)]'
+                }`}
+                title={`Volta ${item.lap}: ${item.rainMm.toFixed(1)} mm (${item.weather})`}
               >
-                <div className="text-[9px] text-[#8e8e9c] tabular-nums">V.{item.lap}</div>
+                <div className={`text-[9px] font-bold tabular-nums ${isCurrent ? 'text-[#e6ff55]' : 'text-[#8e8e9c]'}`}>
+                  {isCurrent ? `V.${item.lap} (ATUAL)` : `V.${item.lap}`}
+                </div>
                 <div className="flex justify-center my-0.5">
                   <Icon className="w-3.5 h-3.5" style={{ color: meta.color }} />
                 </div>
@@ -528,11 +539,11 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
   }
 
   return (
-    <div className="bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 shadow-xl relative overflow-hidden">
+    <div className="weather-radar-component bg-[#14141c] border border-[#38bdf8]/55 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 shadow-[inset_0_0_28px_rgba(56,189,248,0.16),0_0_22px_rgba(56,189,248,0.18)] ring-1 ring-[#38bdf8]/25 relative overflow-hidden">
       {/* HEADER BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#38bdf8]/20 pb-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/50 text-[#38bdf8] shadow-[inset_0_0_12px_rgba(56,189,248,0.28),0_0_12px_rgba(56,189,248,0.25)] flex items-center justify-center shrink-0">
             <CloudRain className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -540,184 +551,139 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
               <h4 className="text-xs sm:text-sm font-display font-black italic uppercase text-white tracking-wide">
                 Radar Meteorológico · Próximas 5 Voltas
               </h4>
-              <span className="text-[11px] font-mono text-[#38bdf8] font-bold tabular-nums px-2 py-0.5 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/30">
-                🎲 Sorteio de Chuva na Corrida: {forecastData.baseRainChance}%
+              <span className="text-[11px] font-mono text-[#38bdf8] font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/40 shadow-[inset_0_0_8px_rgba(56,189,248,0.2)]">
+                🌧️ Chance de Chuva: {forecastData.baseRainChance}%
               </span>
-              <span className="text-[11px] font-mono text-white font-bold tabular-nums px-2 py-0.5 rounded-full bg-white/5 border border-white/10">
+              <span className="text-[11px] font-mono text-white font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-white/5 border border-white/15">
                 💧 Pista Agora: {currentVisibleMm.toFixed(1)} mm
               </span>
             </div>
             <p className="text-[11px] font-mono text-[#8e8e9c] truncate mt-0.5">
-              A % define a chance no sorteio de chover na corrida · Os milímetros (mm) indicam o volume de água p/ escolha entre Chuva Leve ou Pesada
+              A % define a chance de chuva na corrida · Os milímetros (mm) indicam o volume de água p/ escolha entre Chuva Leve ou Pesada
             </p>
           </div>
         </div>
       </div>
 
-      {/* MAIN GRID: DOPPLER SCOPE + 5-LAP RAIN VOLUME (mm) CHART */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        {/* LEFT 3 COLS: DOPPLER METEOROLOGICAL SCOPE */}
-        <div className="lg:col-span-3 bg-[#070709] border border-white/5 rounded-2xl p-3 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between text-[10px] font-mono text-[#8e8e9c]">
-            <span className="uppercase font-bold text-white">Doppler Autódromo</span>
-            <span className="tabular-nums text-[#38bdf8]">Chance: {forecastData.baseRainChance}%</span>
+      {/* METRICS & 5-LAP RAIN VOLUME (mm) CHART */}
+      <div className="bg-[#070709] border border-[#38bdf8]/35 rounded-2xl p-3 flex flex-col justify-between gap-2.5 shadow-[inset_0_0_20px_rgba(56,189,248,0.14)]">
+        {/* TELEMETRY METRICS STRIP */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono bg-[#14141c] p-2.5 rounded-xl border border-[#38bdf8]/20 shadow-[inset_0_0_10px_rgba(56,189,248,0.08)]">
+          <div>
+            <span className="text-[#8e8e9c] block">Temperatura Asfalto</span>
+            <strong className="text-white tabular-nums text-xs">{inspectedLap.trackTempC}°C</strong>
           </div>
-
-          <div className="relative w-28 h-28 mx-auto my-0.5 flex items-center justify-center">
-            <svg viewBox="0 0 120 120" className="w-full h-full">
-              <defs>
-                <radialGradient id="dopplerRainCell" cx="50%" cy="50%" r="50%">
-                  <stop
-                    offset="0%"
-                    stopColor={
-                      inspectedLap.rainMm >= 4.0
-                        ? '#3b82f6'
-                        : inspectedLap.rainMm >= 0.5
-                        ? '#10b981'
-                        : '#38bdf8'
-                    }
-                    stopOpacity="0.65"
-                  />
-                  <stop
-                    offset="65%"
-                    stopColor="#10b981"
-                    stopOpacity={inspectedLap.rainMm >= 0.5 ? '0.32' : '0.08'}
-                  />
-                  <stop offset="100%" stopColor="#070709" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-
-              <circle cx="60" cy="60" r="54" fill="#0b0d14" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-              <circle cx="60" cy="60" r="38" fill="none" stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" strokeWidth="1" />
-              <circle cx="60" cy="60" r="20" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-              <line x1="6" y1="60" x2="114" y2="60" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
-              <line x1="60" y1="6" x2="60" y2="114" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
-
-              {(() => {
-                const progress = inspectedLap.lap / Math.max(1, track.laps);
-                const cellX = 28 + progress * 62;
-                const cellY = 66 - Math.sin(progress * Math.PI) * 18;
-                const cellRadius = 14 + Math.min(1, inspectedLap.rainMm / 8.0) * 28;
-                return <circle cx={cellX} cy={cellY} r={cellRadius} fill="url(#dopplerRainCell)" />;
-              })()}
-
-              <circle cx="60" cy="60" r="3.5" fill="#e6ff55" />
-              <circle cx="60" cy="60" r="7" fill="none" stroke="#e6ff55" strokeOpacity="0.45" strokeWidth="1" />
-            </svg>
+          <div>
+            <span className="text-[#8e8e9c] block">Vento no Autódromo</span>
+            <strong className="text-white tabular-nums text-xs">{inspectedLap.windKmh} km/h</strong>
           </div>
-
-          <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono bg-[#14141c] p-2 rounded-xl border border-white/5">
-            <div>
-              <span className="text-[#8e8e9c] block">Asfalto</span>
-              <strong className="text-white tabular-nums">{inspectedLap.trackTempC}°C</strong>
-            </div>
-            <div className="text-right">
-              <span className="text-[#8e8e9c] block">Volume (V.{inspectedLap.lap})</span>
-              <strong className="text-[#38bdf8] tabular-nums">{inspectedLap.rainMm.toFixed(1)} mm</strong>
-            </div>
+          <div>
+            <span className="text-[#8e8e9c] block">Volume (Volta {inspectedLap.lap})</span>
+            <strong className="text-[#38bdf8] tabular-nums text-xs">{inspectedLap.rainMm.toFixed(1)} mm</strong>
+          </div>
+          <div className="text-right">
+            <span className="text-[#8e8e9c] block">Chance de Chuva</span>
+            <strong className="text-[#38bdf8] tabular-nums text-xs">{forecastData.baseRainChance}%</strong>
           </div>
         </div>
 
-        {/* RIGHT 9 COLS: 5-LAP RAIN VOLUME (mm) CURVE & CARDS */}
-        <div className="lg:col-span-9 bg-[#070709] border border-white/5 rounded-2xl p-3 flex flex-col justify-between gap-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-            <span className="text-white font-bold uppercase">
-              Volume de Chuva nas Próximas 5 Voltas (mm)
-            </span>
-            <div className="flex flex-wrap items-center gap-3 text-[10px] text-[#8e8e9c]">
-              <span className="text-[#e6ff55]">■ 0.0 mm (Pista Seca)</span>
-              <span className="text-emerald-400">■ 0.5 a 3.9 mm (Pneu Chuva Leve)</span>
-              <span className="text-blue-400">■ ≥ 4.0 mm (Pneu Chuva Pesada)</span>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono pt-1">
+          <span className="text-white font-bold uppercase">
+            Volume de Chuva nas Próximas 5 Voltas (mm)
+          </span>
+          <div className="flex flex-wrap items-center gap-3 text-[10px] text-[#8e8e9c]">
+            <span className="text-[#e6ff55]">■ 0.0 mm (Pista Seca)</span>
+            <span className="text-emerald-400">■ 0.5 a 3.9 mm (Pneu Chuva Leve)</span>
+            <span className="text-blue-400">■ ≥ 4.0 mm (Pneu Chuva Pesada)</span>
           </div>
+        </div>
 
-          {/* SVG 5-LAP RAIN VOLUME (mm) GRAPH */}
-          <div className="relative w-full h-24 bg-[#0b0d14] rounded-xl border border-white/5 overflow-hidden">
-            <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="w-full h-full">
-              <defs>
-                <linearGradient id="precipAreaGrad5" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.42" />
-                  <stop offset="55%" stopColor="#10b981" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#070709" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
+        {/* SVG 5-LAP RAIN VOLUME (mm) GRAPH */}
+        <div className="relative w-full h-28 bg-[#0b0d14] rounded-xl border border-[#38bdf8]/30 shadow-[inset_0_0_18px_rgba(56,189,248,0.16)] overflow-hidden">
+          <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="w-full h-full">
+            <defs>
+              <linearGradient id="precipAreaGrad5" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.42" />
+                <stop offset="55%" stopColor="#10b981" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="#070709" stopOpacity="0.0" />
+              </linearGradient>
+            </defs>
 
-              {/* 4.0 mm Heavy Rain threshold line */}
-              <line x1="28" y1="54" x2="572" y2="54" stroke="rgba(59,130,246,0.28)" strokeDasharray="4 4" strokeWidth="1" />
-              {/* 0.5 mm Light Rain threshold line */}
-              <line x1="28" y1="82" x2="572" y2="82" stroke="rgba(16,185,129,0.25)" strokeDasharray="4 4" strokeWidth="1" />
+            {/* 4.0 mm Heavy Rain threshold line */}
+            <line x1="28" y1="54" x2="572" y2="54" stroke="rgba(59,130,246,0.28)" strokeDasharray="4 4" strokeWidth="1" />
+            {/* 0.5 mm Light Rain threshold line */}
+            <line x1="28" y1="82" x2="572" y2="82" stroke="rgba(16,185,129,0.25)" strokeDasharray="4 4" strokeWidth="1" />
 
-              {chartGeometry.areaPath && <path d={chartGeometry.areaPath} fill="url(#precipAreaGrad5)" />}
-              {chartGeometry.linePath && (
-                <path
-                  d={chartGeometry.linePath}
-                  fill="none"
-                  stroke="#38bdf8"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
+            {chartGeometry.areaPath && <path d={chartGeometry.areaPath} fill="url(#precipAreaGrad5)" />}
+            {chartGeometry.linePath && (
+              <path
+                d={chartGeometry.linePath}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
 
-              {chartGeometry.points.map(({ x, y, item }) => {
-                const isSelected = item.lap === inspectedLap.lap;
-                const dotColor =
-                  item.rainMm >= 4.0
-                    ? '#3b82f6'
-                    : item.rainMm >= 0.5
-                    ? '#10b981'
-                    : item.weather === 'Nublado'
-                    ? '#38bdf8'
-                    : '#e6ff55';
-
-                return (
-                  <g key={item.lap}>
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={isSelected ? 5 : 3.5}
-                      fill={dotColor}
-                      stroke="#070709"
-                      strokeWidth="1.5"
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-
-          {/* 5-LAP SELECTOR CARDS SHOWING MILLIMETERS (mm) */}
-          <div className="grid grid-cols-5 gap-2">
-            {visibleLaps.map((item) => {
-              const meta = getWeatherMeta(item.weather, item.rainMm);
-              const Icon = meta.Icon;
+            {chartGeometry.points.map(({ x, y, item }) => {
               const isSelected = item.lap === inspectedLap.lap;
-              const isCurrent = currentLap > 0 && item.lap === currentLap;
+              const dotColor =
+                item.rainMm >= 4.0
+                  ? '#3b82f6'
+                  : item.rainMm >= 0.5
+                  ? '#10b981'
+                  : item.weather === 'Nublado'
+                  ? '#38bdf8'
+                  : '#e6ff55';
 
               return (
-                <button
-                  key={item.lap}
-                  type="button"
-                  onClick={() => setSelectedLapNum(item.lap)}
-                  className={`min-h-[64px] px-2 py-1.5 rounded-xl border font-mono text-center transition-all cursor-pointer flex flex-col items-center justify-between ${
-                    isSelected
-                      ? 'bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white'
-                      : isCurrent
-                      ? 'bg-[#281926] border-[#ff5f8f] text-white'
-                      : 'bg-[#14141c] border-white/10 text-slate-300 hover:border-white/30'
-                  }`}
-                >
-                  <span className="text-[10px] font-bold tabular-nums">
-                    {isCurrent ? `ATUAL (V.${item.lap})` : `VOLTA ${item.lap}`}
-                  </span>
-                  <Icon className="w-4 h-4 my-0.5" style={{ color: meta.color }} />
-                  <span className="text-xs font-bold tabular-nums" style={{ color: meta.color }}>
-                    {item.rainMm.toFixed(1)} mm
-                  </span>
-                </button>
+                <g key={item.lap}>
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={isSelected ? 5 : 3.5}
+                    fill={dotColor}
+                    stroke="#070709"
+                    strokeWidth="1.5"
+                  />
+                </g>
               );
             })}
-          </div>
+          </svg>
+        </div>
+
+        {/* 5-LAP SELECTOR CARDS SHOWING MILLIMETERS (mm) */}
+        <div className="grid grid-cols-5 gap-2">
+          {visibleLaps.map((item) => {
+            const meta = getWeatherMeta(item.weather, item.rainMm);
+            const Icon = meta.Icon;
+            const isSelected = item.lap === inspectedLap.lap;
+            const isCurrent = currentLap > 0 && item.lap === currentLap;
+
+            return (
+              <button
+                key={item.lap}
+                type="button"
+                onClick={() => setSelectedLapNum(item.lap)}
+                className={`min-h-[64px] px-2 py-1.5 rounded-xl border font-mono text-center transition-all cursor-pointer flex flex-col items-center justify-between ${
+                  isSelected
+                    ? 'bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white'
+                    : isCurrent
+                    ? 'bg-[#281926] border-[#ff5f8f] text-white'
+                    : 'bg-[#14141c] border-white/10 text-slate-300 hover:border-white/30'
+                }`}
+              >
+                <span className="text-[10px] font-bold tabular-nums">
+                  {isCurrent ? `ATUAL (V.${item.lap})` : `VOLTA ${item.lap}`}
+                </span>
+                <Icon className="w-4 h-4 my-0.5" style={{ color: meta.color }} />
+                <span className="text-xs font-bold tabular-nums" style={{ color: meta.color }}>
+                  {item.rainMm.toFixed(1)} mm
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

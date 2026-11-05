@@ -24051,8 +24051,9 @@ function HelmetVector({ primaryColor, secondaryColor = "#1e3a8a", className = "w
 		]
 	});
 }
-function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", helmetColor = "#facc15", className = "w-full h-40" }) {
+function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", helmetColor = "#facc15", helmetSecondaryColor, tireStripeColor, className = "w-full h-40" }) {
 	const uid = import_react.useId().replace(/:/g, "");
+	const activeHelmetSec = helmetSecondaryColor || secondaryColor;
 	if (category === "kart") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 		viewBox: "0 0 520 230",
 		fill: "none",
@@ -24269,7 +24270,7 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					width: "36",
 					height: "6",
 					rx: "2",
-					fill: "#eab308",
+					fill: tireStripeColor || "#eab308",
 					stroke: "#090d16",
 					strokeWidth: "1.5"
 				}),
@@ -24298,7 +24299,7 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					width: "36",
 					height: "6",
 					rx: "2",
-					fill: "#eab308",
+					fill: tireStripeColor || "#eab308",
 					stroke: "#090d16",
 					strokeWidth: "1.5"
 				})
@@ -24341,7 +24342,7 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					width: "28",
 					height: "5",
 					rx: "2",
-					fill: "#eab308",
+					fill: tireStripeColor || "#eab308",
 					stroke: "#090d16",
 					strokeWidth: "1.5"
 				}),
@@ -24370,7 +24371,7 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					width: "28",
 					height: "5",
 					rx: "2",
-					fill: "#eab308",
+					fill: tireStripeColor || "#eab308",
 					stroke: "#090d16",
 					strokeWidth: "1.5"
 				})
@@ -24675,8 +24676,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: "M198 106 L224 106 L220 124 L198 124 Z",
-				fill: secondaryColor,
-				fillOpacity: "0.45"
+				fill: activeHelmetSec,
+				fillOpacity: "0.7"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: "M225 99 C236 106, 236 124, 225 131",
@@ -24913,8 +24914,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "48",
 					x2: "180",
 					y2: "48",
-					stroke: secondaryColor,
-					strokeWidth: "2.5",
+					stroke: tireStripeColor || secondaryColor,
+					strokeWidth: "3",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -24941,8 +24942,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "182",
 					x2: "180",
 					y2: "182",
-					stroke: secondaryColor,
-					strokeWidth: "2.5",
+					stroke: tireStripeColor || secondaryColor,
+					strokeWidth: "3",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -24969,8 +24970,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "52",
 					x2: "446",
 					y2: "52",
-					stroke: secondaryColor,
-					strokeWidth: "2.5",
+					stroke: tireStripeColor || secondaryColor,
+					strokeWidth: "3",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -24997,8 +24998,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "178",
 					x2: "446",
 					y2: "178",
-					stroke: secondaryColor,
-					strokeWidth: "2.5",
+					stroke: tireStripeColor || secondaryColor,
+					strokeWidth: "3",
 					strokeLinecap: "round"
 				})
 			] }),
@@ -25089,6 +25090,11 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 				fill: helmetColor,
 				stroke: "#090d16",
 				strokeWidth: "3"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M270 107 L286 107 L284 123 L270 123 Z",
+				fill: activeHelmetSec,
+				fillOpacity: "0.65"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: "M268 104 C260 109, 260 121, 268 126",
@@ -25372,8 +25378,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "48",
 					x2: "174",
 					y2: "48",
-					stroke: teamColor,
-					strokeWidth: "3",
+					stroke: tireStripeColor || teamColor,
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -25400,8 +25406,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "192",
 					x2: "174",
 					y2: "192",
-					stroke: teamColor,
-					strokeWidth: "3",
+					stroke: tireStripeColor || teamColor,
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -25428,8 +25434,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "52",
 					x2: "488",
 					y2: "52",
-					stroke: teamColor,
-					strokeWidth: "3",
+					stroke: tireStripeColor || teamColor,
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -25456,8 +25462,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "188",
 					x2: "488",
 					y2: "188",
-					stroke: teamColor,
-					strokeWidth: "3",
+					stroke: tireStripeColor || teamColor,
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				})
 			] }),
@@ -25586,6 +25592,11 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 				fill: helmetColor,
 				stroke: "#090d16",
 				strokeWidth: "3.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M284 111 L301 111 L299 129 L284 129 Z",
+				fill: activeHelmetSec,
+				fillOpacity: "0.65"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: "M281 108 C272 113, 272 127, 281 132",
@@ -25880,8 +25891,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "50",
 					x2: "182",
 					y2: "50",
-					stroke: "#ef4444",
-					strokeWidth: "3",
+					stroke: tireStripeColor || "#ef4444",
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
@@ -25914,8 +25925,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "200",
 					x2: "182",
 					y2: "200",
-					stroke: "#ef4444",
-					strokeWidth: "3",
+					stroke: tireStripeColor || "#ef4444",
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
@@ -25948,8 +25959,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "54",
 					x2: "528",
 					y2: "54",
-					stroke: "#ef4444",
-					strokeWidth: "3",
+					stroke: tireStripeColor || "#ef4444",
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
@@ -25976,8 +25987,8 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 					y1: "196",
 					x2: "528",
 					y2: "196",
-					stroke: "#ef4444",
-					strokeWidth: "3",
+					stroke: tireStripeColor || "#ef4444",
+					strokeWidth: "3.2",
 					strokeLinecap: "round"
 				})
 			] }),
@@ -26155,6 +26166,11 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 				strokeWidth: "3.5"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M301 115 L320 115 L318 135 L301 135 Z",
+				fill: activeHelmetSec,
+				fillOpacity: "0.65"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: "M298 112 C288 118, 288 132, 298 138",
 				stroke: "#090d16",
 				strokeWidth: "6",
@@ -26271,25 +26287,285 @@ function CategoryCarVector({ category, teamColor, secondaryColor = "#ffffff", he
 		]
 	});
 }
-function TrackMapVector({ svgPath, accentColor = "#e6ff55", isRacing = false, playerColor = "#e6ff55", className = "w-full h-36", showDirectionArrow = true }) {
+function TrackMapVector({ svgPath, accentColor = "#e6ff55", isRacing = false, playerColor = "#e6ff55", className = "w-full h-36", showDirectionArrow = true, racePositions = [], lapProgress = 0, teams = [] }) {
+	const uid = (0, import_react.useId)().replace(/[^a-zA-Z0-9_-]/g, "");
+	const sampledPoints = (0, import_react.useMemo)(() => {
+		if (!svgPath) return [];
+		if (typeof document !== "undefined") try {
+			const tempPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+			tempPath.setAttribute("d", svgPath);
+			const totalLen = tempPath.getTotalLength();
+			if (totalLen && totalLen > 0) {
+				const N = 360;
+				const pts = [];
+				const delta = Math.max(.5, totalLen / 720);
+				for (let i = 0; i < N; i++) {
+					const len = i / N * totalLen;
+					const p = tempPath.getPointAtLength(len);
+					const pPrev = tempPath.getPointAtLength((len - delta + totalLen) % totalLen);
+					const pNext = tempPath.getPointAtLength((len + delta) % totalLen);
+					const dx = pNext.x - pPrev.x;
+					const dy = pNext.y - pPrev.y;
+					const mag = Math.hypot(dx, dy) || 1;
+					const tx = dx / mag;
+					const ty = dy / mag;
+					const nx = -ty;
+					const ny = tx;
+					pts.push({
+						x: p.x,
+						y: p.y,
+						tx,
+						ty,
+						nx,
+						ny
+					});
+				}
+				if (pts.length > 0) return pts;
+			}
+		} catch {}
+		const nums = (svgPath.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+		const rawVertices = [];
+		for (let i = 0; i + 1 < nums.length; i += 2) rawVertices.push({
+			x: nums[i],
+			y: nums[i + 1]
+		});
+		if (rawVertices.length < 2) return [{
+			x: 55,
+			y: 135,
+			tx: 1,
+			ty: 0,
+			nx: 0,
+			ny: 1
+		}];
+		const N = 360;
+		const pts = [];
+		for (let i = 0; i < N; i++) {
+			const f = i / N * rawVertices.length;
+			const idx0 = Math.floor(f) % rawVertices.length;
+			const idx1 = (idx0 + 1) % rawVertices.length;
+			const t = f - Math.floor(f);
+			const x = rawVertices[idx0].x + (rawVertices[idx1].x - rawVertices[idx0].x) * t;
+			const y = rawVertices[idx0].y + (rawVertices[idx1].y - rawVertices[idx0].y) * t;
+			const dx = rawVertices[idx1].x - rawVertices[idx0].x;
+			const dy = rawVertices[idx1].y - rawVertices[idx0].y;
+			const mag = Math.hypot(dx, dy) || 1;
+			const tx = dx / mag;
+			const ty = dy / mag;
+			pts.push({
+				x,
+				y,
+				tx,
+				ty,
+				nx: -ty,
+				ny: tx
+			});
+		}
+		return pts;
+	}, [svgPath]);
+	const getPointAtNormalized = (fraction) => {
+		if (sampledPoints.length === 0) return {
+			x: 55,
+			y: 135,
+			tx: 1,
+			ty: 0,
+			nx: 0,
+			ny: 1
+		};
+		const exactIdx = (fraction % 1 + 1) % 1 * sampledPoints.length;
+		const idx0 = Math.floor(exactIdx) % sampledPoints.length;
+		const idx1 = (idx0 + 1) % sampledPoints.length;
+		const t = exactIdx - Math.floor(exactIdx);
+		const p0 = sampledPoints[idx0];
+		const p1 = sampledPoints[idx1];
+		return {
+			x: p0.x + (p1.x - p0.x) * t,
+			y: p0.y + (p1.y - p0.y) * t,
+			tx: p0.tx + (p1.tx - p0.tx) * t,
+			ty: p0.ty + (p1.ty - p0.ty) * t,
+			nx: p0.nx + (p1.nx - p0.nx) * t,
+			ny: p0.ny + (p1.ny - p0.ny) * t
+		};
+	};
+	const startFinishPoint = getPointAtNormalized(0);
+	const rawPhase = Math.max(0, Math.min(1, (lapProgress - .12) / .72));
+	const smoothOvertakePhase = rawPhase * rawPhase * (3 - 2 * rawPhase);
+	const hasTelemetryCars = (isRacing || racePositions.length > 0) && racePositions.length > 0 && sampledPoints.length > 0;
+	let markers = [];
+	if (hasTelemetryCars) {
+		const getPosOffset = (posOneBased, isDnf, isInPit) => {
+			let offset = Math.max(0, posOneBased - 1) * .0265;
+			if (isInPit) offset += .035;
+			if (isDnf) offset += .06;
+			return Math.min(.76, offset);
+		};
+		const temp = racePositions.map((car) => {
+			const teamColor = teams.find((t) => t.id === car.teamId)?.color || (car.isPlayer ? playerColor : "#38bdf8");
+			const prevPos = car.prevPos || car.pos;
+			const targetPos = car.pos;
+			const startOffset = getPosOffset(prevPos, false, false);
+			const endOffset = getPosOffset(targetPos, car.dnf, car.inPit);
+			return {
+				car,
+				teamColor,
+				startOffset,
+				endOffset,
+				currentOffset: startOffset + (endOffset - startOffset) * smoothOvertakePhase,
+				gainedPositions: !car.dnf && !car.inPit && prevPos > targetPos,
+				lostPositions: !car.dnf && !car.inPit && prevPos < targetPos
+			};
+		});
+		const sortedByOffset = [...temp].sort((a, b) => {
+			if (Boolean(a.car.dnf) !== Boolean(b.car.dnf)) return a.car.dnf ? 1 : -1;
+			return a.currentOffset - b.currentOffset;
+		});
+		const livePosMap = /* @__PURE__ */ new Map();
+		sortedByOffset.forEach((item, idx) => {
+			livePosMap.set(item.car.driverName, idx + 1);
+		});
+		markers = temp.map((item) => {
+			const { car, teamColor, currentOffset, gainedPositions, lostPositions } = item;
+			const livePos = livePosMap.get(car.driverName) ?? car.pos;
+			let minRivalDist = 999;
+			if (gainedPositions || lostPositions) for (const other of temp) {
+				if (other.car.driverName === car.driverName || other.car.dnf) continue;
+				const dist = Math.abs(other.currentOffset - currentOffset);
+				if (dist < minRivalDist) minRivalDist = dist;
+			}
+			const inPassWindow = gainedPositions && rawPhase > .04 && rawPhase < .96;
+			const proximityBoost = minRivalDist < .032 ? Math.max(0, 1 - minRivalDist / .032) : 0;
+			const sineBell = inPassWindow ? Math.sin(rawPhase * Math.PI) : 0;
+			const overtakeGlowIntensity = inPassWindow ? Math.min(1, sineBell * .75 + proximityBoost * .55) : 0;
+			const isActivelyOvertaking = overtakeGlowIntensity > .15;
+			let lateralShift = 0;
+			if (car.dnf) lateralShift = 7.5;
+			else if (car.inPit) lateralShift = -6;
+			else if (isActivelyOvertaking) lateralShift = (4.8 + proximityBoost * 2.8) * Math.sin(rawPhase * Math.PI);
+			else if (lostPositions && minRivalDist < .026 && rawPhase > .1 && rawPhase < .9) lateralShift = -2.4 * Math.sin(rawPhase * Math.PI);
+			const trackFraction = car.dnf ? (.18 + (car.startGridPos || 1) * .037) % 1 : lapProgress - currentOffset;
+			const basePt = getPointAtNormalized(trackFraction);
+			return {
+				car,
+				teamColor,
+				currentOffset,
+				livePos,
+				x: basePt.x + basePt.nx * lateralShift,
+				y: basePt.y + basePt.ny * lateralShift,
+				tx: basePt.tx,
+				ty: basePt.ty,
+				nx: basePt.nx,
+				ny: basePt.ny,
+				isActivelyOvertaking,
+				overtakeGlowIntensity
+			};
+		});
+	}
+	const badges = [];
+	if (hasTelemetryCars) {
+		const labeledMarkers = markers.filter((m) => m.livePos === 1 || m.livePos === 2 || m.livePos === 3 || m.car.isPlayer);
+		labeledMarkers.sort((a, b) => a.livePos - b.livePos);
+		labeledMarkers.forEach((m, idx) => {
+			const isP1 = m.livePos === 1 && !m.car.dnf;
+			const isP2 = m.livePos === 2 && !m.car.dnf;
+			const isP3 = m.livePos === 3 && !m.car.dnf;
+			const isPlayer = m.car.isPlayer;
+			let label = `P${m.livePos}`;
+			if (isPlayer) label = m.car.dnf ? "VOCÊ (OUT)" : `VOCÊ · P${m.livePos}`;
+			else if (isP1) label = "P1";
+			else if (isP2) label = "P2";
+			else if (isP3) label = "P3";
+			let bg = "#14141c";
+			let fg = "#ffffff";
+			let border = m.teamColor;
+			if (isPlayer) {
+				bg = "#e6ff55";
+				fg = "#070709";
+				border = "#ffffff";
+			} else if (isP1) {
+				bg = "#facc15";
+				fg = "#070709";
+				border = "#fef08a";
+			} else if (isP2) {
+				bg = "#38bdf8";
+				fg = "#070709";
+				border = "#bae6fd";
+			} else if (isP3) {
+				bg = "#ff5f8f";
+				fg = "#070709";
+				border = "#fecdd3";
+			}
+			const width = isPlayer ? 50 : 24;
+			const height = 14;
+			const fanAngles = [
+				-Math.PI * .65,
+				Math.PI * .45,
+				-Math.PI * .25,
+				Math.PI * .75
+			];
+			const angle = fanAngles[idx % fanAngles.length];
+			const dist = isPlayer ? 18 : 15;
+			const bx = Math.max(width / 2 + 4, Math.min(296 - width / 2, m.x + Math.cos(angle) * dist + m.nx * 6));
+			const by = Math.max(11, Math.min(166 - height / 2, m.y + Math.sin(angle) * dist + m.ny * 6));
+			badges.push({
+				id: m.car.driverName,
+				marker: m,
+				label,
+				bg,
+				fg,
+				border,
+				bx,
+				by,
+				width,
+				height,
+				isPlayer
+			});
+		});
+		for (let iter = 0; iter < 5; iter++) for (let i = 0; i < badges.length; i++) for (let j = i + 1; j < badges.length; j++) {
+			const a = badges[i];
+			const b = badges[j];
+			const minDx = (a.width + b.width) / 2 + 4;
+			const minDy = (a.height + b.height) / 2 + 3;
+			const dx = b.bx - a.bx;
+			const dy = b.by - a.by;
+			if (Math.abs(dx) < minDx && Math.abs(dy) < minDy) {
+				const pushX = (minDx - Math.abs(dx)) * .5 * (dx >= 0 ? 1 : -1);
+				const pushY = (minDy - Math.abs(dy)) * .5 * (dy >= 0 ? 1 : -1);
+				if (Math.abs(dx) / minDx < Math.abs(dy) / minDy) {
+					a.by = Math.max(a.height / 2 + 3, Math.min(167 - a.height / 2, a.by - pushY));
+					b.by = Math.max(b.height / 2 + 3, Math.min(167 - b.height / 2, b.by + pushY));
+				} else {
+					a.bx = Math.max(a.width / 2 + 3, Math.min(297 - a.width / 2, a.bx - pushX));
+					b.bx = Math.max(b.width / 2 + 3, Math.min(297 - b.width / 2, b.bx + pushX));
+				}
+			}
+		}
+	}
+	const orderedMarkers = [...markers].sort((a, b) => {
+		const score = (m) => {
+			if (m.car.isPlayer) return 100;
+			if (m.livePos === 1) return 90;
+			if (m.livePos === 2) return 80;
+			if (m.livePos === 3) return 70;
+			if (m.isActivelyOvertaking) return 50;
+			if (m.car.dnf) return 0;
+			return 30 - m.livePos;
+		};
+		return score(a) - score(b);
+	});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 		viewBox: "0 0 300 170",
+		width: "100%",
+		height: "100%",
+		preserveAspectRatio: "xMidYMid meet",
 		fill: "none",
 		xmlns: "http://www.w3.org/2000/svg",
 		className,
+		style: {
+			minHeight: "110px",
+			display: "block"
+		},
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("defs", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("filter", {
-				id: "track-glow",
-				x: "-20%",
-				y: "-20%",
-				width: "140%",
-				height: "140%",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("feGaussianBlur", {
-					stdDeviation: "3",
-					result: "blur"
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("feMerge", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("feMergeNode", { in: "blur" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("feMergeNode", { in: "SourceGraphic" })] })]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("marker", {
-				id: "pink-arrow",
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("marker", {
+				id: `pink-arrow-${uid}`,
 				viewBox: "0 0 10 10",
 				refX: "5",
 				refY: "5",
@@ -26300,94 +26576,174 @@ function TrackMapVector({ svgPath, accentColor = "#e6ff55", isRacing = false, pl
 					d: "M 0 1.5 L 8 5 L 0 8.5 z",
 					fill: "#ff5f8f"
 				})
-			})] }),
+			}) }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: svgPath,
 				stroke: "#15151c",
-				strokeWidth: "14",
+				strokeWidth: "15",
 				strokeLinecap: "round",
 				strokeLinejoin: "round"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: svgPath,
-				stroke: "#262633",
-				strokeWidth: "7",
+				stroke: "#272736",
+				strokeWidth: "8.5",
 				strokeLinecap: "round",
 				strokeLinejoin: "round"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-				id: "circuit-racing-line",
 				d: svgPath,
 				stroke: accentColor,
-				strokeWidth: "3",
+				strokeOpacity: hasTelemetryCars ? "0.18" : "0.28",
+				strokeWidth: "6.5",
 				strokeLinecap: "round",
-				strokeLinejoin: "round",
-				filter: "url(#track-glow)"
+				strokeLinejoin: "round"
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-				cx: "55",
-				cy: "135",
-				r: "3.5",
-				fill: "#ffffff",
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: svgPath,
+				stroke: accentColor,
+				strokeOpacity: hasTelemetryCars ? "0.6" : "0.95",
+				strokeWidth: hasTelemetryCars ? "2.2" : "3",
+				strokeLinecap: "round",
+				strokeLinejoin: "round"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+				x1: startFinishPoint.x - startFinishPoint.nx * 6.5,
+				y1: startFinishPoint.y - startFinishPoint.ny * 6.5,
+				x2: startFinishPoint.x + startFinishPoint.nx * 6.5,
+				y2: startFinishPoint.y + startFinishPoint.ny * 6.5,
+				stroke: "#ffffff",
+				strokeWidth: "3",
+				strokeLinecap: "butt"
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+				x1: startFinishPoint.x - startFinishPoint.nx * 6.5,
+				y1: startFinishPoint.y - startFinishPoint.ny * 6.5,
+				x2: startFinishPoint.x + startFinishPoint.nx * 6.5,
+				y2: startFinishPoint.y + startFinishPoint.ny * 6.5,
 				stroke: "#ff5f8f",
-				strokeWidth: "2"
-			}),
-			showDirectionArrow && !isRacing && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				strokeWidth: "3",
+				strokeDasharray: "2.5 2.5",
+				strokeLinecap: "butt"
+			})] }),
+			showDirectionArrow && !hasTelemetryCars && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
 				d: svgPath,
 				stroke: "transparent",
 				strokeWidth: "1",
-				markerMid: "url(#pink-arrow)",
+				markerMid: `url(#pink-arrow-${uid})`,
 				strokeDasharray: "1 160"
 			}),
-			isRacing && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-					r: "4",
-					fill: "#38bdf8",
-					stroke: "#070709",
-					strokeWidth: "1.5",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("animateMotion", {
-						dur: "5.2s",
-						repeatCount: "indefinite",
-						path: svgPath
-					})
+			hasTelemetryCars && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [orderedMarkers.map((m) => {
+				const isPlayer = m.car.isPlayer;
+				const isPodium = !m.car.dnf && (m.livePos === 1 || m.livePos === 2 || m.livePos === 3);
+				const dotRadius = isPlayer ? 5.2 : m.livePos === 1 ? 4.8 : isPodium ? 4.3 : 3.5;
+				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+					opacity: m.car.dnf ? .42 : m.car.inPit ? .72 : 1,
+					children: [
+						m.isActivelyOvertaking && !m.car.dnf && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: m.x,
+								y1: m.y,
+								x2: m.x - m.tx * 13,
+								y2: m.y - m.ty * 13,
+								stroke: "#e6ff55",
+								strokeWidth: "4.5",
+								strokeOpacity: .35 * m.overtakeGlowIntensity,
+								strokeLinecap: "round"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: m.x,
+								y1: m.y,
+								x2: m.x - m.tx * 11,
+								y2: m.y - m.ty * 11,
+								stroke: "#ffffff",
+								strokeWidth: "2.2",
+								strokeOpacity: .85 * m.overtakeGlowIntensity,
+								strokeLinecap: "round"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+								cx: m.x,
+								cy: m.y,
+								r: dotRadius + 5.5,
+								fill: "#e6ff55",
+								fillOpacity: .22 * m.overtakeGlowIntensity
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+								cx: m.x,
+								cy: m.y,
+								r: dotRadius + 3.4,
+								fill: "#e6ff55",
+								fillOpacity: .38 * m.overtakeGlowIntensity,
+								stroke: "#e6ff55",
+								strokeWidth: "1.3",
+								strokeOpacity: .95 * m.overtakeGlowIntensity
+							})
+						] }),
+						isPlayer && !m.car.dnf && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+							cx: m.x,
+							cy: m.y,
+							r: dotRadius + 3.2,
+							fill: playerColor,
+							fillOpacity: "0.24",
+							stroke: "#e6ff55",
+							strokeWidth: "1.3"
+						}),
+						m.livePos === 1 && !isPlayer && !m.car.dnf && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+							cx: m.x,
+							cy: m.y,
+							r: dotRadius + 2.4,
+							fill: "#facc15",
+							fillOpacity: "0.24",
+							stroke: "#facc15",
+							strokeWidth: "1"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+							cx: m.x,
+							cy: m.y,
+							r: dotRadius,
+							fill: m.car.dnf ? "#475569" : m.teamColor,
+							stroke: isPlayer ? "#ffffff" : m.isActivelyOvertaking ? "#e6ff55" : m.livePos === 1 ? "#facc15" : m.livePos === 2 ? "#38bdf8" : m.livePos === 3 ? "#ff5f8f" : "#070709",
+							strokeWidth: isPlayer || isPodium || m.isActivelyOvertaking ? "1.6" : "1.2"
+						}),
+						(isPlayer || m.livePos === 1) && !m.car.dnf && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+							cx: m.x,
+							cy: m.y,
+							r: "1.6",
+							fill: "#ffffff"
+						})
+					]
+				}, m.car.driverName);
+			}), badges.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+					x1: b.marker.x,
+					y1: b.marker.y,
+					x2: b.bx,
+					y2: b.by,
+					stroke: b.bg,
+					strokeWidth: "1.2",
+					strokeOpacity: "0.85"
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-					r: "4",
-					fill: "#ff5f8f",
-					stroke: "#070709",
-					strokeWidth: "1.5",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("animateMotion", {
-						dur: "5.6s",
-						begin: "-1.4s",
-						repeatCount: "indefinite",
-						path: svgPath
-					})
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: b.bx - b.width / 2,
+					y: b.by - b.height / 2,
+					width: b.width,
+					height: b.height,
+					rx: "4",
+					fill: b.bg,
+					stroke: b.border,
+					strokeWidth: "1"
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-					r: "4",
-					fill: "#a855f7",
-					stroke: "#070709",
-					strokeWidth: "1.5",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("animateMotion", {
-						dur: "6.0s",
-						begin: "-2.8s",
-						repeatCount: "indefinite",
-						path: svgPath
-					})
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-					r: "6",
-					fill: "#e6ff55",
-					stroke: "#ffffff",
-					strokeWidth: "2",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("animateMotion", {
-						dur: "5.4s",
-						begin: "-0.7s",
-						repeatCount: "indefinite",
-						path: svgPath
-					})
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: b.bx,
+					y: b.by + .5,
+					fill: b.fg,
+					fontSize: b.isPlayer ? "7.2" : "7.5",
+					fontWeight: "900",
+					fontFamily: "monospace",
+					textAnchor: "middle",
+					dominantBaseline: "middle",
+					children: b.label
 				})
-			] })
+			] }, `badge-${b.id}`))] })
 		]
 	});
 }
@@ -26632,6 +26988,382 @@ function TireVector({ compound, className = "w-12 h-12", showLabelBadge = true }
 				fontWeight: "900",
 				children: config.code
 			})] })
+		]
+	});
+}
+function ChampionshipTrophyVector({ className = "w-24 h-28", accentColor = "#e6ff55", label = "CAMPEÃO" }) {
+	const uid = (0, import_react.useId)().replace(/[^a-zA-Z0-9_-]/g, "");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+		viewBox: "0 0 220 240",
+		fill: "none",
+		xmlns: "http://www.w3.org/2000/svg",
+		className,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("defs", { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+					id: `trophy-gold-${uid}`,
+					x1: "40",
+					y1: "20",
+					x2: "180",
+					y2: "190",
+					gradientUnits: "userSpaceOnUse",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0%",
+							stopColor: "#fef08a"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "30%",
+							stopColor: "#facc15"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "65%",
+							stopColor: "#eab308"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "100%",
+							stopColor: "#a16207"
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+					id: `trophy-shine-${uid}`,
+					x1: "70",
+					y1: "30",
+					x2: "130",
+					y2: "150",
+					gradientUnits: "userSpaceOnUse",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0%",
+							stopColor: "#ffffff",
+							stopOpacity: "0.85"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "50%",
+							stopColor: "#fef08a",
+							stopOpacity: "0.25"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "100%",
+							stopColor: "#eab308",
+							stopOpacity: "0"
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("radialGradient", {
+					id: `trophy-aura-${uid}`,
+					cx: "50%",
+					cy: "46%",
+					r: "48%",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "0%",
+							stopColor: accentColor,
+							stopOpacity: "0.48"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "55%",
+							stopColor: "#facc15",
+							stopOpacity: "0.16"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+							offset: "100%",
+							stopColor: "#000000",
+							stopOpacity: "0"
+						})
+					]
+				})
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "110",
+				cy: "108",
+				r: "96",
+				fill: `url(#trophy-aura-${uid})`
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "110",
+				cy: "105",
+				r: "74",
+				stroke: accentColor,
+				strokeOpacity: "0.35",
+				strokeWidth: "1.5",
+				strokeDasharray: "6 6"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+				cx: "110",
+				cy: "105",
+				r: "60",
+				stroke: "#facc15",
+				strokeOpacity: "0.25",
+				strokeWidth: "1"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M52 142 C32 122, 30 82, 54 54 C44 82, 46 114, 64 134 Z",
+				fill: "#facc15",
+				fillOpacity: "0.35",
+				stroke: "#facc15",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M168 142 C188 122, 190 82, 166 54 C176 82, 174 114, 156 134 Z",
+				fill: "#facc15",
+				fillOpacity: "0.35",
+				stroke: "#facc15",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M68 52 C34 52, 32 104, 72 112",
+				stroke: `url(#trophy-gold-${uid})`,
+				strokeWidth: "8",
+				strokeLinecap: "round"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M68 52 C40 52, 38 98, 72 106",
+				stroke: "#fef9c3",
+				strokeWidth: "2",
+				strokeLinecap: "round",
+				strokeOpacity: "0.7"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M152 52 C186 52, 188 104, 148 112",
+				stroke: `url(#trophy-gold-${uid})`,
+				strokeWidth: "8",
+				strokeLinecap: "round"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M152 52 C180 52, 182 98, 148 106",
+				stroke: "#fef9c3",
+				strokeWidth: "2",
+				strokeLinecap: "round",
+				strokeOpacity: "0.7"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M64 36 L156 36 L146 106 C142 134, 126 146, 110 146 C94 146, 78 134, 74 106 Z",
+				fill: `url(#trophy-gold-${uid})`,
+				stroke: "#fef08a",
+				strokeWidth: "2.5",
+				strokeLinejoin: "round"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M74 42 L102 42 L96 124 C86 118, 80 104, 77 84 Z",
+				fill: `url(#trophy-shine-${uid})`
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+				cx: "110",
+				cy: "36",
+				rx: "46",
+				ry: "8",
+				fill: "#fef08a",
+				stroke: "#ca8a04",
+				strokeWidth: "2"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", {
+				cx: "110",
+				cy: "36",
+				rx: "38",
+				ry: "4.5",
+				fill: "#713f12"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polygon", {
+				points: "110,60 116,74 131,75 119,85 123,99 110,91 97,99 101,85 89,75 104,74",
+				fill: "#ffffff",
+				stroke: "#ca8a04",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+				x: "98",
+				y: "144",
+				width: "24",
+				height: "10",
+				rx: "4",
+				fill: "#fde047",
+				stroke: "#a16207",
+				strokeWidth: "2"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+				d: "M102 154 L118 154 L124 182 L96 182 Z",
+				fill: `url(#trophy-gold-${uid})`,
+				stroke: "#fef08a",
+				strokeWidth: "2"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+				x: "76",
+				y: "180",
+				width: "68",
+				height: "10",
+				rx: "4",
+				fill: "#eab308",
+				stroke: "#fef08a",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+				x: "62",
+				y: "190",
+				width: "96",
+				height: "32",
+				rx: "7",
+				fill: "#0f172a",
+				stroke: accentColor,
+				strokeWidth: "2.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+				x: "72",
+				y: "196",
+				width: "76",
+				height: "20",
+				rx: "4",
+				fill: "#1e293b",
+				stroke: "#facc15",
+				strokeWidth: "1.5"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+				x: "110",
+				y: "209.5",
+				textAnchor: "middle",
+				fill: accentColor,
+				fontSize: "10",
+				fontFamily: "monospace",
+				fontWeight: "900",
+				letterSpacing: "1",
+				children: label
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+				fill: "#fef08a",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "42",
+						cy: "40",
+						r: "3"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "178",
+						cy: "38",
+						r: "3.5"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "34",
+						cy: "118",
+						r: "2.5"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "186",
+						cy: "122",
+						r: "2.5"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+						cx: "110",
+						cy: "14",
+						r: "3",
+						fill: accentColor
+					})
+				]
+			})
+		]
+	});
+}
+function VictoryConfettiParticles({ intensity = "championship" }) {
+	const pieces = (0, import_react.useMemo)(() => {
+		const count = intensity === "championship" ? 64 : 40;
+		const palette = [
+			"#e6ff55",
+			"#facc15",
+			"#38bdf8",
+			"#ff5f8f",
+			"#10b981",
+			"#ffffff"
+		];
+		return Array.from({ length: count }, (_, i) => {
+			return {
+				id: i,
+				leftPct: (i * 17.3 + i % 7 * 5.1) % 100,
+				delaySec: (i * .19 % 2.6).toFixed(2),
+				durationSec: (2.6 + i * 7 % 18 * .14).toFixed(2),
+				sizePx: 6 + i % 5 * 2,
+				color: palette[i % palette.length],
+				isRibbon: i % 3 !== 0,
+				driftPx: (i % 2 === 0 ? 1 : -1) * (18 + i % 6 * 9),
+				rotateDeg: i * 47 % 360
+			};
+		});
+	}, [intensity]);
+	const sparks = (0, import_react.useMemo)(() => {
+		const count = intensity === "championship" ? 24 : 14;
+		const palette = [
+			"#e6ff55",
+			"#facc15",
+			"#38bdf8",
+			"#ffffff"
+		];
+		return Array.from({ length: count }, (_, i) => ({
+			id: i,
+			leftPct: 12 + i * 13.7 % 76,
+			topPct: 15 + i * 19.3 % 70,
+			delaySec: (i * .23 % 2.2).toFixed(2),
+			durationSec: (1.5 + i % 5 * .35).toFixed(2),
+			color: palette[i % palette.length],
+			size: 4 + i % 4 * 2
+		}));
+	}, [intensity]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "pointer-events-none absolute inset-0 overflow-hidden z-30 select-none",
+		"aria-hidden": "true",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("style", { children: `
+        @keyframes apexConfettiFall {
+          0% {
+            transform: translate3d(0, -12%, 0) rotate(0deg) scale(0.9);
+            opacity: 0;
+          }
+          12% {
+            opacity: 1;
+          }
+          85% {
+            opacity: 0.95;
+          }
+          100% {
+            transform: translate3d(var(--confetti-drift, 24px), 108vh, 0) rotate(720deg) scale(1);
+            opacity: 0;
+          }
+        }
+        @keyframes apexSparklePulse {
+          0%, 100% {
+            transform: scale(0.2) rotate(0deg);
+            opacity: 0;
+          }
+          50% {
+            transform: scale(1.35) rotate(90deg);
+            opacity: 0.95;
+          }
+        }
+      ` }),
+			pieces.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				style: {
+					left: `${p.leftPct}%`,
+					top: "-24px",
+					width: `${p.sizePx}px`,
+					height: `${p.isRibbon ? Math.round(p.sizePx * 2.1) : p.sizePx}px`,
+					backgroundColor: p.color,
+					boxShadow: `0 0 10px ${p.color}80`,
+					borderRadius: p.isRibbon ? "2px" : "9999px",
+					animation: `apexConfettiFall ${p.durationSec}s cubic-bezier(0.22, 0.61, 0.36, 1) ${p.delaySec}s infinite`,
+					["--confetti-drift"]: `${p.driftPx}px`,
+					transform: `rotate(${p.rotateDeg}deg)`
+				},
+				className: "absolute block"
+			}, `confetti-${p.id}`)),
+			sparks.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				style: {
+					left: `${s.leftPct}%`,
+					top: `${s.topPct}%`,
+					width: `${s.size}px`,
+					height: `${s.size}px`,
+					backgroundColor: s.color,
+					boxShadow: `0 0 14px 3px ${s.color}`,
+					animation: `apexSparklePulse ${s.durationSec}s ease-in-out ${s.delaySec}s infinite`
+				},
+				className: "absolute rounded-full"
+			}, `spark-${s.id}`))
 		]
 	});
 }
@@ -27235,13 +27967,20 @@ var SettingsModal = ({ isOpen, settings, onSave, onClose, onReturnToSlots, curre
 										simulationSpeed: Number(e.target.value)
 									})),
 									className: "w-full bg-[#191924] border border-white/10 rounded-xl px-2.5 py-1.5 text-white text-[11px] font-mono focus:outline-none focus:border-[#e6ff55]",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: 1,
-										children: "1x Velocidade Normal"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-										value: 2,
-										children: "2x Velocidade Acelerada"
-									})]
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+											value: 1,
+											children: "1x Velocidade Normal (10s/volta)"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+											value: 2,
+											children: "2x Velocidade Acelerada (5s/volta)"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+											value: 3,
+											children: "3x Velocidade Ultra (3.3s/volta)"
+										})
+									]
 								})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 									className: "block text-[9px] font-mono text-[#8e8e9c] mb-1 font-bold",
 									children: "Ritmo dos Adversários IA"
@@ -28206,18 +28945,18 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 	const lastVisibleLap = visibleLaps[visibleLaps.length - 1]?.lap || 5;
 	const currentVisibleMm = visibleLaps[0]?.rainMm ?? 0;
 	if (variant === "compact") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "bg-[#070709]/95 border border-white/10 rounded-2xl p-3 flex flex-col gap-2 shadow-inner",
+		className: "weather-radar-component bg-[#070709]/95 border border-[#38bdf8]/55 rounded-2xl p-3 flex flex-col gap-2 shadow-[inset_0_0_24px_rgba(56,189,248,0.16),0_0_18px_rgba(56,189,248,0.18)] ring-1 ring-[#38bdf8]/25 relative overflow-hidden shrink-0",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex flex-wrap items-center justify-between gap-2",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-center gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "w-6 h-6 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] flex items-center justify-center shrink-0",
+					className: "w-6 h-6 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/50 text-[#38bdf8] shadow-[inset_0_0_10px_rgba(56,189,248,0.25),0_0_10px_rgba(56,189,248,0.25)] flex items-center justify-center shrink-0",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CloudRain, { className: "w-3.5 h-3.5" })
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 					className: "text-[11px] font-display font-black italic uppercase text-white tracking-wide block leading-none",
 					children: [
-						"Radar · Próximas 5 Voltas (V.",
+						"Radar de Chuva · Próximas 5 Voltas (V.",
 						firstVisibleLap,
 						"–V.",
 						lastVisibleLap,
@@ -28226,12 +28965,12 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 					className: "text-[10px] font-mono text-[#8e8e9c] tabular-nums",
 					children: [
-						"Sorteio de Chuva: ",
+						"Chance de Chuva: ",
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
 							className: "text-[#38bdf8]",
 							children: [forecastData.baseRainChance, "%"]
 						}),
-						" · Agora: ",
+						" · Volume Atual: ",
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
 							className: "text-white",
 							children: [currentVisibleMm.toFixed(1), " mm"]
@@ -28248,7 +28987,7 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 						className: "text-blue-400",
-						children: "4.0+ mm: Pesada"
+						children: "≥ 4.0 mm: Pesada"
 					})
 				]
 			})]
@@ -28257,13 +28996,14 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 			children: visibleLaps.map((item) => {
 				const meta = getWeatherMeta(item.weather, item.rainMm);
 				const Icon = meta.Icon;
+				const isCurrent = currentLap > 0 && item.lap === currentLap;
 				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "rounded-lg px-2 py-1.5 border bg-[#14141c] border-white/5 text-center font-mono",
-					title: `Volta ${item.lap}: ${item.rainMm.toFixed(1)} mm (${forecastData.baseRainChance}% chance de chuva no GP)`,
+					className: `rounded-lg px-1.5 py-1.5 border text-center font-mono transition-all ${isCurrent ? "bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/50 shadow-md" : item.rainMm >= 4 ? "bg-[#121c2e] border-blue-500/40 shadow-[inset_0_0_10px_rgba(59,130,246,0.15)]" : item.rainMm >= .5 ? "bg-[#0f241a] border-emerald-500/40 shadow-[inset_0_0_10px_rgba(16,185,129,0.15)]" : "bg-[#14141c] border-[#38bdf8]/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.08)]"}`,
+					title: `Volta ${item.lap}: ${item.rainMm.toFixed(1)} mm (${item.weather})`,
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "text-[9px] text-[#8e8e9c] tabular-nums",
-							children: ["V.", item.lap]
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: `text-[9px] font-bold tabular-nums ${isCurrent ? "text-[#e6ff55]" : "text-[#8e8e9c]"}`,
+							children: isCurrent ? `V.${item.lap} (ATUAL)` : `V.${item.lap}`
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "flex justify-center my-0.5",
@@ -28283,13 +29023,13 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 		})]
 	});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 shadow-xl relative overflow-hidden",
+		className: "weather-radar-component bg-[#14141c] border border-[#38bdf8]/55 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 shadow-[inset_0_0_28px_rgba(56,189,248,0.16),0_0_22px_rgba(56,189,248,0.18)] ring-1 ring-[#38bdf8]/25 relative overflow-hidden",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2.5",
+			className: "flex flex-wrap items-center justify-between gap-2 border-b border-[#38bdf8]/20 pb-2.5",
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-center gap-2.5 min-w-0",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "w-8 h-8 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] flex items-center justify-center shrink-0",
+					className: "w-8 h-8 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/50 text-[#38bdf8] shadow-[inset_0_0_12px_rgba(56,189,248,0.28),0_0_12px_rgba(56,189,248,0.25)] flex items-center justify-center shrink-0",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CloudRain, { className: "w-4 h-4" })
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "min-w-0",
@@ -28301,15 +29041,15 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 								children: "Radar Meteorológico · Próximas 5 Voltas"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "text-[11px] font-mono text-[#38bdf8] font-bold tabular-nums px-2 py-0.5 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/30",
+								className: "text-[11px] font-mono text-[#38bdf8] font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/40 shadow-[inset_0_0_8px_rgba(56,189,248,0.2)]",
 								children: [
-									"🎲 Sorteio de Chuva na Corrida: ",
+									"🌧️ Chance de Chuva: ",
 									forecastData.baseRainChance,
 									"%"
 								]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "text-[11px] font-mono text-white font-bold tabular-nums px-2 py-0.5 rounded-full bg-white/5 border border-white/10",
+								className: "text-[11px] font-mono text-white font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-white/5 border border-white/15",
 								children: [
 									"💧 Pista Agora: ",
 									currentVisibleMm.toFixed(1),
@@ -28319,286 +29059,182 @@ var WeatherRadar = ({ track, raceIndex, season, raceMode, currentLap = 0, varian
 						]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-[11px] font-mono text-[#8e8e9c] truncate mt-0.5",
-						children: "A % define a chance no sorteio de chover na corrida · Os milímetros (mm) indicam o volume de água p/ escolha entre Chuva Leve ou Pesada"
+						children: "A % define a chance de chuva na corrida · Os milímetros (mm) indicam o volume de água p/ escolha entre Chuva Leve ou Pesada"
 					})]
 				})]
 			})
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "lg:col-span-3 bg-[#070709] border border-white/5 rounded-2xl p-3 flex flex-col justify-between gap-2",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between text-[10px] font-mono text-[#8e8e9c]",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "uppercase font-bold text-white",
-							children: "Doppler Autódromo"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "tabular-nums text-[#38bdf8]",
-							children: [
-								"Chance: ",
-								forecastData.baseRainChance,
-								"%"
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "relative w-28 h-28 mx-auto my-0.5 flex items-center justify-center",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-							viewBox: "0 0 120 120",
-							className: "w-full h-full",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("radialGradient", {
-									id: "dopplerRainCell",
-									cx: "50%",
-									cy: "50%",
-									r: "50%",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-											offset: "0%",
-											stopColor: inspectedLap.rainMm >= 4 ? "#3b82f6" : inspectedLap.rainMm >= .5 ? "#10b981" : "#38bdf8",
-											stopOpacity: "0.65"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-											offset: "65%",
-											stopColor: "#10b981",
-											stopOpacity: inspectedLap.rainMm >= .5 ? "0.32" : "0.08"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-											offset: "100%",
-											stopColor: "#070709",
-											stopOpacity: "0"
-										})
-									]
-								}) }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "60",
-									cy: "60",
-									r: "54",
-									fill: "#0b0d14",
-									stroke: "rgba(255,255,255,0.12)",
-									strokeWidth: "1"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "60",
-									cy: "60",
-									r: "38",
-									fill: "none",
-									stroke: "rgba(255,255,255,0.08)",
-									strokeDasharray: "3 3",
-									strokeWidth: "1"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "60",
-									cy: "60",
-									r: "20",
-									fill: "none",
-									stroke: "rgba(255,255,255,0.08)",
-									strokeWidth: "1"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-									x1: "6",
-									y1: "60",
-									x2: "114",
-									y2: "60",
-									stroke: "rgba(255,255,255,0.07)",
-									strokeWidth: "1"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-									x1: "60",
-									y1: "6",
-									x2: "60",
-									y2: "114",
-									stroke: "rgba(255,255,255,0.07)",
-									strokeWidth: "1"
-								}),
-								(() => {
-									const progress = inspectedLap.lap / Math.max(1, track.laps);
-									const cellX = 28 + progress * 62;
-									const cellY = 66 - Math.sin(progress * Math.PI) * 18;
-									const cellRadius = 14 + Math.min(1, inspectedLap.rainMm / 8) * 28;
-									return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-										cx: cellX,
-										cy: cellY,
-										r: cellRadius,
-										fill: "url(#dopplerRainCell)"
-									});
-								})(),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "60",
-									cy: "60",
-									r: "3.5",
-									fill: "#e6ff55"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-									cx: "60",
-									cy: "60",
-									r: "7",
-									fill: "none",
-									stroke: "#e6ff55",
-									strokeOpacity: "0.45",
-									strokeWidth: "1"
-								})
-							]
-						})
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-2 gap-1.5 text-[10px] font-mono bg-[#14141c] p-2 rounded-xl border border-white/5",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+			className: "bg-[#070709] border border-[#38bdf8]/35 rounded-2xl p-3 flex flex-col justify-between gap-2.5 shadow-[inset_0_0_20px_rgba(56,189,248,0.14)]",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono bg-[#14141c] p-2.5 rounded-xl border border-[#38bdf8]/20 shadow-[inset_0_0_10px_rgba(56,189,248,0.08)]",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "text-[#8e8e9c] block",
-							children: "Asfalto"
+							children: "Temperatura Asfalto"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
-							className: "text-white tabular-nums",
+							className: "text-white tabular-nums text-xs",
 							children: [inspectedLap.trackTempC, "°C"]
-						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						})] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[#8e8e9c] block",
+							children: "Vento no Autódromo"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
+							className: "text-white tabular-nums text-xs",
+							children: [inspectedLap.windKmh, " km/h"]
+						})] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-[#8e8e9c] block",
+							children: [
+								"Volume (Volta ",
+								inspectedLap.lap,
+								")"
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
+							className: "text-[#38bdf8] tabular-nums text-xs",
+							children: [inspectedLap.rainMm.toFixed(1), " mm"]
+						})] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "text-right",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-[#8e8e9c] block",
-								children: [
-									"Volume (V.",
-									inspectedLap.lap,
-									")"
-								]
+								children: "Chance de Chuva"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
-								className: "text-[#38bdf8] tabular-nums",
-								children: [inspectedLap.rainMm.toFixed(1), " mm"]
+								className: "text-[#38bdf8] tabular-nums text-xs",
+								children: [forecastData.baseRainChance, "%"]
 							})]
-						})]
-					})
-				]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "lg:col-span-9 bg-[#070709] border border-white/5 rounded-2xl p-3 flex flex-col justify-between gap-2.5",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-white font-bold uppercase",
-							children: "Volume de Chuva nas Próximas 5 Voltas (mm)"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap items-center gap-3 text-[10px] text-[#8e8e9c]",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-[#e6ff55]",
-									children: "■ 0.0 mm (Pista Seca)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-emerald-400",
-									children: "■ 0.5 a 3.9 mm (Pneu Chuva Leve)"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-blue-400",
-									children: "■ ≥ 4.0 mm (Pneu Chuva Pesada)"
-								})
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "relative w-full h-24 bg-[#0b0d14] rounded-xl border border-white/5 overflow-hidden",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-							viewBox: "0 0 600 100",
-							preserveAspectRatio: "none",
-							className: "w-full h-full",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
-									id: "precipAreaGrad5",
-									x1: "0",
-									y1: "0",
-									x2: "0",
-									y2: "1",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-											offset: "0%",
-											stopColor: "#3b82f6",
-											stopOpacity: "0.42"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-											offset: "55%",
-											stopColor: "#10b981",
-											stopOpacity: "0.2"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
-											offset: "100%",
-											stopColor: "#070709",
-											stopOpacity: "0.0"
-										})
-									]
-								}) }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-									x1: "28",
-									y1: "54",
-									x2: "572",
-									y2: "54",
-									stroke: "rgba(59,130,246,0.28)",
-									strokeDasharray: "4 4",
-									strokeWidth: "1"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-									x1: "28",
-									y1: "82",
-									x2: "572",
-									y2: "82",
-									stroke: "rgba(16,185,129,0.25)",
-									strokeDasharray: "4 4",
-									strokeWidth: "1"
-								}),
-								chartGeometry.areaPath && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-									d: chartGeometry.areaPath,
-									fill: "url(#precipAreaGrad5)"
-								}),
-								chartGeometry.linePath && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
-									d: chartGeometry.linePath,
-									fill: "none",
-									stroke: "#38bdf8",
-									strokeWidth: "2.5",
-									strokeLinecap: "round",
-									strokeLinejoin: "round"
-								}),
-								chartGeometry.points.map(({ x, y, item }) => {
-									const isSelected = item.lap === inspectedLap.lap;
-									const dotColor = item.rainMm >= 4 ? "#3b82f6" : item.rainMm >= .5 ? "#10b981" : item.weather === "Nublado" ? "#38bdf8" : "#e6ff55";
-									return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("g", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-										cx: x,
-										cy: y,
-										r: isSelected ? 5 : 3.5,
-										fill: dotColor,
-										stroke: "#070709",
-										strokeWidth: "1.5"
-									}) }, item.lap);
-								})
-							]
 						})
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "grid grid-cols-5 gap-2",
-						children: visibleLaps.map((item) => {
-							const meta = getWeatherMeta(item.weather, item.rainMm);
-							const Icon = meta.Icon;
-							const isSelected = item.lap === inspectedLap.lap;
-							const isCurrent = currentLap > 0 && item.lap === currentLap;
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: () => setSelectedLapNum(item.lap),
-								className: `min-h-[64px] px-2 py-1.5 rounded-xl border font-mono text-center transition-all cursor-pointer flex flex-col items-center justify-between ${isSelected ? "bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white" : isCurrent ? "bg-[#281926] border-[#ff5f8f] text-white" : "bg-[#14141c] border-white/10 text-slate-300 hover:border-white/30"}`,
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono pt-1",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-white font-bold uppercase",
+						children: "Volume de Chuva nas Próximas 5 Voltas (mm)"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center gap-3 text-[10px] text-[#8e8e9c]",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-[#e6ff55]",
+								children: "■ 0.0 mm (Pista Seca)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-emerald-400",
+								children: "■ 0.5 a 3.9 mm (Pneu Chuva Leve)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-blue-400",
+								children: "■ ≥ 4.0 mm (Pneu Chuva Pesada)"
+							})
+						]
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "relative w-full h-28 bg-[#0b0d14] rounded-xl border border-[#38bdf8]/30 shadow-[inset_0_0_18px_rgba(56,189,248,0.16)] overflow-hidden",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 600 100",
+						preserveAspectRatio: "none",
+						className: "w-full h-full",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+								id: "precipAreaGrad5",
+								x1: "0",
+								y1: "0",
+								x2: "0",
+								y2: "1",
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] font-bold tabular-nums",
-										children: isCurrent ? `ATUAL (V.${item.lap})` : `VOLTA ${item.lap}`
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+										offset: "0%",
+										stopColor: "#3b82f6",
+										stopOpacity: "0.42"
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, {
-										className: "w-4 h-4 my-0.5",
-										style: { color: meta.color }
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+										offset: "55%",
+										stopColor: "#10b981",
+										stopOpacity: "0.2"
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "text-xs font-bold tabular-nums",
-										style: { color: meta.color },
-										children: [item.rainMm.toFixed(1), " mm"]
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+										offset: "100%",
+										stopColor: "#070709",
+										stopOpacity: "0.0"
 									})
 								]
-							}, item.lap);
-						})
+							}) }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: "28",
+								y1: "54",
+								x2: "572",
+								y2: "54",
+								stroke: "rgba(59,130,246,0.28)",
+								strokeDasharray: "4 4",
+								strokeWidth: "1"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: "28",
+								y1: "82",
+								x2: "572",
+								y2: "82",
+								stroke: "rgba(16,185,129,0.25)",
+								strokeDasharray: "4 4",
+								strokeWidth: "1"
+							}),
+							chartGeometry.areaPath && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: chartGeometry.areaPath,
+								fill: "url(#precipAreaGrad5)"
+							}),
+							chartGeometry.linePath && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: chartGeometry.linePath,
+								fill: "none",
+								stroke: "#38bdf8",
+								strokeWidth: "2.5",
+								strokeLinecap: "round",
+								strokeLinejoin: "round"
+							}),
+							chartGeometry.points.map(({ x, y, item }) => {
+								const isSelected = item.lap === inspectedLap.lap;
+								const dotColor = item.rainMm >= 4 ? "#3b82f6" : item.rainMm >= .5 ? "#10b981" : item.weather === "Nublado" ? "#38bdf8" : "#e6ff55";
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("g", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+									cx: x,
+									cy: y,
+									r: isSelected ? 5 : 3.5,
+									fill: dotColor,
+									stroke: "#070709",
+									strokeWidth: "1.5"
+								}) }, item.lap);
+							})
+						]
 					})
-				]
-			})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "grid grid-cols-5 gap-2",
+					children: visibleLaps.map((item) => {
+						const meta = getWeatherMeta(item.weather, item.rainMm);
+						const Icon = meta.Icon;
+						const isSelected = item.lap === inspectedLap.lap;
+						const isCurrent = currentLap > 0 && item.lap === currentLap;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSelectedLapNum(item.lap),
+							className: `min-h-[64px] px-2 py-1.5 rounded-xl border font-mono text-center transition-all cursor-pointer flex flex-col items-center justify-between ${isSelected ? "bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white" : isCurrent ? "bg-[#281926] border-[#ff5f8f] text-white" : "bg-[#14141c] border-white/10 text-slate-300 hover:border-white/30"}`,
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] font-bold tabular-nums",
+									children: isCurrent ? `ATUAL (V.${item.lap})` : `VOLTA ${item.lap}`
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, {
+									className: "w-4 h-4 my-0.5",
+									style: { color: meta.color }
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-xs font-bold tabular-nums",
+									style: { color: meta.color },
+									children: [item.rainMm.toFixed(1), " mm"]
+								})
+							]
+						}, item.lap);
+					})
+				})
+			]
 		})]
 	});
 };
@@ -91733,13 +92369,14 @@ function App() {
 	const [drivingStyle, setDrivingStyle] = (0, import_react.useState)("equilibrado");
 	const [autoPitMode, setAutoPitMode] = (0, import_react.useState)("conservador");
 	const [forcePitNextLap, setForcePitNextLap] = (0, import_react.useState)(false);
-	const [simSpeed, setSimSpeed] = (0, import_react.useState)(1);
+	const [simSpeed, setSimSpeed] = (0, import_react.useState)(() => gameSettings.simulationSpeed || 1);
 	const [showSeasonSummaryDetails, setShowSeasonSummaryDetails] = (0, import_react.useState)(false);
 	const [qualifyingResults, setQualifyingResults] = (0, import_react.useState)([]);
 	const [isQualifyingRunning, setIsQualifyingRunning] = (0, import_react.useState)(false);
 	const [showQualiSummaryModal, setShowQualiSummaryModal] = (0, import_react.useState)(false);
 	const [isRacing, setIsRacing] = (0, import_react.useState)(false);
 	const [currentLap, setCurrentLap] = (0, import_react.useState)(0);
+	const [lapProgress, setLapProgress] = (0, import_react.useState)(0);
 	const [liveWeather, setLiveWeather] = (0, import_react.useState)("Seco");
 	const liveWeatherRef = (0, import_react.useRef)("Seco");
 	const [weatherChangeAlert, setWeatherChangeAlert] = (0, import_react.useState)(null);
@@ -91818,10 +92455,11 @@ function App() {
 	const autoPitModeRef = (0, import_react.useRef)("conservador");
 	const forcePitRef = (0, import_react.useRef)(false);
 	const drivingStyleRef = (0, import_react.useRef)("equilibrado");
-	const simSpeedRef = (0, import_react.useRef)(1);
+	const simSpeedRef = (0, import_react.useRef)(simSpeed);
 	const nextPitTireRef = (0, import_react.useRef)("Duro");
 	const raceModeRef = (0, import_react.useRef)(raceMode);
 	const raceIntervalRef = (0, import_react.useRef)(null);
+	const raceRafRef = (0, import_react.useRef)(null);
 	(0, import_react.useEffect)(() => {
 		drivingStyleRef.current = drivingStyle;
 	}, [drivingStyle]);
@@ -92621,6 +93259,7 @@ function App() {
 		setGameState("race");
 		setIsRacing(true);
 		setCurrentLap(0);
+		setLapProgress(0);
 		setRaceEventsLog([]);
 		setPostRaceResult(null);
 		setForcePitNextLap(false);
@@ -92715,6 +93354,7 @@ function App() {
 	const runLiveRaceSimulation = (initialGrid, track) => {
 		if (!driver) return;
 		if (raceIntervalRef.current) clearTimeout(raceIntervalRef.current);
+		if (raceRafRef.current) cancelAnimationFrame(raceRafRef.current);
 		let lap = 0;
 		let cars = initialGrid.map((c) => ({ ...c }));
 		const totalLaps = track.laps;
@@ -92725,10 +93365,11 @@ function App() {
 		liveWeatherRef.current = currentRaceWeather;
 		const baseWearUnit = 100 / totalLaps;
 		const allRaceEvents = [];
+		setCurrentLap(0);
+		setLapProgress(0);
 		const stepLap = () => {
 			lap += 1;
 			if (lap <= totalLaps) {
-				setCurrentLap(lap);
 				const lapEvents = [];
 				const remainingLaps = totalLaps - lap;
 				const isStrategicMode = raceModeRef.current === "estrategico";
@@ -93142,23 +93783,49 @@ function App() {
 				});
 				allRaceEvents.push(...lapEvents);
 				setRacePositions([...cars]);
-				setRaceEventsLog((prev) => [...lapEvents, ...prev].slice(0, 6));
-				const getLapDelay = () => {
-					if (cars.find((c) => c.isPlayer)?.dnf) return 160;
-					if (raceModeRef.current === "estrategico") {
-						const targetTotalMs = simSpeedRef.current === 2 ? 64e3 : 92e3;
-						return Math.max(900, Math.min(4800, Math.round(targetTotalMs / totalLaps)));
-					}
-					return simSpeedRef.current === 2 ? 380 : 750;
+				const getLapDurationMs = () => {
+					if (cars.find((c) => c.isPlayer)?.dnf) return 280;
+					const speedMultiplier = simSpeedRef.current || 1;
+					return Math.round(1e4 / speedMultiplier);
 				};
-				raceIntervalRef.current = setTimeout(stepLap, getLapDelay());
+				let currentProgress = 0;
+				let lastFrameTime = performance.now();
+				let eventsCommitted = false;
+				const animateLapProgress = (now) => {
+					const dt = Math.max(0, now - lastFrameTime);
+					lastFrameTime = now;
+					const lapDuration = getLapDurationMs();
+					currentProgress += dt / lapDuration;
+					if (!eventsCommitted && currentProgress >= .48) {
+						eventsCommitted = true;
+						setRaceEventsLog((prev) => [...lapEvents, ...prev].slice(0, 6));
+					}
+					if (currentProgress < 1) {
+						setLapProgress(currentProgress);
+						raceRafRef.current = requestAnimationFrame(animateLapProgress);
+					} else {
+						if (!eventsCommitted) {
+							eventsCommitted = true;
+							setRaceEventsLog((prev) => [...lapEvents, ...prev].slice(0, 6));
+						}
+						setCurrentLap(lap);
+						if (lap < totalLaps) {
+							setLapProgress(0);
+							stepLap();
+						} else {
+							setLapProgress(1);
+							finishRaceActions(cars, track, allRaceEvents);
+						}
+					}
+				};
+				raceRafRef.current = requestAnimationFrame(animateLapProgress);
 			} else finishRaceActions(cars, track, allRaceEvents);
 		};
-		const initialDelay = raceModeRef.current === "estrategico" ? Math.max(900, Math.min(4800, Math.round((simSpeedRef.current === 2 ? 64e3 : 92e3) / totalLaps))) : 750;
-		raceIntervalRef.current = setTimeout(stepLap, initialDelay);
+		stepLap();
 	};
 	const finishRaceActions = (finalCars, track, allRaceEvents = []) => {
 		if (!driver) return;
+		if (raceRafRef.current) cancelAnimationFrame(raceRafRef.current);
 		setIsRacing(false);
 		setHighlightIndex(0);
 		const pointsTable = [
@@ -94232,7 +94899,7 @@ function App() {
 						})
 					}),
 					isCreatingDriver && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/85 backdrop-blur-md overflow-hidden",
+						className: "fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto custom-scrollbar",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
 							initial: {
 								scale: .95,
@@ -94242,254 +94909,262 @@ function App() {
 								scale: 1,
 								opacity: 1
 							},
-							className: "max-w-lg w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl my-auto overflow-hidden flex flex-col justify-between gap-3",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
-									className: "text-xl font-display font-black italic uppercase text-[#e6ff55] mb-0.5",
-									children: ["Novo Piloto // Slot ", creatingSlotId + 1]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-[#8e8e9c] text-[11px] mb-2.5 font-mono",
+							className: "max-w-xl w-full max-h-[92vh] sm:max-h-[95vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl my-auto flex flex-col justify-between gap-3 relative overflow-hidden text-white",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "shrink-0 pb-2 border-b border-white/10 relative z-10 flex items-start justify-between gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+									className: "text-xl font-display font-black italic uppercase text-[#e6ff55] leading-tight",
+									children: ["Novo Piloto // Slot 0", creatingSlotId + 1]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-[#8e8e9c] text-[11px] font-mono",
 									children: "Personalize os dados do piloto e configure a pintura vetorial do seu capacete."
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "bg-[#070709] border border-white/5 rounded-2xl p-2.5 flex items-center justify-center gap-4",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HelmetVector, {
-										primaryColor: newHelmetPrimary,
-										secondaryColor: newHelmetSecondary,
-										className: "w-14 h-14 sm:w-16 sm:h-16 shrink-0"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "text-left",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[10px] font-mono text-[#e6ff55] uppercase block font-bold",
-											children: "Prévia Oficial do Capacete"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[11px] font-mono text-[#8e8e9c]",
-											children: "Escolha as cores abaixo para personalizar"
-										})]
-									})]
-								})
-							] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+								})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setIsCreatingDriver(false),
+									className: "p-1.5 rounded-xl bg-[#070709] border border-white/10 text-[#8e8e9c] hover:text-white transition-all cursor-pointer shrink-0",
+									title: "Fechar",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 								onSubmit: handleCreateDriver,
-								className: "space-y-2.5",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-										className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1",
-										children: "Nome do Piloto"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-										type: "text",
-										name: "driverName",
-										defaultValue: "Lucas Serra",
-										required: true,
-										className: "w-full min-h-[42px] bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-[#e6ff55]"
-									})] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-										className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1",
-										children: "Nacionalidade"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-										name: "nationality",
-										className: "w-full min-h-[42px] bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Brasil 🇧🇷",
-												children: "Brasil 🇧🇷"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Portugal 🇵🇹",
-												children: "Portugal 🇵🇹"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Argentina 🇦🇷",
-												children: "Argentina 🇦🇷"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Itália 🇮🇹",
-												children: "Itália 🇮🇹"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Reino Unido 🇬🇧",
-												children: "Reino Unido 🇬🇧"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "França 🇫🇷",
-												children: "França 🇫🇷"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Espanha 🇪🇸",
-												children: "Espanha 🇪🇸"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-												value: "Alemanha 🇩🇪",
-												children: "Alemanha 🇩🇪"
-											})
-										]
-									})] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "grid grid-cols-2 gap-2.5",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-hidden",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1.5 space-y-3",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "bg-[#070709] border border-white/5 rounded-2xl p-2.5 flex items-center justify-center gap-4",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HelmetVector, {
+												primaryColor: newHelmetPrimary,
+												secondaryColor: newHelmetSecondary,
+												className: "w-12 h-12 sm:w-16 sm:h-16 shrink-0"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "text-left",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[10px] font-mono text-[#e6ff55] uppercase block font-bold",
+													children: "Prévia Oficial do Capacete"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[11px] font-mono text-[#8e8e9c]",
+													children: "Escolha as cores abaixo para personalizar"
+												})]
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 											className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1",
-											children: "Cor Principal"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-											className: "flex items-center gap-2 bg-[#070709] border border-white/10 hover:border-[#e6ff55] rounded-xl p-2 cursor-pointer",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-												type: "color",
-												value: newHelmetPrimary,
-												onChange: (e) => setNewHelmetPrimary(e.target.value),
-												className: "w-8 h-7 bg-transparent cursor-pointer rounded"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-xs font-mono text-slate-300 uppercase",
-												children: newHelmetPrimary
-											})]
-										})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+											children: "Nome do Piloto"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: "text",
+											name: "driverName",
+											defaultValue: "Lucas Serra",
+											required: true,
+											className: "w-full min-h-[42px] bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-[#e6ff55]"
+										})] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 											className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1",
-											children: "Faixas / Detalhes"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-											className: "flex items-center gap-2 bg-[#070709] border border-white/10 hover:border-[#e6ff55] rounded-xl p-2 cursor-pointer",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-												type: "color",
-												value: newHelmetSecondary,
-												onChange: (e) => setNewHelmetSecondary(e.target.value),
-												className: "w-8 h-7 bg-transparent cursor-pointer rounded"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-xs font-mono text-slate-300 uppercase",
-												children: newHelmetSecondary
-											})]
-										})] })]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center justify-between gap-2",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-												className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#e6ff55]",
-												children: "Escolha sua Equipe Inicial no Kart (Veja o Carro e Bônus)"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[9px] font-mono text-[#8e8e9c]",
-												children: "3 Escuderias Oficiais"
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
-											children: TEAMS.filter((t) => t.category === "kart").map((t) => {
-												const isSelected = newDriverTeamId === t.id;
-												const bonuses = getTeamBonusBadges(t);
-												return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-													type: "button",
-													onClick: () => setNewDriverTeamId(t.id),
-													className: `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${isSelected ? "bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/35 text-white shadow-md" : "bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white"}`,
-													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "flex items-center justify-between gap-1 w-full",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "text-[11px] font-display font-black italic uppercase truncate",
-																style: { color: t.color },
-																children: t.name
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-																className: "text-[9px] font-mono text-white bg-black/50 px-1.5 py-0.5 rounded border border-white/10 shrink-0",
-																children: ["Chassi ", t.carPerformance]
-															})]
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "bg-black/50 rounded-lg p-1.5 border border-white/5 flex items-center justify-center h-12 overflow-hidden",
-															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryCarVector, {
-																category: "kart",
-																teamColor: t.color,
-																helmetColor: newHelmetPrimary,
-																className: "w-24 h-10 object-contain"
-															})
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[9px] font-mono text-slate-300 truncate",
-															title: t.bonusType,
-															children: t.bonusType
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "flex flex-wrap gap-1 pt-0.5",
-															children: bonuses.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-																className: `text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${b.colorClass}`,
-																children: [
-																	"+",
-																	b.val,
-																	" ",
-																	b.short
-																]
-															}, b.key))
-														})
-													]
-												}, t.id);
-											})
-										})]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											children: "Nacionalidade"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+											name: "nationality",
+											className: "w-full min-h-[42px] bg-[#070709] border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Brasil 🇧🇷",
+													children: "Brasil 🇧🇷"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Portugal 🇵🇹",
+													children: "Portugal 🇵🇹"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Argentina 🇦🇷",
+													children: "Argentina 🇦🇷"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Itália 🇮🇹",
+													children: "Itália 🇮🇹"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Reino Unido 🇬🇧",
+													children: "Reino Unido 🇬🇧"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "França 🇫🇷",
+													children: "França 🇫🇷"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Espanha 🇪🇸",
+													children: "Espanha 🇪🇸"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													value: "Alemanha 🇩🇪",
+													children: "Alemanha 🇩🇪"
+												})
+											]
+										})] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "grid grid-cols-2 gap-2.5",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+												className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1",
+												children: "Cor Principal"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+												className: "flex items-center gap-2 bg-[#070709] border border-white/10 hover:border-[#e6ff55] rounded-xl p-2 cursor-pointer",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "color",
+													value: newHelmetPrimary,
+													onChange: (e) => setNewHelmetPrimary(e.target.value),
+													className: "w-8 h-7 bg-transparent cursor-pointer rounded"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-xs font-mono text-slate-300 uppercase",
+													children: newHelmetPrimary
+												})]
+											})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+												className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1",
+												children: "Faixas / Detalhes"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+												className: "flex items-center gap-2 bg-[#070709] border border-white/10 hover:border-[#e6ff55] rounded-xl p-2 cursor-pointer",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "color",
+													value: newHelmetSecondary,
+													onChange: (e) => setNewHelmetSecondary(e.target.value),
+													className: "w-8 h-7 bg-transparent cursor-pointer rounded"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-xs font-mono text-slate-300 uppercase",
+													children: newHelmetSecondary
+												})]
+											})] })]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 												className: "flex items-center justify-between gap-2",
 												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 													className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#e6ff55]",
-													children: "Modo de Corrida Inicial (Escolha para sua Carreira)"
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-													className: "text-[9px] font-mono text-[#8e8e9c] flex items-center gap-1",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-3 h-3 text-[#ff5f8f]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fixo durante a corrida" })]
+													children: "Escolha sua Equipe Inicial no Kart (Veja o Carro e Bônus)"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[9px] font-mono text-[#8e8e9c]",
+													children: "3 Escuderias Oficiais"
 												})]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "grid grid-cols-2 gap-2",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-													type: "button",
-													onClick: () => setNewDriverRaceMode("rapido"),
-													className: `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${newDriverRaceMode === "rapido" ? "bg-[#e6ff55]/15 border-[#e6ff55] ring-2 ring-[#e6ff55]/35 text-white shadow-md" : "bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white"}`,
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center justify-between gap-1",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#e6ff55]",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Modo Rápido" })]
-														}), newDriverRaceMode === "rapido" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: "text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#e6ff55] text-black",
-															children: "ESCOLHIDO"
-														})]
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-														className: "text-[10px] font-mono text-slate-300 mt-1 leading-snug",
-														children: "Corridas aceleradas (~20s) e paradas automáticas < 25%."
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
+												children: TEAMS.filter((t) => t.category === "kart").map((t) => {
+													const isSelected = newDriverTeamId === t.id;
+													const bonuses = getTeamBonusBadges(t);
+													return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														onClick: () => setNewDriverTeamId(t.id),
+														className: `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${isSelected ? "bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/35 text-white shadow-md" : "bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white"}`,
+														children: [
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "flex items-center justify-between gap-1 w-full",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "text-[11px] font-display font-black italic uppercase truncate",
+																	style: { color: t.color },
+																	children: t.name
+																}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																	className: "text-[9px] font-mono text-white bg-black/50 px-1.5 py-0.5 rounded border border-white/10 shrink-0",
+																	children: ["Chassi ", t.carPerformance]
+																})]
+															}),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																className: "bg-black/50 rounded-lg p-1.5 border border-white/5 flex items-center justify-center h-12 overflow-hidden",
+																children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryCarVector, {
+																	category: "kart",
+																	teamColor: t.color,
+																	helmetColor: newHelmetPrimary,
+																	className: "w-24 h-10 object-contain"
+																})
+															}),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																className: "text-[9px] font-mono text-slate-300 truncate",
+																title: t.bonusType,
+																children: t.bonusType
+															}),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																className: "flex flex-wrap gap-1 pt-0.5",
+																children: bonuses.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																	className: `text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border ${b.colorClass}`,
+																	children: [
+																		"+",
+																		b.val,
+																		" ",
+																		b.short
+																	]
+																}, b.key))
+															})
+														]
+													}, t.id);
+												})
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "flex items-center justify-between gap-2",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+														className: "block text-[10px] font-mono font-bold uppercase tracking-wider text-[#e6ff55]",
+														children: "Modo de Corrida Inicial (Escolha para sua Carreira)"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "text-[9px] font-mono text-[#8e8e9c] flex items-center gap-1",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-3 h-3 text-[#ff5f8f]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fixo durante a corrida" })]
 													})]
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-													type: "button",
-													onClick: () => setNewDriverRaceMode("estrategico"),
-													className: `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${newDriverRaceMode === "estrategico" ? "bg-[#38bdf8]/15 border-[#38bdf8] ring-2 ring-[#38bdf8]/35 text-white shadow-md" : "bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white"}`,
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center justify-between gap-1",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#38bdf8]",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timer, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Modo Estratégico" })]
-														}), newDriverRaceMode === "estrategico" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: "text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#38bdf8] text-black",
-															children: "ESCOLHIDO"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "grid grid-cols-2 gap-2",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														onClick: () => setNewDriverRaceMode("rapido"),
+														className: `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${newDriverRaceMode === "rapido" ? "bg-[#e6ff55]/15 border-[#e6ff55] ring-2 ring-[#e6ff55]/35 text-white shadow-md" : "bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white"}`,
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex items-center justify-between gap-1",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																className: "text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#e6ff55]",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Modo Rápido" })]
+															}), newDriverRaceMode === "rapido" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																className: "text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#e6ff55] text-black",
+																children: "ESCOLHIDO"
+															})]
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+															className: "text-[10px] font-mono text-slate-300 mt-1 leading-snug",
+															children: "Corridas aceleradas (~20s) e paradas automáticas < 25%."
 														})]
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-														className: "text-[10px] font-mono text-slate-300 mt-1 leading-snug",
-														children: "1 a 2 min, 1-2 paradas oficiais, pneus de chuva e riscos reais."
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														onClick: () => setNewDriverRaceMode("estrategico"),
+														className: `p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${newDriverRaceMode === "estrategico" ? "bg-[#38bdf8]/15 border-[#38bdf8] ring-2 ring-[#38bdf8]/35 text-white shadow-md" : "bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white"}`,
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex items-center justify-between gap-1",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																className: "text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#38bdf8]",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Timer, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Modo Estratégico" })]
+															}), newDriverRaceMode === "estrategico" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																className: "text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#38bdf8] text-black",
+																children: "ESCOLHIDO"
+															})]
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+															className: "text-[10px] font-mono text-slate-300 mt-1 leading-snug",
+															children: "1 a 2 min, 1-2 paradas oficiais, pneus de chuva e riscos reais."
+														})]
 													})]
-												})]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-												className: "text-[10px] font-mono text-[#8e8e9c] leading-tight",
-												children: "💡 Pode ser alterado depois no Paddock ou antes da largada. Não pode ser alterado durante a corrida."
-											})
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex gap-2.5 pt-1 relative z-30",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											type: "button",
-											onClick: () => setIsCreatingDriver(false),
-											className: "flex-1 min-h-[46px] bg-[#1e1e28] hover:bg-[#282836] text-white font-display font-black italic uppercase py-2.5 rounded-xl text-xs sm:text-sm transition-colors cursor-pointer border border-white/10",
-											children: "Cancelar"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											type: "submit",
-											className: "flex-1 min-h-[46px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-2.5 rounded-xl shadow-lg shadow-[#e6ff55]/20 cursor-pointer text-xs sm:text-sm",
-											children: "Iniciar Carreira"
-										})]
-									})
-								]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+													className: "text-[10px] font-mono text-[#8e8e9c] leading-tight",
+													children: "💡 Pode ser alterado depois no Paddock ou antes da largada. Não pode ser alterado durante a corrida."
+												})
+											]
+										})
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex gap-2.5 pt-2 border-t border-white/10 shrink-0 relative z-30",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setIsCreatingDriver(false),
+										className: "flex-1 min-h-[46px] bg-[#1e1e28] hover:bg-[#282836] text-white font-display font-black italic uppercase py-2.5 rounded-xl text-xs sm:text-sm transition-colors cursor-pointer border border-white/10",
+										children: "Cancelar"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "submit",
+										className: "flex-1 min-h-[46px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-2.5 rounded-xl shadow-lg shadow-[#e6ff55]/20 cursor-pointer text-xs sm:text-sm font-bold",
+										children: "Iniciar Carreira"
+									})]
+								})]
 							})]
 						})
 					}),
@@ -95060,11 +95735,11 @@ function App() {
 																});
 															})()]
 														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "w-full flex-1 min-h-0 flex items-center justify-center bg-black/50 rounded-2xl p-2 sm:p-3 border border-white/5 overflow-hidden",
+															className: "w-full flex-1 min-h-[140px] flex flex-col items-center justify-center bg-black/50 rounded-2xl p-2 sm:p-3 border border-white/5 overflow-hidden",
 															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrackMapVector, {
 																svgPath: currentTrack.svgPath,
 																accentColor: "#e6ff55",
-																className: "w-full h-full max-h-[160px]",
+																className: "w-full h-36 sm:h-44",
 																showDirectionArrow: true
 															})
 														})]
@@ -95898,7 +96573,7 @@ function App() {
 														] })]
 													})]
 												}), calendarViewMode === "preparacao" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex-1 min-h-0 overflow-y-auto pr-1.5 pb-4 flex flex-col gap-3.5",
+													className: "flex-1 min-h-0 overflow-y-auto pr-1.5 pb-6 flex flex-col gap-3.5 custom-scrollbar",
 													children: [
 														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 															className: "bg-[#14141c] border border-[#e6ff55]/40 rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0 relative z-20",
@@ -95955,20 +96630,23 @@ function App() {
 																] })]
 															})]
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WeatherRadar, {
-															track: currentTrack,
-															raceIndex: currentRaceIndex,
-															season: currentSeason,
-															raceMode,
-															startingTire,
-															nextPitTire,
-															onSelectStartingTire: handleSelectStartingTire,
-															onSelectNextPitTire: handleSelectNextPitTire,
-															onToggleRaceMode: handleToggleRaceMode,
-															variant: "full"
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+															className: "shrink-0 w-full",
+															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WeatherRadar, {
+																track: currentTrack,
+																raceIndex: currentRaceIndex,
+																season: currentSeason,
+																raceMode,
+																startingTire,
+																nextPitTire,
+																onSelectStartingTire: handleSelectStartingTire,
+																onSelectNextPitTire: handleSelectNextPitTire,
+																onToggleRaceMode: handleToggleRaceMode,
+																variant: "full"
+															})
 														}),
 														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: `grid gap-3.5 ${isWidescreenMode ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1"}`,
+															className: `grid gap-3.5 shrink-0 ${isWidescreenMode ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1"}`,
 															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 																className: `${isWidescreenMode ? "lg:col-span-5" : ""} bg-[#14141c] border border-white/5 rounded-2xl p-4 flex flex-col justify-between gap-3.5 shadow-xl`,
 																children: [
@@ -97487,8 +98165,9 @@ function App() {
 																			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryCarVector, {
 																				category: driver.category,
 																				teamColor,
-																				secondaryColor: "#ffffff",
+																				secondaryColor: isPlayer ? driver.helmetSecondaryColor || "#ffffff" : "#ffffff",
 																				helmetColor: isPlayer ? driver.helmetColor : "#facc15",
+																				helmetSecondaryColor: isPlayer ? driver.helmetSecondaryColor || "#1e3a8a" : "#1e3a8a",
 																				className: "w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.85)]"
 																			})
 																		}), startLineStage === "lights_out" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
@@ -97522,19 +98201,20 @@ function App() {
 																	})]
 																}),
 																/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-																	className: "w-full text-center border-t border-white/10 pt-1.5 relative z-10",
-																	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																		className: `text-xs font-display font-black italic uppercase truncate ${isPlayer ? "text-[#e6ff55]" : "text-white"}`,
-																		children: car.driverName
+																	className: "w-full border-t border-white/10 pt-1.5 relative z-10 flex items-center justify-center gap-1.5",
+																	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HelmetVector, {
+																		primaryColor: isPlayer ? driver.helmetColor : teamColor,
+																		secondaryColor: isPlayer ? driver.helmetSecondaryColor || "#1e3a8a" : "#ffffff",
+																		className: "w-5 h-5 shrink-0 object-contain"
 																	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-																		className: "text-[10px] font-mono text-[#8e8e9c] truncate",
-																		children: [
-																			"Pneu ",
-																			car.tireCompound,
-																			" (",
-																			getTireStripeLabel(car.tireCompound),
-																			")"
-																		]
+																		className: "min-w-0 text-left",
+																		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																			className: `text-xs font-display font-black italic uppercase truncate leading-tight ${isPlayer ? "text-[#e6ff55]" : "text-white"}`,
+																			children: car.driverName
+																		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																			className: "text-[9px] font-mono text-[#8e8e9c] truncate leading-tight",
+																			children: ["Pneu ", car.tireCompound]
+																		})]
 																	})]
 																})
 															]
@@ -97578,7 +98258,11 @@ function App() {
 															"aria-hidden": "true",
 															children: "·"
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [liveForecast.baseRainChance, "% Chuva"] })
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+															"Chance de Chuva: ",
+															liveForecast.baseRainChance,
+															"%"
+														] })
 													]
 												});
 											})()
@@ -97589,12 +98273,12 @@ function App() {
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 											type: "button",
 											onClick: () => setRaceLeftTab("comandos"),
-											className: `flex-1 sm:flex-initial min-h-[34px] py-1 px-2.5 rounded-lg text-[11px] font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 ${raceLeftTab === "comandos" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1. Comandos & Pista" })]
+											className: `flex-1 sm:flex-initial min-h-[34px] py-1 px-3 rounded-lg text-[11px] font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 ${raceLeftTab === "comandos" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1. GPS & Comandos de Box" })]
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 											type: "button",
 											onClick: () => setRaceLeftTab("radio"),
-											className: `flex-1 sm:flex-initial min-h-[34px] py-1 px-2.5 rounded-lg text-[11px] font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 ${raceLeftTab === "radio" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
+											className: `flex-1 sm:flex-initial min-h-[34px] py-1 px-3 rounded-lg text-[11px] font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-1.5 ${raceLeftTab === "radio" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "2. Classificação (20)" })]
 										})]
 									}),
@@ -97602,12 +98286,19 @@ function App() {
 										className: "flex flex-wrap items-center justify-between sm:justify-end gap-2 font-mono w-full lg:w-auto min-w-0",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 											className: "flex items-center gap-1.5",
-											children: [renderRaceModeToggle(), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-												type: "button",
-												onClick: () => setSimSpeed((prev) => prev === 1 ? 2 : 1),
-												className: `min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-bold border cursor-pointer flex items-center gap-1 transition-all shadow-md shrink-0 ${simSpeed === 2 ? "bg-[#e6ff55] border-[#e6ff55] text-black" : "bg-[#191924] border-white/15 text-white hover:border-[#e6ff55]"}`,
-												title: "Alternar Velocidade da Corrida (1x / 2x)",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FastForward, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [simSpeed, "x"] })]
+											children: [renderRaceModeToggle(), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex items-center gap-0.5 bg-[#070709] p-1 rounded-xl border border-white/15 shadow-md shrink-0",
+												title: "Velocidade da Corrida (1x = 10s/volta, 2x = 5s/volta, 3x = 3.3s/volta)",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FastForward, { className: "w-3.5 h-3.5 text-[#e6ff55] ml-1 mr-0.5 shrink-0" }), [
+													1,
+													2,
+													3
+												].map((spd) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setSimSpeed(spd),
+													className: `min-h-[26px] px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold cursor-pointer transition-all ${simSpeed === spd ? "bg-[#e6ff55] text-black shadow-sm" : "text-[#8e8e9c] hover:text-white"}`,
+													children: [spd, "x"]
+												}, spd))]
 											})]
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 											className: "flex items-center gap-2.5 shrink-0",
@@ -97619,7 +98310,7 @@ function App() {
 														children: "Posição"
 													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 														className: "text-sm sm:text-lg font-display font-black italic text-white tabular-nums leading-tight",
-														children: ["P", playerRaceCar?.pos || "-"]
+														children: ["P", playerRaceCar ? lapProgress < .48 ? playerRaceCar.prevPos || playerRaceCar.pos : playerRaceCar.pos : "-"]
 													})]
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "w-px h-5 bg-white/10" }),
@@ -97627,7 +98318,7 @@ function App() {
 													className: "text-right",
 													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 														className: "text-[8px] text-[#8e8e9c] uppercase leading-none font-mono",
-														children: "Voltas"
+														children: "Voltas (P1)"
 													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 														className: "text-sm sm:text-lg font-display font-black italic text-[#e6ff55] tabular-nums leading-tight",
 														children: [
@@ -97644,47 +98335,116 @@ function App() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 								className: "flex-1 min-h-0 flex flex-col overflow-hidden",
-								children: raceLeftTab === "comandos" && playerRaceCar ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-y-auto lg:overflow-hidden",
+								children: raceLeftTab !== "radio" && playerRaceCar ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-3 overflow-y-auto custom-scrollbar pr-0.5",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "lg:col-span-6 bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-lg",
+										className: "w-full shrink-0 lg:shrink lg:col-span-6 lg:h-full lg:min-h-0 bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-lg lg:overflow-y-auto custom-scrollbar",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "flex items-center justify-between text-xs font-mono text-[#8e8e9c]",
+												className: "flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#8e8e9c] shrink-0",
 												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 													className: "uppercase font-display font-black italic text-sm text-white flex items-center gap-2",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Activity, { className: "w-4 h-4 text-[#e6ff55]" }), "GPS DO CIRCUITO & TELEMETRIA AO VIVO"]
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Última Volta: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-													className: playerRaceCar.dnf ? "text-[#ff5f8f]" : "text-[#e6ff55]",
-													children: playerRaceCar.lastLapTime
-												})] })]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "flex-1 min-h-[125px] bg-[#070709] rounded-2xl p-3.5 border border-white/5 flex flex-col items-center justify-center gap-2.5",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrackMapVector, {
-													svgPath: currentTrack.svgPath,
-													accentColor: currentTeam.color,
-													isRacing: isRacing && !playerRaceCar.dnf,
-													playerColor: playerRaceCar.dnf ? "#ff5f8f" : "#e6ff55",
-													className: "w-full h-24 sm:h-32"
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Activity, { className: "w-4 h-4 text-[#e6ff55]" }), "GPS DO CIRCUITO (20 PILOTOS AO VIVO)"]
 												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex flex-wrap items-center justify-center gap-2.5 text-xs font-mono text-[#8e8e9c]",
+													className: "flex items-center gap-2",
 													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Posição Atual: ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Volta P1: ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
 															className: "text-[#e6ff55]",
-															children: ["P", playerRaceCar.pos]
+															children: [Math.round(lapProgress * 100), "%"]
 														})] }),
 														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Diferença p/ Líder: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Última: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
 															className: playerRaceCar.dnf ? "text-[#ff5f8f]" : "text-white",
-															children: playerRaceCar.gap
-														})] }),
-														playerRaceCar.statusTag && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: `px-2 py-0.5 rounded-full border font-bold ${playerRaceCar.dnf || playerRaceCar.statusTag.includes("💥") || playerRaceCar.statusTag.includes("🌀") || playerRaceCar.statusTag.includes("⚠️") ? "bg-[#ff5f8f]/20 text-[#ff5f8f] border-[#ff5f8f]/40" : "bg-[#191924] text-[#e6ff55] border-white/10"}`,
-															children: playerRaceCar.statusTag
+															children: playerRaceCar.lastLapTime
 														})] })
 													]
 												})]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "w-full flex-1 min-h-[200px] sm:min-h-[230px] bg-[#070709] rounded-2xl p-3 sm:p-4 border border-white/10 flex flex-col justify-between gap-2 relative overflow-hidden",
+												children: [
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: "w-full flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-[#8e8e9c] z-10 shrink-0",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex flex-wrap items-center gap-1.5",
+															children: [
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "px-1.5 py-0.5 rounded bg-[#facc15] text-black font-black",
+																	children: "P1"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "px-1.5 py-0.5 rounded bg-[#38bdf8] text-black font-black",
+																	children: "P2"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "px-1.5 py-0.5 rounded bg-[#ff5f8f] text-black font-black",
+																	children: "P3"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "px-1.5 py-0.5 rounded bg-[#e6ff55] text-black font-black border border-white",
+																	children: "VOCÊ"
+																})
+															]
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+															className: "text-[#e6ff55] flex items-center gap-1 font-bold",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3 h-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Brilho Lateral = Ultrapassagem" })]
+														})]
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+														className: "w-full flex-1 min-h-[150px] sm:min-h-[175px] flex items-center justify-center",
+														children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrackMapVector, {
+															svgPath: currentTrack.svgPath,
+															accentColor: currentTeam.color,
+															isRacing,
+															playerColor: playerRaceCar.dnf ? "#ff5f8f" : "#e6ff55",
+															racePositions,
+															lapProgress,
+															teams: TEAMS,
+															currentLap,
+															totalLaps: currentTrack.laps,
+															className: "w-full h-36 sm:h-44"
+														})
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: "space-y-1.5 z-10 shrink-0",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+															className: "w-full h-1.5 bg-[#14141c] rounded-full overflow-hidden border border-white/5",
+															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																className: "h-full bg-gradient-to-r from-[#38bdf8] via-[#e6ff55] to-[#facc15] transition-none",
+																style: { width: `${Math.min(100, Math.max(0, lapProgress * 100))}%` }
+															})
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#8e8e9c]",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "flex items-center gap-2",
+																children: [
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Sua Posição: ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
+																		className: "text-[#e6ff55]",
+																		children: ["P", lapProgress < .48 ? playerRaceCar.prevPos || playerRaceCar.pos : playerRaceCar.pos]
+																	})] }),
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Dif. Líder: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+																		className: playerRaceCar.dnf ? "text-[#ff5f8f]" : "text-white",
+																		children: playerRaceCar.gap
+																	})] })
+																]
+															}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "flex items-center gap-2",
+																children: [
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Ultrapassagens: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+																		className: "text-[#38bdf8]",
+																		children: playerRaceCar.overtakesCount || 0
+																	})] }),
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Box: ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
+																		className: "text-white",
+																		children: [playerRaceCar.pitStops, " PIT"]
+																	})] })
+																]
+															})]
+														})]
+													})
+												]
 											}),
 											raceEventsLog[0] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 												className: `px-3 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 shrink-0 ${raceEventsLog[0].type === "incident" ? "bg-[#ff5f8f]/15 border-[#ff5f8f]/40 text-rose-200" : raceEventsLog[0].type === "weather" ? "bg-[#38bdf8]/20 border-[#38bdf8]/60 text-sky-200" : raceEventsLog[0].type === "overtake" ? "bg-[#e6ff55]/15 border-[#e6ff55]/40 text-[#e6ff55]" : "bg-[#070709] border-white/10 text-slate-300"}`,
@@ -97696,66 +98456,6 @@ function App() {
 													children: raceEventsLog[0].description
 												})]
 											}),
-											raceMode === "estrategico" && (() => {
-												const isRain = liveWeather === "Chuva Leve" || liveWeather === "Chuva Pesada" || liveWeather === "Chuva";
-												const liveForecast = buildRaceWeatherForecast(currentTrack, currentRaceIndex, currentSeason, raceMode);
-												const currentLapMm = liveForecast.laps[Math.max(0, (currentLap || 1) - 1)]?.rainMm ?? liveForecast.initialRainMm;
-												return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "bg-[#070709] p-2 rounded-xl border border-white/10 grid grid-cols-2 xl:grid-cols-4 gap-1.5 text-[10px] font-mono shrink-0",
-													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "p-1.5 rounded-lg border min-w-0 bg-[#14141c] border-white/10 text-slate-300",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "uppercase opacity-75 truncate",
-																children: "Volume de Chuva"
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-																className: "font-bold text-[#38bdf8] truncate",
-																children: [
-																	currentLapMm.toFixed(1),
-																	" mm (",
-																	liveForecast.baseRainChance,
-																	"%)"
-																]
-															})]
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: `p-1.5 rounded-lg border min-w-0 ${isRain ? "bg-blue-500/15 border-blue-400/40 text-blue-300" : "bg-[#14141c] border-white/10 text-slate-300"}`,
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "uppercase opacity-75 truncate",
-																children: "Ultrapassagem"
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "font-bold truncate",
-																children: isRain ? "Pista Molhada" : "Pista Seca"
-															})]
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "p-1.5 rounded-lg border min-w-0 bg-[#14141c] border-white/10 text-slate-300",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "uppercase opacity-75 truncate",
-																children: "Pneu Atual"
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-																className: "font-bold text-white truncate",
-																children: [
-																	playerRaceCar.tireCompound,
-																	" (",
-																	playerRaceCar.tireHealth,
-																	"%)"
-																]
-															})]
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "p-1.5 rounded-lg border min-w-0 bg-[#14141c] border-white/10 text-slate-300",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "uppercase opacity-75 truncate",
-																children: "Confiabilidade Motor"
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "font-bold truncate",
-																children: "Desgaste Ativo"
-															})]
-														})
-													]
-												});
-											})(),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WeatherRadar, {
 												track: currentTrack,
 												raceIndex: currentRaceIndex,
@@ -97765,64 +98465,13 @@ function App() {
 												nextPitTire,
 												onSelectNextPitTire: handleSelectNextPitTire,
 												variant: "compact"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "grid grid-cols-4 gap-2 text-center font-mono text-xs shrink-0",
-												children: [
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "bg-[#070709] p-2 rounded-xl border border-white/5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[10px] text-[#8e8e9c] uppercase",
-															children: "Sua Posição"
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "text-base font-display font-black italic text-[#e6ff55] tabular-nums mt-0.5",
-															children: ["P", playerRaceCar.pos]
-														})]
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "bg-[#070709] p-2 rounded-xl border border-white/5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[10px] text-[#8e8e9c] uppercase",
-															children: "Melhor Volta"
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-xs sm:text-sm font-bold text-purple-300 tabular-nums mt-1",
-															children: playerRaceCar.bestLapTimeStr || playerRaceCar.lastLapTime
-														})]
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "bg-[#070709] p-2 rounded-xl border border-white/5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[10px] text-[#8e8e9c] uppercase",
-															children: "Ultrapassagens"
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-sm font-bold text-[#38bdf8] tabular-nums mt-0.5",
-															children: playerRaceCar.overtakesCount || 0
-														})]
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "bg-[#070709] p-2 rounded-xl border border-white/5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[10px] text-[#8e8e9c] uppercase",
-															children: "Paradas Box"
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "text-sm font-bold text-white tabular-nums mt-0.5",
-															children: [playerRaceCar.pitStops, " PIT"]
-														})]
-													})
-												]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-												type: "button",
-												onClick: () => setRaceLeftTab("radio"),
-												className: "w-full min-h-[40px] py-2 bg-[#191924] hover:bg-[#252535] text-[#e6ff55] font-display font-black italic uppercase text-xs rounded-xl border border-[#e6ff55]/30 cursor-pointer flex items-center justify-center gap-2 shrink-0",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-4 h-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Ver Página 2: Classificação Ao Vivo dos 20 Carros →" })]
 											})
 										]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "lg:col-span-6 bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-lg",
+										className: "w-full shrink-0 lg:shrink lg:col-span-6 lg:h-full lg:min-h-0 bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-lg lg:overflow-y-auto custom-scrollbar",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "flex items-center justify-between border-b border-white/5 pb-1.5",
+												className: "flex items-center justify-between border-b border-white/5 pb-1.5 shrink-0",
 												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 													className: "text-xs sm:text-sm font-display font-black italic uppercase text-white flex items-center gap-2",
 													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wrench, { className: "w-4 h-4 text-[#e6ff55]" }), "ESTRATEGISTA DE PIT WALL & TROCA DE PNEUS"]
@@ -98046,9 +98695,20 @@ function App() {
 															className: `w-6 h-5 rounded-md flex items-center justify-center text-[10px] shrink-0 tabular-nums ${posBadgeStyle}`,
 															children: car.dnf ? "OUT" : `P${car.pos}`
 														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HelmetVector, {
+															primaryColor: car.isPlayer ? driver.helmetColor : carTeam?.color || "#facc15",
+															secondaryColor: car.isPlayer ? driver.helmetSecondaryColor || "#1e3a8a" : "#ffffff",
+															className: "w-5 h-5 shrink-0 object-contain"
+														}),
 														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "w-1.5 h-3.5 rounded-full shrink-0",
-															style: { backgroundColor: carTeam?.color || "#64748b" }
+															className: "hidden sm:flex w-10 h-5 shrink-0 items-center justify-center",
+															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryCarVector, {
+																category: driver.category,
+																teamColor: carTeam?.color || "#64748b",
+																secondaryColor: car.isPlayer ? driver.helmetSecondaryColor || "#ffffff" : "#ffffff",
+																helmetColor: car.isPlayer ? driver.helmetColor : "#facc15",
+																className: "w-full h-full object-contain"
+															})
 														}),
 														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 															className: `truncate font-semibold text-[11px] sm:text-xs ${car.isPlayer ? "text-[#e6ff55]" : "text-white"}`,
@@ -98107,391 +98767,475 @@ function App() {
 							})
 						]
 					}),
-					gameState === "result" && postRaceResult && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
-						initial: { opacity: 0 },
-						animate: { opacity: 1 },
-						exit: { opacity: 0 },
-						transition: { duration: .3 },
-						className: "fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/92 backdrop-blur-xl overflow-hidden",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#e6ff55]/15 via-black/80 to-black pointer-events-none" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
-							initial: {
-								scale: .94,
-								opacity: 0,
-								y: 15
-							},
-							animate: {
-								scale: 1,
-								opacity: 1,
-								y: 0
-							},
-							className: "max-w-2xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-[0_0_60px_rgba(0,0,0,0.9)] text-center my-auto flex flex-col justify-between gap-3 relative z-10 overflow-hidden",
+					gameState === "result" && postRaceResult && (() => {
+						const catTracks = driver ? TRACKS.filter((t) => t.category === driver.category) : [];
+						const isSeasonFinale = catTracks.length > 0 && currentRaceIndex >= catTracks.length - 1;
+						const sortedLiveStandings = [...driverStandings].sort((a, b) => {
+							if (b.points !== a.points) return b.points - a.points;
+							if (b.wins !== a.wins) return b.wins - a.wins;
+							return b.podiums - a.podiums;
+						});
+						const livePlayerRank = driver ? sortedLiveStandings.findIndex((d) => d.driverName === driver.name) + 1 : 99;
+						const isChampionshipVictory = isSeasonFinale && livePlayerRank === 1;
+						const isRaceVictory = postRaceResult.position === 1;
+						const showConfettiCelebration = isChampionshipVictory || isRaceVictory || isSeasonFinale && livePlayerRank <= 3;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
+							initial: { opacity: 0 },
+							animate: { opacity: 1 },
+							exit: { opacity: 0 },
+							transition: { duration: .3 },
+							className: "fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/92 backdrop-blur-xl overflow-y-auto custom-scrollbar",
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "space-y-2.5 shrink-0 relative z-20",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] font-mono uppercase tracking-widest text-[#e6ff55] font-bold px-3 py-0.5 rounded-full bg-[#e6ff55]/10 border border-[#e6ff55]/30 inline-block mb-1",
-										children: "🏆 RESULTADO OFICIAL DO GP 🏆"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-										className: "text-xl sm:text-2xl font-display font-black italic uppercase text-white leading-tight truncate",
-										children: currentTrack.name
-									})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center gap-2 bg-[#070709] p-1.5 rounded-2xl border border-white/10",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-											type: "button",
-											onClick: () => setResultViewMode("podio"),
-											className: `flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-2 ${resultViewMode === "podio" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-4 h-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Pódio & Destaques" })]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-											type: "button",
-											onClick: () => setResultViewMode("financas_metas"),
-											className: `flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-2 ${resultViewMode === "financas_metas" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DollarSign, { className: "w-4 h-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-												"Premiação & Metas (",
-												postRaceResult.sponsorBonuses?.filter((s) => s.achieved).length || 0,
-												"/6)"
-											] })]
-										})]
-									})]
-								}),
-								resultViewMode === "podio" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "space-y-3 my-auto",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#e6ff55]/15 via-black/80 to-black pointer-events-none" }),
+								showConfettiCelebration && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VictoryConfettiParticles, { intensity: isChampionshipVictory ? "championship" : "standard" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
+									initial: {
+										scale: .94,
+										opacity: 0,
+										y: 15
+									},
+									animate: {
+										scale: 1,
+										opacity: 1,
+										y: 0
+									},
+									className: "max-w-2xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-[0_0_60px_rgba(0,0,0,0.9)] text-center my-auto flex flex-col justify-between gap-3 relative z-10 overflow-y-auto custom-scrollbar",
 									children: [
 										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "grid grid-cols-3 gap-3 items-end pt-2 px-2",
-											children: [
-												postRaceResult.podium[1] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex flex-col items-center",
+											className: "space-y-2.5 shrink-0 relative z-20",
+											children: [isChampionshipVictory ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
+												initial: {
+													scale: .9,
+													opacity: 0
+												},
+												animate: {
+													scale: 1,
+													opacity: 1
+												},
+												transition: {
+													type: "spring",
+													stiffness: 280,
+													damping: 20
+												},
+												className: "bg-gradient-to-r from-[#facc15]/20 via-[#e6ff55]/25 to-[#facc15]/20 border-2 border-[#facc15] rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-center gap-3 shadow-[0_0_30px_rgba(250,204,21,0.25)]",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChampionshipTrophyVector, {
+													className: "w-16 h-20 sm:w-20 sm:h-24 shrink-0 drop-shadow-[0_0_18px_rgba(250,204,21,0.65)]",
+													accentColor: "#e6ff55",
+													label: "CAMPEÃO"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "text-center sm:text-left",
 													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-5 h-5 text-[#38bdf8] mb-1" }),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-xs font-display font-black italic uppercase text-white truncate max-w-full",
-															children: postRaceResult.podium[1].driverName
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+															className: "text-[10px] font-mono uppercase tracking-widest text-black bg-[#facc15] font-black px-2.5 py-0.5 rounded-full inline-block mb-1",
+															children: "👑 TÍTULO DO CAMPEONATO CONQUISTADO 👑"
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[10px] font-mono text-[#38bdf8] font-bold mb-1",
-															children: "+18 pts"
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+															className: "text-lg sm:text-2xl font-display font-black italic uppercase text-[#e6ff55] leading-tight",
+															children: [
+																"CAMPEÃO DA TEMPORADA ",
+																currentSeason,
+																" (",
+																driver?.category.toUpperCase(),
+																")!"
+															]
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "w-full h-16 bg-gradient-to-b from-[#182838] to-[#0d121b] border-t-4 border-[#38bdf8] rounded-t-xl flex flex-col items-center justify-center p-2",
-															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "text-lg font-display font-black italic text-[#38bdf8]",
-																children: "2º"
-															})
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+															className: "text-[11px] font-mono text-white/90",
+															children: [
+																driver?.name,
+																" encerra o campeonato em 1º Lugar Geral no ",
+																currentTrack.name,
+																"!"
+															]
 														})
 													]
-												}),
-												postRaceResult.podium[0] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex flex-col items-center",
-													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-6 h-6 text-[#e6ff55] mb-1" }),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-xs sm:text-sm font-display font-black italic uppercase text-[#e6ff55] truncate max-w-full",
-															children: postRaceResult.podium[0].driverName
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[11px] font-mono text-[#e6ff55] font-bold mb-1",
-															children: "+25 pts"
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "w-full h-24 bg-gradient-to-b from-[#2e3318] to-[#12140b] border-t-4 border-[#e6ff55] rounded-t-xl flex flex-col items-center justify-center p-2",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "text-2xl font-display font-black italic text-[#e6ff55]",
-																children: "1º"
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "text-[9px] font-mono font-bold text-[#e6ff55] uppercase",
-																children: "VENCEDOR"
-															})]
-														})
-													]
-												}),
-												postRaceResult.podium[2] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex flex-col items-center",
-													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-5 h-5 text-[#ff5f8f] mb-1" }),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-xs font-display font-black italic uppercase text-white truncate max-w-full",
-															children: postRaceResult.podium[2].driverName
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "text-[10px] font-mono text-[#ff5f8f] font-bold mb-1",
-															children: "+15 pts"
-														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-															className: "w-full h-14 bg-gradient-to-b from-[#2a1a24] to-[#100d12] border-t-4 border-[#ff5f8f] rounded-t-xl flex flex-col items-center justify-center p-2",
-															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "text-base font-display font-black italic text-[#ff5f8f]",
-																children: "3º"
-															})
-														})
-													]
-												})
-											]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "grid grid-cols-2 gap-2.5 text-left font-mono",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: `p-3 rounded-2xl border ${postRaceResult.fastestLapBonusWon ? "bg-[#e6ff55]/10 border-[#e6ff55]/50" : "bg-[#070709] border-white/5"}`,
-												children: [
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center justify-between text-[10px] mb-0.5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-[#e6ff55] font-bold flex items-center gap-1",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5" }), " MELHOR VOLTA"]
-														}), postRaceResult.fastestLapBonusWon && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: "px-2 py-0.5 bg-[#e6ff55] text-black font-black text-[9px] rounded-full",
-															children: "+1 PT · +2 XP"
-														})]
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-														className: "text-xs sm:text-sm font-bold text-white truncate",
-														children: postRaceResult.fastestLap?.driverName
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "text-[11px] text-[#8e8e9c]",
-														children: ["Tempo: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-															className: "text-[#e6ff55]",
-															children: postRaceResult.fastestLap?.lapTime
-														})]
-													})
-												]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: `p-3 rounded-2xl border ${postRaceResult.mostOvertakesBonusWon ? "bg-[#ff5f8f]/10 border-[#ff5f8f]/50" : "bg-[#070709] border-white/5"}`,
-												children: [
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center justify-between text-[10px] mb-0.5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-															className: "text-[#ff5f8f] font-bold flex items-center gap-1",
-															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flame, { className: "w-3.5 h-3.5" }), " PILOTO DO DIA"]
-														}), postRaceResult.mostOvertakesBonusWon && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: "px-2 py-0.5 bg-[#ff5f8f] text-black font-black text-[9px] rounded-full",
-															children: "+2 XP EXTRA"
-														})]
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-														className: "text-xs sm:text-sm font-bold text-white truncate",
-														children: postRaceResult.mostOvertakes?.driverName
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "text-[11px] text-[#8e8e9c]",
-														children: ["Ultrapassagens: ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
-															className: "text-white",
-															children: ["+", postRaceResult.mostOvertakes?.count || 0]
-														})]
-													})
-												]
+												})]
+											}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-[10px] font-mono uppercase tracking-widest text-[#e6ff55] font-bold px-3 py-0.5 rounded-full bg-[#e6ff55]/10 border border-[#e6ff55]/30 inline-block mb-1",
+												children: "🏆 RESULTADO OFICIAL DO GP 🏆"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+												className: "text-xl sm:text-2xl font-display font-black italic uppercase text-white leading-tight truncate",
+												children: currentTrack.name
+											})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex items-center gap-2 bg-[#070709] p-1.5 rounded-2xl border border-white/10",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setResultViewMode("podio"),
+													className: `flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-2 ${resultViewMode === "podio" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-4 h-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Pódio & Destaques" })]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setResultViewMode("financas_metas"),
+													className: `flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-display font-black italic uppercase cursor-pointer transition-all flex items-center justify-center gap-2 ${resultViewMode === "financas_metas" ? "bg-[#e6ff55] text-black shadow-md" : "text-[#8e8e9c] hover:text-white"}`,
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DollarSign, { className: "w-4 h-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+														"Premiação & Metas (",
+														postRaceResult.sponsorBonuses?.filter((s) => s.achieved).length || 0,
+														"/6)"
+													] })]
+												})]
 											})]
 										}),
-										postRaceResult.highlights && postRaceResult.highlights.length > 0 && (() => {
-											const totalHighlights = postRaceResult.highlights.length;
-											const safeIdx = (highlightIndex % totalHighlights + totalHighlights) % totalHighlights;
-											const currentMoment = postRaceResult.highlights[safeIdx];
-											const accentColor = currentMoment.category === "win_overtake" ? "border-[#e6ff55]/40 bg-[#e6ff55]/5 text-[#e6ff55]" : currentMoment.category === "fastest_lap" ? "border-[#38bdf8]/40 bg-[#38bdf8]/5 text-[#38bdf8]" : currentMoment.category === "incident" ? "border-[#ff5f8f]/40 bg-[#ff5f8f]/5 text-[#ff5f8f]" : "border-emerald-400/40 bg-emerald-400/5 text-emerald-400";
-											return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "bg-[#070709] p-3 rounded-2xl border border-white/10 text-left relative overflow-hidden",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex items-center justify-between gap-2 mb-2",
+										resultViewMode === "podio" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "space-y-3 my-auto",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "grid grid-cols-3 gap-3 items-end pt-2 px-2",
+													children: [
+														postRaceResult.podium[1] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex flex-col items-center",
+															children: [
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-5 h-5 text-[#38bdf8] mb-1" }),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "text-xs font-display font-black italic uppercase text-white truncate max-w-full",
+																	children: postRaceResult.podium[1].driverName
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "text-[10px] font-mono text-[#38bdf8] font-bold mb-1",
+																	children: "+18 pts"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "w-full h-16 bg-gradient-to-b from-[#182838] to-[#0d121b] border-t-4 border-[#38bdf8] rounded-t-xl flex flex-col items-center justify-center p-2",
+																	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																		className: "text-lg font-display font-black italic text-[#38bdf8]",
+																		children: "2º"
+																	})
+																})
+															]
+														}),
+														postRaceResult.podium[0] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex flex-col items-center",
+															children: [
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
+																	initial: {
+																		scale: .75,
+																		y: 8
+																	},
+																	animate: {
+																		scale: 1,
+																		y: 0
+																	},
+																	transition: {
+																		type: "spring",
+																		stiffness: 300,
+																		damping: 16
+																	},
+																	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChampionshipTrophyVector, {
+																		className: "w-14 h-16 sm:w-16 sm:h-20 mb-0.5 drop-shadow-[0_0_16px_rgba(250,204,21,0.55)]",
+																		accentColor: "#e6ff55",
+																		label: isChampionshipVictory ? "CAMPEÃO" : "1º GP"
+																	})
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "text-xs sm:text-sm font-display font-black italic uppercase text-[#e6ff55] truncate max-w-full",
+																	children: postRaceResult.podium[0].driverName
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "text-[11px] font-mono text-[#e6ff55] font-bold mb-1",
+																	children: "+25 pts"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																	className: "w-full h-24 bg-gradient-to-b from-[#2e3318] to-[#12140b] border-t-4 border-[#e6ff55] rounded-t-xl flex flex-col items-center justify-center p-2 shadow-[0_0_25px_rgba(230,255,85,0.2)]",
+																	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																		className: "text-2xl font-display font-black italic text-[#e6ff55]",
+																		children: "1º"
+																	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																		className: "text-[9px] font-mono font-bold text-[#e6ff55] uppercase",
+																		children: isChampionshipVictory ? "CAMPEÃO" : "VENCEDOR"
+																	})]
+																})
+															]
+														}),
+														postRaceResult.podium[2] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex flex-col items-center",
+															children: [
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-5 h-5 text-[#ff5f8f] mb-1" }),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "text-xs font-display font-black italic uppercase text-white truncate max-w-full",
+																	children: postRaceResult.podium[2].driverName
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "text-[10px] font-mono text-[#ff5f8f] font-bold mb-1",
+																	children: "+15 pts"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																	className: "w-full h-14 bg-gradient-to-b from-[#2a1a24] to-[#100d12] border-t-4 border-[#ff5f8f] rounded-t-xl flex flex-col items-center justify-center p-2",
+																	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																		className: "text-base font-display font-black italic text-[#ff5f8f]",
+																		children: "3º"
+																	})
+																})
+															]
+														})
+													]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "grid grid-cols-2 gap-2.5 text-left font-mono",
 													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center gap-1.5",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(History, { className: "w-3.5 h-3.5 text-[#e6ff55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-															className: "text-[10px] font-mono font-black uppercase tracking-wider text-white",
-															children: "3 Momentos Mais Importantes da Corrida"
-														})]
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center gap-1",
+														className: `p-3 rounded-2xl border ${postRaceResult.fastestLapBonusWon ? "bg-[#e6ff55]/10 border-[#e6ff55]/50" : "bg-[#070709] border-white/5"}`,
 														children: [
-															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-																type: "button",
-																onClick: () => setHighlightIndex((prev) => (prev - 1 + totalHighlights) % totalHighlights),
-																className: "w-6 h-6 rounded-lg bg-[#121217] hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors",
-																"aria-label": "Momento anterior",
-																children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "w-3.5 h-3.5" })
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "flex items-center justify-between text-[10px] mb-0.5",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																	className: "text-[#e6ff55] font-bold flex items-center gap-1",
+																	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "w-3.5 h-3.5" }), " MELHOR VOLTA"]
+																}), postRaceResult.fastestLapBonusWon && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "px-2 py-0.5 bg-[#e6ff55] text-black font-black text-[9px] rounded-full",
+																	children: "+1 PT · +2 XP"
+																})]
 															}),
 															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-																className: "flex items-center gap-1 px-1.5",
-																children: postRaceResult.highlights.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-																	type: "button",
-																	onClick: () => setHighlightIndex(i),
-																	className: `h-1.5 rounded-full transition-all ${i === safeIdx ? "w-5 bg-[#e6ff55]" : "w-1.5 bg-white/20 hover:bg-white/40"}`,
-																	"aria-label": `Momento ${i + 1}`
-																}, h.id))
+																className: "text-xs sm:text-sm font-bold text-white truncate",
+																children: postRaceResult.fastestLap?.driverName
 															}),
-															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-																type: "button",
-																onClick: () => setHighlightIndex((prev) => (prev + 1) % totalHighlights),
-																className: "w-6 h-6 rounded-lg bg-[#121217] hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors",
-																"aria-label": "Próximo momento",
-																children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-3.5 h-3.5" })
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "text-[11px] text-[#8e8e9c]",
+																children: ["Tempo: ", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+																	className: "text-[#e6ff55]",
+																	children: postRaceResult.fastestLap?.lapTime
+																})]
+															})
+														]
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: `p-3 rounded-2xl border ${postRaceResult.mostOvertakesBonusWon ? "bg-[#ff5f8f]/10 border-[#ff5f8f]/50" : "bg-[#070709] border-white/5"}`,
+														children: [
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "flex items-center justify-between text-[10px] mb-0.5",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																	className: "text-[#ff5f8f] font-bold flex items-center gap-1",
+																	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flame, { className: "w-3.5 h-3.5" }), " PILOTO DO DIA"]
+																}), postRaceResult.mostOvertakesBonusWon && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "px-2 py-0.5 bg-[#ff5f8f] text-black font-black text-[9px] rounded-full",
+																	children: "+2 XP EXTRA"
+																})]
+															}),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																className: "text-xs sm:text-sm font-bold text-white truncate",
+																children: postRaceResult.mostOvertakes?.driverName
+															}),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "text-[11px] text-[#8e8e9c]",
+																children: ["Ultrapassagens: ", /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("strong", {
+																	className: "text-white",
+																	children: ["+", postRaceResult.mostOvertakes?.count || 0]
+																})]
 															})
 														]
 													})]
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AnimatePresence, {
-													mode: "wait",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
-														initial: {
-															opacity: 0,
-															x: 14
-														},
-														animate: {
-															opacity: 1,
-															x: 0
-														},
-														exit: {
-															opacity: 0,
-															x: -14
-														},
-														transition: { duration: .18 },
-														className: `p-2.5 rounded-xl border ${accentColor}`,
+												}),
+												postRaceResult.highlights && postRaceResult.highlights.length > 0 && (() => {
+													const totalHighlights = postRaceResult.highlights.length;
+													const safeIdx = (highlightIndex % totalHighlights + totalHighlights) % totalHighlights;
+													const currentMoment = postRaceResult.highlights[safeIdx];
+													const accentColor = currentMoment.category === "win_overtake" ? "border-[#e6ff55]/40 bg-[#e6ff55]/5 text-[#e6ff55]" : currentMoment.category === "fastest_lap" ? "border-[#38bdf8]/40 bg-[#38bdf8]/5 text-[#38bdf8]" : currentMoment.category === "incident" ? "border-[#ff5f8f]/40 bg-[#ff5f8f]/5 text-[#ff5f8f]" : "border-emerald-400/40 bg-emerald-400/5 text-emerald-400";
+													return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: "bg-[#070709] p-3 rounded-2xl border border-white/10 text-left relative overflow-hidden",
 														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-															className: "flex items-center justify-between gap-2 mb-1",
+															className: "flex items-center justify-between gap-2 mb-2",
 															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-																className: "flex items-center gap-1.5 min-w-0",
-																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-																	className: "px-1.5 py-0.5 rounded bg-black/50 border border-white/10 text-[9px] font-mono font-black uppercase tracking-wider text-white shrink-0",
-																	children: [
-																		"#",
-																		safeIdx + 1,
-																		"/",
-																		totalHighlights,
-																		" · ",
-																		currentMoment.lapLabel
-																	]
-																}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																	className: "text-xs font-display font-black italic uppercase text-white truncate",
-																	children: currentMoment.title
+																className: "flex items-center gap-1.5",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(History, { className: "w-3.5 h-3.5 text-[#e6ff55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "text-[10px] font-mono font-black uppercase tracking-wider text-white",
+																	children: "3 Momentos Mais Importantes da Corrida"
 																})]
-															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-																className: "px-2 py-0.5 rounded-full bg-black/40 border border-current/30 text-[9px] font-mono font-bold uppercase shrink-0",
-																children: currentMoment.badge
+															}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																className: "flex items-center gap-1",
+																children: [
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+																		type: "button",
+																		onClick: () => setHighlightIndex((prev) => (prev - 1 + totalHighlights) % totalHighlights),
+																		className: "w-6 h-6 rounded-lg bg-[#121217] hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors",
+																		"aria-label": "Momento anterior",
+																		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "w-3.5 h-3.5" })
+																	}),
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+																		className: "flex items-center gap-1 px-1.5",
+																		children: postRaceResult.highlights.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+																			type: "button",
+																			onClick: () => setHighlightIndex(i),
+																			className: `h-1.5 rounded-full transition-all ${i === safeIdx ? "w-5 bg-[#e6ff55]" : "w-1.5 bg-white/20 hover:bg-white/40"}`,
+																			"aria-label": `Momento ${i + 1}`
+																		}, h.id))
+																	}),
+																	/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+																		type: "button",
+																		onClick: () => setHighlightIndex((prev) => (prev + 1) % totalHighlights),
+																		className: "w-6 h-6 rounded-lg bg-[#121217] hover:bg-white/10 border border-white/10 flex items-center justify-center text-white transition-colors",
+																		"aria-label": "Próximo momento",
+																		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-3.5 h-3.5" })
+																	})
+																]
 															})]
-														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-															className: "text-[11px] font-mono text-white/90 leading-snug line-clamp-2",
-															children: currentMoment.description
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AnimatePresence, {
+															mode: "wait",
+															children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
+																initial: {
+																	opacity: 0,
+																	x: 14
+																},
+																animate: {
+																	opacity: 1,
+																	x: 0
+																},
+																exit: {
+																	opacity: 0,
+																	x: -14
+																},
+																transition: { duration: .18 },
+																className: `p-2.5 rounded-xl border ${accentColor}`,
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																	className: "flex items-center justify-between gap-2 mb-1",
+																	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																		className: "flex items-center gap-1.5 min-w-0",
+																		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																			className: "px-1.5 py-0.5 rounded bg-black/50 border border-white/10 text-[9px] font-mono font-black uppercase tracking-wider text-white shrink-0",
+																			children: [
+																				"#",
+																				safeIdx + 1,
+																				"/",
+																				totalHighlights,
+																				" · ",
+																				currentMoment.lapLabel
+																			]
+																		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																			className: "text-xs font-display font-black italic uppercase text-white truncate",
+																			children: currentMoment.title
+																		})]
+																	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																		className: "px-2 py-0.5 rounded-full bg-black/40 border border-current/30 text-[9px] font-mono font-bold uppercase shrink-0",
+																		children: currentMoment.badge
+																	})]
+																}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+																	className: "text-[11px] font-mono text-white/90 leading-snug line-clamp-2",
+																	children: currentMoment.description
+																})]
+															}, currentMoment.id)
 														})]
-													}, currentMoment.id)
-												})]
-											});
-										})(),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "bg-[#070709] p-3.5 rounded-2xl border border-white/5 grid grid-cols-3 gap-2 font-mono text-xs",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-													className: "text-[10px] text-[#8e8e9c] uppercase",
-													children: "Sua Chegada"
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "text-base font-display font-black italic text-white",
+													});
+												})(),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "bg-[#070709] p-3.5 rounded-2xl border border-white/5 grid grid-cols-3 gap-2 font-mono text-xs",
 													children: [
-														"P",
-														postRaceResult.position,
-														" (",
-														postRaceResult.pitStops,
-														" Pit)"
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+															className: "text-[10px] text-[#8e8e9c] uppercase",
+															children: "Sua Chegada"
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "text-base font-display font-black italic text-white",
+															children: [
+																"P",
+																postRaceResult.position,
+																" (",
+																postRaceResult.pitStops,
+																" Pit)"
+															]
+														})] }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+															className: "text-[10px] text-[#8e8e9c] uppercase",
+															children: "Pontos Ganhos"
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "text-base font-display font-black italic text-[#e6ff55]",
+															children: [
+																"+",
+																postRaceResult.points,
+																" pts"
+															]
+														})] }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+															className: "text-[10px] text-[#8e8e9c] uppercase",
+															children: "Ganhos do GP"
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "text-base font-display font-black italic text-emerald-400",
+															children: [
+																"+$",
+																(postRaceResult.prize + (postRaceResult.totalSponsorMoney || 0)).toFixed(2),
+																"M"
+															]
+														})] })
 													]
-												})] }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-													className: "text-[10px] text-[#8e8e9c] uppercase",
-													children: "Pontos Ganhos"
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "text-base font-display font-black italic text-[#e6ff55]",
-													children: [
-														"+",
-														postRaceResult.points,
-														" pts"
-													]
-												})] }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-													className: "text-[10px] text-[#8e8e9c] uppercase",
-													children: "Ganhos do GP"
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "text-base font-display font-black italic text-emerald-400",
-													children: [
-														"+$",
-														(postRaceResult.prize + (postRaceResult.totalSponsorMoney || 0)).toFixed(2),
-														"M"
-													]
-												})] })
+												})
 											]
+										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "space-y-3 my-auto text-left font-mono",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "bg-[#070709] p-3.5 rounded-2xl border border-white/5 space-y-1.5 text-xs",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "flex justify-between",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "text-[#8e8e9c]",
+														children: [
+															"Prêmio Oficial de Corrida (P",
+															postRaceResult.position,
+															"):"
+														]
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "font-bold text-white",
+														children: [
+															"+$",
+															postRaceResult.prize.toFixed(2),
+															"M · +3 XP"
+														]
+													})]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "flex justify-between",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "text-[#8e8e9c]",
+														children: "Salário Fixo de Patrocinadores no GP:"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "font-bold text-[#e6ff55]",
+														children: [
+															"+$",
+															(postRaceResult.totalSponsorMoney || 0).toFixed(2),
+															"M"
+														]
+													})]
+												})]
+											}), postRaceResult.sponsorBonuses && postRaceResult.sponsorBonuses.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "bg-[#070709] p-3.5 rounded-2xl border border-white/5 space-y-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													className: "text-[11px] font-bold text-[#8e8e9c] uppercase",
+													children: "PROGRESSO DAS 6 METAS DA TEMPORADA"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+													children: postRaceResult.sponsorBonuses.map((sb) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: `p-2 px-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${sb.achieved ? "bg-[#191924] border-[#e6ff55]/40 text-white" : "bg-[#14141c] border-white/5 text-[#8e8e9c]"}`,
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex items-center gap-2 min-w-0",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																className: "shrink-0",
+																children: sb.logo
+															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																className: "font-bold truncate",
+																children: sb.name
+															})]
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+															className: "px-2 py-0.5 rounded-full font-bold text-[10px] bg-black/40 text-[#e6ff55] shrink-0",
+															children: [
+																sb.currentProgress,
+																"/",
+																sb.targetValue
+															]
+														})]
+													}, sb.title))
+												})]
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: handleContinueSeason,
+											className: "w-full min-h-[50px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-3.5 rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 relative z-20",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isSeasonFinale ? "RECEBER TROFÉU & ENCERRAR TEMPORADA" : "CONTINUAR CAMPEONATO" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-5 h-5" })]
 										})
 									]
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "space-y-3 my-auto text-left font-mono",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "bg-[#070709] p-3.5 rounded-2xl border border-white/5 space-y-1.5 text-xs",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex justify-between",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "text-[#8e8e9c]",
-												children: [
-													"Prêmio Oficial de Corrida (P",
-													postRaceResult.position,
-													"):"
-												]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "font-bold text-white",
-												children: [
-													"+$",
-													postRaceResult.prize.toFixed(2),
-													"M · +3 XP"
-												]
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex justify-between",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[#8e8e9c]",
-												children: "Salário Fixo de Patrocinadores no GP:"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: "font-bold text-[#e6ff55]",
-												children: [
-													"+$",
-													(postRaceResult.totalSponsorMoney || 0).toFixed(2),
-													"M"
-												]
-											})]
-										})]
-									}), postRaceResult.sponsorBonuses && postRaceResult.sponsorBonuses.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "bg-[#070709] p-3.5 rounded-2xl border border-white/5 space-y-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "text-[11px] font-bold text-[#8e8e9c] uppercase",
-											children: "PROGRESSO DAS 6 METAS DA TEMPORADA"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
-											children: postRaceResult.sponsorBonuses.map((sb) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: `p-2 px-3 rounded-xl border flex items-center justify-between gap-2 text-xs ${sb.achieved ? "bg-[#191924] border-[#e6ff55]/40 text-white" : "bg-[#14141c] border-white/5 text-[#8e8e9c]"}`,
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-													className: "flex items-center gap-2 min-w-0",
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: "shrink-0",
-														children: sb.logo
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: "font-bold truncate",
-														children: sb.name
-													})]
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-													className: "px-2 py-0.5 rounded-full font-bold text-[10px] bg-black/40 text-[#e6ff55] shrink-0",
-													children: [
-														sb.currentProgress,
-														"/",
-														sb.targetValue
-													]
-												})]
-											}, sb.title))
-										})]
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: handleContinueSeason,
-									className: "w-full min-h-[50px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-3.5 rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 relative z-20",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "CONTINUAR CAMPEONATO" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-5 h-5" })]
 								})
 							]
-						})]
-					}),
+						});
+					})(),
 					gameState === "promotion" && driver && (() => {
 						const nextCat = driver.category === "kart" ? "f3" : driver.category === "f3" ? "f2" : "f1";
 						const availableTeams = TEAMS.filter((t) => t.category === nextCat);
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						const isChampion = seasonEndRank === 1;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/92 backdrop-blur-md overflow-hidden",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(VictoryConfettiParticles, { intensity: isChampion ? "championship" : "standard" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
 								initial: {
 									scale: .94,
 									opacity: 0
@@ -98500,23 +99244,37 @@ function App() {
 									scale: 1,
 									opacity: 1
 								},
-								className: "max-w-4xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl text-center my-auto flex flex-col justify-between gap-3.5 overflow-hidden",
+								className: "max-w-4xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-6 shadow-2xl text-center my-auto flex flex-col justify-between gap-3.5 overflow-hidden relative z-10",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "space-y-1.5 shrink-0",
 										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: "w-10 h-10 bg-[#e6ff55]/20 text-[#e6ff55] rounded-2xl flex items-center justify-center mx-auto border border-[#e6ff55]/30",
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trophy, { className: "w-5 h-5" })
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
+												initial: {
+													scale: .7,
+													rotate: -6,
+													opacity: 0
+												},
+												animate: {
+													scale: 1,
+													rotate: 0,
+													opacity: 1
+												},
+												transition: {
+													type: "spring",
+													stiffness: 260,
+													damping: 16
+												},
+												className: "flex justify-center",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChampionshipTrophyVector, {
+													className: "w-20 h-24 sm:w-24 sm:h-28 drop-shadow-[0_0_24px_rgba(250,204,21,0.6)]",
+													accentColor: isChampion ? "#e6ff55" : "#38bdf8",
+													label: isChampion ? "CAMPEÃO" : `${seasonEndRank}º LUGAR`
+												})
 											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 												className: "text-[10px] font-mono uppercase text-[#e6ff55] font-bold block",
-												children: [
-													seasonEndRank,
-													"º LUGAR GERAL · TEMPORADA ",
-													currentSeason,
-													" ARQUIVADA NO HISTÓRICO!"
-												]
+												children: isChampion ? `👑 CAMPEÃO DA TEMPORADA ${currentSeason} (${driver.category.toUpperCase()}) · TROFÉU ARQUIVADO NA GALERIA!` : `${seasonEndRank}º LUGAR GERAL · TEMPORADA ${currentSeason} ARQUIVADA NO HISTÓRICO!`
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
 												className: "text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight",
@@ -98660,7 +99418,7 @@ function App() {
 										})
 									})
 								]
-							})
+							})]
 						});
 					})(),
 					gameState === "season_failed" && driver && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {

@@ -1,43 +1,79 @@
-# Plano de Implementação — Firebase Authentication & Cloud Save (Firestore)
+# Telemetria GPS Realista & Sincronização de Voltas pelo Líder (P1)
 
-## 1. Visão Geral & Objetivos
-Integrar **Firebase Authentication (Login com Google)** e **Cloud Firestore** ao **APEX GP Motorsport**, permitindo que o jogador jogue normalmente de forma offline/local e, ao conectar sua conta Google, tenha seus **4 slots de carreira**, **configurações de jogo** e **backup do último piloto excluído** sincronizados automaticamente na nuvem entre dispositivos.
+Atualização do sistema de telemetria e mapa GPS ao vivo durante as corridas de **Apex Racing: Carreira de Piloto**, sincronizando a contagem de voltas com a volta física completa do líder (`P1`) no traçado da pista, exibindo uma bolinha em tempo real para cada um dos 20 pilotos e animando as ultrapassagens com deslocamento lateral e pulso luminoso.
 
----
+## User Review & Critical Decisions
 
-## 2. Experiência do Usuário & Fluxo de Autenticação
-- **Acesso Livre (Modo Offline + Nuvem Opcional)**:
-  - O jogador pode criar pilotos, correr e gerenciar sua carreira sem obrigatoriedade de login, mantendo a persistência local (`localStorage` + `IndexedDB/CacheStorage`).
-  - Na **Tela Inicial de Seleção de Slots** (canto superior direito) e dentro do **Modal de Configurações (Paddock)**, haverá um painel/botão dedicado de **Conta & Cloud Sync**:
-    - **Desconectado**: Botão *"Entrar com Google (Salvar na Nuvem)"* indicando que o progresso atual está salvo apenas neste dispositivo.
-    - **Conectado**: Exibe avatar, nome/e-mail da conta Google, indicador discreto de status de sincronização (*"Sincronizado na Nuvem"*) e botão *"Sair da Conta"*.
+> [!IMPORTANT]
+> As decisões abaixo refletem suas escolhas confirmadas e mantêm o painel enxuto e focado no mapa GPS e nos controles estratégicos de corrida.
 
----
-
-## 3. Regras de Sincronização & Mesclagem Inteligente
-Ao autenticar com o Google em um dispositivo que já possui progresso local ou dados salvos na nuvem:
-- **Comparação Slot a Slot (Slots 0 a 3)**:
-  - Se um slot estiver preenchido apenas localmente **ou** apenas na nuvem, o piloto existente é preservado automaticamente.
-  - Se o mesmo slot possuir pilotos tanto localmente quanto na nuvem, o sistema mantém automaticamente o **progresso mais avançado** (comparando maior número de temporadas/corridas disputadas `racesCompleted`, pontos acumulados na carreira, saldo financeiro e timestamp `updatedAt`).
-  - Caso haja um piloto diferente em conflito cujo progresso local seja menor, o sistema tenta alocá-lo em um **slot vazio disponível** antes de sobrescrever, garantindo zero perda acidental de carreira.
-- **Sincronização Contínua em Tempo Real**:
-  - Qualquer alteração nos 4 slots de pilotos (após corridas, treinos, compras na árvore de habilidades, contratos ou criação/exclusão de piloto) e nas configurações do jogo (`GameSettings`) é salva instantaneamente no armazenamento local e enviada em background ao Firestore.
+- **Visualização dos 20 Pilotos no Mapa GPS (Confirmado)**: Cada um dos 20 pilotos será representado por uma bolinha com a cor oficial de sua equipe percorrendo o traçado da pista em tempo real, com etiquetas fixas de identificação exclusivas para **P1**, **P2**, **P3** e para o **seu piloto (`VOCÊ / P#`)**.
+- **Animação de Ultrapassagens na Pista (Confirmado)**: Quando um piloto ultrapassa outro, a bolinha atacante fará um deslocamento lateral suave para fora da linha ideal (simulando o bote por dentro/fora da curva ou reta) acompanhado de um efeito luminoso de destaque no momento em que supera o adversário.
+- **Sincronização da Contagem de Voltas pelo P1 (Confirmado)**: O contador oficial de voltas (`Volta X/Total`) e os eventos de fechamento de volta passarão a avançar exatamente no instante em que a bolinha do líder (**P1**) cruza a linha de chegada/largada após completar 100% do circuito.
+- **Layout Enxuto do Pit Wall (Confirmado)**: O painel permanece limpo e direto, dando maior destaque visual ao mapa GPS do circuito e mantendo os controles de pneus, ritmo de pilotagem e chamada de box acessíveis sem poluição visual.
 
 ---
 
-## 4. Arquitetura de Dados & Segurança (Firestore)
-- **Estrutura no Cloud Firestore**:
-  - Coleção `userSaves/{uid}` (documento único por usuário autenticado):
-    - `uid`: ID do usuário autenticado (`request.auth.uid`)
-    - `slotsJson`: Estrutura serializada dos 4 slots de carreira (`(Driver | null)[]`)
-    - `settingsJson`: Preferências do jogador (`GameSettings`)
-    - `lastDeletedDriverJson`: Backup do último piloto excluído para restauração rápida
-    - `updatedAt`: Timestamp da última sincronização
-- **Regras de Segurança (`firestore.rules`)**:
-  - Acesso estritamente privado por proprietário (`request.auth != null && request.auth.uid == userId`).
-  - Validação de esquema e limites de tamanho para garantir que apenas o próprio jogador possa ler, criar ou atualizar seu documento de save na nuvem.
-- **Etapas de Execução**:
-  1. Provisionar o projeto Firebase (`Authentication` + `Firestore`) no ambiente AI Studio.
-  2. Configurar o SDK do Firebase (`src/firebase.ts`) e o gerenciador de sincronização (`src/utils/cloudSync.ts`).
-  3. Integrar o componente de login/status da nuvem na Tela de Slots (`src/App.tsx`) e no Modal de Configurações (`src/components/SettingsModal.tsx`).
-  4. Validar e implantar as regras de segurança do Firestore (`firestore.rules`).
+## 1. Overview & Core Concept
+
+- **O Que Faz**: Transforma o mapa estático/decorativo de pista em um **Rastreador GPS de Telemetria Realista** de 60 FPS onde a posição de cada uma das 20 bolinhas no circuito reflete a distância real percorrida, a velocidade e o gap de tempo em relação ao líder (`P1`).
+- **Público-Alvo & Contexto**: Jogadores comandando a estratégia no Pit Wall durante as corridas nos modos Rápido e Estratégico.
+- **Valor Principal**: Permite enxergar o tráfego na pista, a aproximação dos rivais, o momento exato em que o líder fecha cada volta e as disputas de posição lado a lado no traçado.
+
+---
+
+## 2. User Experience & Visual Design
+
+- **Fluxo do Jogador na Corrida**:
+  1. **Largada**: Assim que as luzes se apagam, as 20 bolinhas partem alinhadas da linha de largada/chegada do circuito.
+  2. **Progressão Contínua pelo P1**: A bolinha do líder (`P1`) dita o ritmo da volta. Ao completar os 360° do traçado e cruzar a linha quadriculada, a volta é contabilizada (`Volta +1`) com um sutil pulso na linha de chegada.
+  3. **Identificação Imediata**:
+     - **P1, P2 e P3**: Destacados com marcadores nítidos e etiquetas flutuantes (`P1`, `P2`, `P3`) que acompanham as bolinhas.
+     - **Seu Piloto**: Destacado com anel neon `#e6ff55` e etiqueta dedicada (`VOCÊ · P#`) para localização instantânea em qualquer ponto do circuito.
+     - **Demais Pilotos (P4–P20)**: Bolinhas nas cores das respectivas escuderias (ou indicadas como recolhidas no pit lane / DNF quando aplicável).
+  4. **Manobras de Ultrapassagem**: Ao ocorrer uma ultrapassagem, a bolinha que ganha a posição executa um deslocamento lateral perpendicular à tangente da pista com um brilho neon temporário ao passar pela bolinha adversária.
+- **Identidade Visual & Tema**:
+  - *Estética*: Telemetria oficial de Pit Wall de alta precisão sobre fundo escuro (`#070709` / `#14141c`), mantendo a tipografia `Barlow Condensed` para títulos, `Plus Jakarta Sans` para interface e numerais tabulares (`font-mono tabular-nums`) para voltas e diferenças de tempo.
+
+---
+
+## 3. Key Product Decisions & Trade-Offs
+
+- **Decisão 1: Motor de Posicionamento Contínuo (`requestAnimationFrame`) Sincronizado com a Simulação**
+  - *Abordagem Escolhida*: Em vez de animações CSS desconectadas da corrida, o progresso normalizado (`0.0` a `1.0`) da volta do `P1` avança continuamente a 60 FPS durante a duração de cada volta, e a posição de cada um dos outros 19 carros no circuito é calculada a partir do seu gap real de tempo/distância e interpolada suavemente.Quando o progresso do `P1` atinge `1.0` (volta completa na linha de chegada), o gatilho de nova volta é acionado.
+  - *Por Quê*: Garante que a volta só mude quando o `P1` realmente cruza a linha de chegada visualmente e faz com que as ultrapassagens aconteçam de verdade diante dos olhos do jogador.
+- **Decisão 2: Cálculo de Normal Perpendicular no SVG para Ultrapassagens**
+  - *Abordagem Escolhida*: Uso de `SVGPathElement.getPointAtLength()` em conjunto com o vetor tangente/normal local do traçado para deslocar lateralmente a bolinha que está ultrapassando (side-by-side offset) sem sair do asfalto da pista.
+  - *Por Quê*: Funciona com precisão matemática em qualquer um dos circuitos de Kart, F3, F2 e F1.
+
+---
+
+## 4. Technical Architecture & Data Strategy *(Technical Reference)*
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│                      Ciclo de Simulação da Corrida                        │
+│  ┌────────────────────────────────────────────────────────────────────┐  │
+│  │ Relógio Contínuo do P1 (requestAnimationFrame)                     │  │
+│  │ • Progresso do P1 na volta: 0.00 ──► 1.00 (Linha de Chegada)       │  │
+│  │ • Ao cruzar 1.00 ──► Incrementa Volta Oficial & Processa Eventos   │  │
+│  └───────────────────────────────┬────────────────────────────────────┘  │
+└──────────────────────────────────┼───────────────────────────────────────┘
+                                   ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│                 Mapa GPS de Telemetria (TrackMapVector)                  │
+│  ┌─────────────────────────┐  ┌─────────────────────────┐                │
+│  │ Amostragem Geométrica   │  │ Renderizador 20 Pilotos │                │
+│  │ • getTotalLength()      │  │ • Bolinhas por Equipe   │                │
+│  │ • getPointAtLength()    │  │ • Etiquetas: P1, P2, P3 │                │
+│  │ • Vetor Normal Lateral  │  │   e Piloto do Jogador   │                │
+│  └─────────────────────────┘  │ • Offset Lateral + Glow │                │
+│                               │   nas Ultrapassagens    │                │
+│                               └─────────────────────────┘                │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Modelo de Dados & Estado de Telemetria**:
+  - Cada `LiveRaceCar` passa a informar sua posição anterior (`prevPos`), posição atual (`pos`), diferença acumulada para o líder (`cumulativeTime` / `gap`), cor da equipe (`teamColor`) e flag de ultrapassagem recente na volta.
+  - Durante a volta de duração $T_{\text{volta}}$, o progresso do líder $p_{\text{P1}}(t) \in [0, 1)$ cresce linearmente de $0$ até $1$. Ao atingir $1$, o líder completa a volta na linha de chegada, disparando o cálculo da volta seguinte.
+  - Para cada piloto $i$, sua distância relativa atrás do `P1` na pista é interpolada entre o gap no início da volta e o gap ao final da volta, gerando o cruzamento físico das bolinhas e ativando o deslocamento lateral + brilho luminoso no momento exato em que um carro supera o outro.

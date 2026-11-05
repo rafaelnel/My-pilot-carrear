@@ -104,7 +104,7 @@ export interface GameSettings {
   soundEnabled: boolean;
   soundVolume: number;
   isWidescreenMode: boolean;
-  simulationSpeed: 1 | 2;
+  simulationSpeed: 1 | 2 | 3;
   autosaveNotifications: boolean;
   aiDifficulty: 'Normal' | 'Desafiador' | 'Hardcore';
 }
