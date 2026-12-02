@@ -2,7 +2,13 @@ export type MotorsportCategory = 'kart' | 'f3' | 'f2' | 'f1';
 
 export type TireCompound = 'Macio' | 'Médio' | 'Duro' | 'Chuva Leve' | 'Chuva Pesada';
 
-export type RaceMode = 'rapido' | 'estrategico';
+export type RaceMode = 'rapido' | 'estrategico' | 'profissional';
+
+export type ErsMode = 'save' | 'neutral' | 'attack';
+
+export type TrackFlagState = 'green' | 'yellow' | 'sc';
+
+export type TireTempState = 'cold' | 'optimal' | 'hot';
 
 export interface DriverAttributes {
   speed: number;        
@@ -219,6 +225,7 @@ export interface LiveRaceCar {
   dnfReason?: 'Acidente (Derrapagem)' | 'Acidente (Ultrapassagem)' | 'Falha no Motor';
   willFailEngineLap?: number;
   aggressiveRainLaps?: number;
+  tireTempC?: number;
 }
 
 export interface RaceEvent {

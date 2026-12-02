@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   FastForward,
   CheckCircle2,
+  Shield,
   ShieldAlert,
   Timer,
   Wrench,
@@ -259,7 +260,7 @@ export const NewDriverTutorialModal: React.FC<NewDriverTutorialModalProps> = ({
                     <span>Travado após largada</span>
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => onSelectRaceMode('rapido')}
@@ -281,7 +282,7 @@ export const NewDriverTutorialModal: React.FC<NewDriverTutorialModalProps> = ({
                       )}
                     </div>
                     <p className="text-[10px] font-mono text-slate-300 mt-1">
-                      Corridas rápidas (~20s) e paradas automáticas &lt; 25%.
+                      Corridas rápidas e paradas automáticas &lt; 25%.
                     </p>
                   </button>
 
@@ -306,7 +307,32 @@ export const NewDriverTutorialModal: React.FC<NewDriverTutorialModalProps> = ({
                       )}
                     </div>
                     <p className="text-[10px] font-mono text-slate-300 mt-1">
-                      1 a 2 min, 1-2 paradas oficiais, chuva leve/pesada e riscos reais.
+                      1-2 paradas oficiais, chuva leve/pesada e riscos reais.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectRaceMode('profissional')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      raceMode === 'profissional'
+                        ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/40 text-white'
+                        : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-amber-400">
+                        <Shield className="w-3.5 h-3.5" />
+                        Modo Profissional
+                      </span>
+                      {raceMode === 'profissional' && (
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400 text-black">
+                          ATIVO
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] font-mono text-slate-300 mt-1">
+                      Bateria ERS com impacto no desgaste + Bandeira Amarela e Safety Car!
                     </p>
                   </button>
                 </div>

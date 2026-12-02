@@ -97,6 +97,13 @@ function getCircuitClimateProfile(track: Track): CircuitClimateType {
  * - mm (rainMm) represents the amount of water/rain in millimeters on each lap so the player knows whether to use
  *   Chuva Leve (0.5 mm – 3.9 mm) or Chuva Pesada (>= 4.0 mm) tires.
  */
+export function getEffectiveRaceLaps(track: Track, raceMode: RaceMode): number {
+  if (raceMode === 'rapido') {
+    return Math.max(6, Math.round(track.laps * 0.65));
+  }
+  return Math.max(5, track.laps);
+}
+
 export function buildRaceWeatherForecast(
   track: Track,
   raceIdx: number,
@@ -111,7 +118,7 @@ export function buildRaceWeatherForecast(
   willRainInRace: boolean;
   hasDynamicShifts: boolean;
 } {
-  const totalLaps = Math.max(5, track.laps);
+  const totalLaps = getEffectiveRaceLaps(track, raceMode);
   const seed = (raceIdx * 17 + season * 7 + Math.round(track.difficulty)) % 29;
   const climateType = getCircuitClimateProfile(track);
   const lottery = getOrRollRaceLottery(track.id, season, raceIdx);
@@ -122,7 +129,7 @@ export function buildRaceWeatherForecast(
     ? 'Macio'
     : 'Médio';
 
-  const isStrategic = raceMode === 'estrategico';
+  const isStrategic = raceMode === 'estrategico' || raceMode === 'profissional';
 
   // 1. Define the race's Rain Probability (%) according to the real-world circuit climate
   let rainProbabilityPct = 10;
@@ -371,7 +378,7 @@ interface WeatherRadarProps {
   variant?: 'full' | 'compact' | 'live';
 }
 
-export const WeatherRadar: React.FC<WeatherRadarProps> = ({
+export const WeatherRadar: React.FC<WeatherRadarProps> = React.memo(({
   track,
   raceIndex,
   season,
@@ -688,4 +695,11 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = ({
       </div>
     </div>
   );
-};
+}, (prev, next) => (
+  prev.track.id === next.track.id &&
+  prev.raceIndex === next.raceIndex &&
+  prev.season === next.season &&
+  prev.raceMode === next.raceMode &&
+  (prev.currentLap || 0) === (next.currentLap || 0) &&
+  (prev.variant || 'full') === (next.variant || 'full')
+));

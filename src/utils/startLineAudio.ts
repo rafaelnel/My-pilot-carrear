@@ -316,6 +316,169 @@ class StartLineAudioEngine {
       noiseGain
     );
   }
+
+  /**
+   * Plays authentic F1 pit-to-car team radio two-tone beep ("Bip-Bop")
+   */
+  public playTeamRadioBeep(volumePercent: number, variant: 'info' | 'warning' | 'box' = 'info'): void {
+    const ctx = this.ensureContext();
+    if (!ctx || volumePercent <= 0) return;
+
+    const now = ctx.currentTime;
+    const masterVol = Math.min(1, Math.max(0, volumePercent / 100)) * 0.25;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+
+    if (variant === 'box') {
+      osc.frequency.setValueAtTime(1046.5, now); // C6
+      osc.frequency.setValueAtTime(1318.5, now + 0.08); // E6
+      osc.frequency.setValueAtTime(1567.98, now + 0.16); // G6
+    } else if (variant === 'warning') {
+      osc.frequency.setValueAtTime(987.77, now); // B5
+      osc.frequency.setValueAtTime(783.99, now + 0.1); // G5
+    } else {
+      osc.frequency.setValueAtTime(1174.66, now); // D6
+      osc.frequency.setValueAtTime(1479.98, now + 0.08); // F#6
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(masterVol * 0.65, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
+
+  /**
+   * Plays electric hybrid ERS turbine shift sound when changing ERS mode in Pro Mode
+   */
+  public playErsModeSound(mode: 'save' | 'neutral' | 'attack', volumePercent: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || volumePercent <= 0) return;
+
+    const now = ctx.currentTime;
+    const masterVol = Math.min(1, Math.max(0, volumePercent / 100)) * 0.25;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = mode === 'attack' ? 'sawtooth' : mode === 'save' ? 'sine' : 'triangle';
+
+    if (mode === 'attack') {
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.22);
+    } else if (mode === 'save') {
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(440, now + 0.22);
+    } else {
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(784, now + 0.1);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(masterVol * 0.55, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  /**
+   * Plays FIA Safety Car / Yellow Flag alert siren chime
+   */
+  public playSafetyCarAlert(flag: 'yellow' | 'sc', volumePercent: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || volumePercent <= 0) return;
+
+    const now = ctx.currentTime;
+    const masterVol = Math.min(1, Math.max(0, volumePercent / 100)) * 0.3;
+
+    const pulses = flag === 'sc' ? 3 : 2;
+    for (let i = 0; i < pulses; i++) {
+      const t0 = now + i * 0.16;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(flag === 'sc' ? 880 : 740, t0);
+      osc.frequency.setValueAtTime(flag === 'sc' ? 1174.66 : 587.33, t0 + 0.07);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(masterVol * 0.7, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.15);
+    }
+  }
+
+  /**
+   * Plays pneumatic F1 pit stop wheel gun burst when player pits
+   */
+  public playPitStopWheelGun(volumePercent: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || volumePercent <= 0) return;
+
+    const now = ctx.currentTime;
+    const masterVol = Math.min(1, Math.max(0, volumePercent / 100)) * 0.26;
+
+    // Two rapid high-frequency pneumatic bursts (remove nut + tighten nut)
+    [0, 0.18].forEach((offset) => {
+      const t0 = now + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(920, t0);
+      osc.frequency.linearRampToValueAtTime(1480, t0 + 0.07);
+      osc.frequency.linearRampToValueAtTime(1120, t0 + 0.13);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(masterVol * 0.55, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.15);
+    });
+  }
+
+  /**
+   * Plays celebratory podium / championship victory fanfare
+   */
+  public playVictoryFanfare(volumePercent: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || volumePercent <= 0) return;
+
+    const now = ctx.currentTime;
+    const masterVol = Math.min(1, Math.max(0, volumePercent / 100)) * 0.28;
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+
+    notes.forEach((freq, idx) => {
+      const t0 = now + idx * 0.11;
+      const dur = idx === notes.length - 1 ? 0.45 : 0.16;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(masterVol * 0.7, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    });
+  }
 }
 
 export const startLineAudio = new StartLineAudioEngine();

@@ -7,7 +7,7 @@ interface HelmetVectorProps {
   className?: string;
 }
 
-export function HelmetVector({
+export const HelmetVector = React.memo(function HelmetVector({
   primaryColor,
   secondaryColor = '#1e3a8a',
   className = 'w-16 h-16'
@@ -139,7 +139,7 @@ export function HelmetVector({
       <circle cx="195" cy="166" r="4" fill="#94a3b8" />
     </svg>
   );
-}
+});
 
 interface CarVectorProps {
   category: MotorsportCategory;
@@ -151,7 +151,7 @@ interface CarVectorProps {
   className?: string;
 }
 
-export function CategoryCarVector({
+export const CategoryCarVector = React.memo(function CategoryCarVector({
   category,
   teamColor,
   secondaryColor = '#ffffff',
@@ -911,7 +911,7 @@ export function CategoryCarVector({
       </g>
     </svg>
   );
-}
+});
 
 interface TrackMapVectorProps {
   svgPath: string;
@@ -936,7 +936,7 @@ interface SampledTrackPoint {
   ny: number;
 }
 
-export function TrackMapVector({
+export const TrackMapVector = React.memo(function TrackMapVector({
   svgPath,
   accentColor = '#e6ff55',
   isRacing = false,
@@ -949,6 +949,14 @@ export function TrackMapVector({
 }: TrackMapVectorProps) {
   const rawUid = useId();
   const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  const teamColorMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (let i = 0; i < teams.length; i++) {
+      map.set(teams[i].id, teams[i].color);
+    }
+    return map;
+  }, [teams]);
 
   const sampledPoints = useMemo<SampledTrackPoint[]>(() => {
     if (!svgPath) return [];
@@ -1072,8 +1080,7 @@ export function TrackMapVector({
     };
 
     const temp = racePositions.map((car) => {
-      const teamObj = teams.find((t) => t.id === car.teamId);
-      const teamColor = teamObj?.color || (car.isPlayer ? playerColor : '#38bdf8');
+      const teamColor = teamColorMap.get(car.teamId) || (car.isPlayer ? playerColor : '#38bdf8');
       const prevPos = car.prevPos || car.pos;
       const targetPos = car.pos;
 
@@ -1542,7 +1549,7 @@ export function TrackMapVector({
       )}
     </svg>
   );
-}
+});
 
 interface TireVectorProps {
   compound: TireCompound;
@@ -1550,7 +1557,7 @@ interface TireVectorProps {
   showLabelBadge?: boolean;
 }
 
-export function TireVector({
+export const TireVector = React.memo(function TireVector({
   compound,
   className = 'w-12 h-12',
   showLabelBadge = true
@@ -1737,7 +1744,7 @@ export function TireVector({
       )}
     </svg>
   );
-}
+});
 
 interface PodiumDriverVectorProps {
   place: 1 | 2 | 3;

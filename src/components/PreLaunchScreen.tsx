@@ -21,7 +21,13 @@ interface PreLaunchScreenProps {
   currentUser: FirebaseUser | null;
   localSlots: (Driver | null)[];
   cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
-  onPlayWithGoogle: () => Promise<void>;
+  onPlayWithGoogle: () => Promise<{
+    ok?: boolean;
+    errorCode?: string;
+    errorMessage?: string;
+    unauthorizedDomain?: string;
+    projectId?: string;
+  } | void>;
   onPlayWithEmail: (
     mode: 'login' | 'register',
     email: string,
@@ -53,10 +59,13 @@ export const PreLaunchScreen: React.FC<PreLaunchScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [isLoadingEmail, setIsLoadingEmail] = useState(false);
+  const [copiedDomain, setCopiedDomain] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{
     type: 'error' | 'success' | 'info';
     text: string;
     allowLocalFallback?: boolean;
+    unauthorizedDomain?: string;
+    projectId?: string;
   } | null>(null);
 
   const activeLocalDriversCount = localSlots.filter((s) => s !== null).length;
@@ -65,11 +74,21 @@ export const PreLaunchScreen: React.FC<PreLaunchScreenProps> = ({
     setFeedbackMessage(null);
     setIsLoadingGoogle(true);
     try {
-      await onPlayWithGoogle();
+      const res = await onPlayWithGoogle();
+      if (res && res.ok === false && res.errorMessage) {
+        setFeedbackMessage({
+          type: 'error',
+          text: res.errorMessage,
+          allowLocalFallback: true,
+          unauthorizedDomain: res.unauthorizedDomain,
+          projectId: res.projectId,
+        });
+      }
     } catch {
       setFeedbackMessage({
         type: 'error',
         text: 'Não foi possível conectar com o Google.',
+        allowLocalFallback: true,
       });
     } finally {
       setIsLoadingGoogle(false);
@@ -237,33 +256,81 @@ export const PreLaunchScreen: React.FC<PreLaunchScreenProps> = ({
         {/* Feedback Alert */}
         {feedbackMessage && (
           <div
-            className={`rounded-xl border p-3.5 flex flex-col gap-2 text-xs ${
+            className={`rounded-xl border p-3.5 flex flex-col gap-2.5 text-xs ${
               feedbackMessage.type === 'error'
-                ? 'bg-red-950/50 border-red-500/40 text-red-200'
+                ? 'bg-red-950/60 border-red-500/40 text-red-200'
                 : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200'
             }`}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-start gap-2">
               {feedbackMessage.type === 'error' ? (
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
               ) : (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               )}
-              <span>{feedbackMessage.text}</span>
+              <span className="leading-relaxed">{feedbackMessage.text}</span>
             </div>
+
+            {feedbackMessage.unauthorizedDomain && (
+              <div className="bg-black/40 border border-white/10 rounded-lg p-3 flex flex-col gap-2 text-[11px] text-zinc-300">
+                <p className="font-bold text-amber-300">
+                  Como ativar o Login Google no GitHub Pages (leva 30s):
+                </p>
+                <ol className="list-decimal list-inside space-y-1 text-zinc-300">
+                  <li>
+                    Copie o domínio:{' '}
+                    <code className="px-1.5 py-0.5 rounded bg-zinc-900 text-emerald-300 font-mono">
+                      {feedbackMessage.unauthorizedDomain}
+                    </code>
+                  </li>
+                  <li>
+                    No Console do Firebase (aba <b>Authentication &gt; Settings &gt; Domínios autorizados</b>), clique em <b>Adicionar domínio</b> e cole-o.
+                  </li>
+                </ol>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (navigator.clipboard && feedbackMessage.unauthorizedDomain) {
+                        navigator.clipboard.writeText(feedbackMessage.unauthorizedDomain);
+                        setCopiedDomain(true);
+                        setTimeout(() => setCopiedDomain(false), 2500);
+                      }
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold uppercase tracking-wider text-[10px] transition-colors cursor-pointer"
+                  >
+                    {copiedDomain ? '✓ Domínio Copiado!' : `Copiar ${feedbackMessage.unauthorizedDomain}`}
+                  </button>
+                  {feedbackMessage.projectId && (
+                    <a
+                      href={`https://console.firebase.google.com/project/${feedbackMessage.projectId}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-black uppercase tracking-wider text-[10px] transition-colors"
+                    >
+                      Abrir Firebase Console ↗
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
 
             {feedbackMessage.allowLocalFallback && (
               <button
                 type="button"
                 onClick={() =>
-                  onPlayLocally({
-                    name: displayNameInput.trim() || emailInput.split('@')[0] || 'Piloto',
-                    email: emailInput.trim(),
-                  })
+                  onPlayLocally(
+                    emailInput.trim()
+                      ? {
+                          name: displayNameInput.trim() || emailInput.split('@')[0] || 'Piloto',
+                          email: emailInput.trim(),
+                        }
+                      : undefined
+                  )
                 }
                 className="self-start px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-[11px] transition-colors cursor-pointer"
               >
-                Continuar com perfil local
+                Jogar no Modo Local agora
               </button>
             )}
           </div>

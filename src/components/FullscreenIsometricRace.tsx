@@ -1,0 +1,511 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  FastForward,
+  Flame,
+  Map as MapIcon,
+  Shield,
+  SlidersHorizontal,
+  Wrench,
+  Zap,
+} from 'lucide-react';
+import {
+  LiveRaceCar,
+  MotorsportCategory,
+  RaceMode,
+  Team,
+  TireCompound,
+  Track,
+  TrackFlagState,
+  WeatherCondition,
+} from '../types';
+import { IsometricRaceCanvas, IsometricRaceCanvasHandle } from './IsometricRaceCanvas';
+import { TireVector } from './MotorsportVectors';
+import { WeatherRadar } from './WeatherRadar';
+
+interface FullscreenIsometricRaceProps {
+  currentTrack: Track;
+  currentRaceIndex: number;
+  currentSeason: number;
+  raceMode: RaceMode;
+  isRacing: boolean;
+  playerRaceCar: LiveRaceCar;
+  racePositions: LiveRaceCar[];
+  teams: Team[];
+  currentLap: number;
+  totalLaps: number;
+  initialLapProgress: number;
+  lapProgressListenerRef: React.MutableRefObject<((progress: number) => void) | null>;
+  liveWeather: WeatherCondition;
+  trackFlagState: TrackFlagState;
+  scLapsRemaining: number;
+  driverHelmetColor: string;
+  driverHelmetSecondaryColor?: string;
+  category: MotorsportCategory;
+  // Strategy & Tire Controls
+  drivingStyle: 'conservador' | 'equilibrado' | 'agressivo';
+  onSetDrivingStyle: (style: 'conservador' | 'equilibrado' | 'agressivo') => void;
+  nextPitTire: TireCompound;
+  onSelectNextPitTire: (compound: TireCompound) => void;
+  autoPitMode: 'conservador' | 'arriscado';
+  onSetAutoPitMode: (mode: 'conservador' | 'arriscado') => void;
+  forcePitNextLap: boolean;
+  onTriggerManualPitNow: () => void;
+  // Pro Mode ERS & Tire Temp
+  tireTempC: number;
+  ersBattery: number;
+  ersBoostArmed: boolean;
+  ersBoostActiveThisLap: boolean;
+  ersAutoMode: boolean;
+  onToggleErsBoost: () => void;
+  onToggleErsAuto: () => void;
+  // Speed & Mode Controls
+  simSpeed: 1 | 2 | 3;
+  onSetSimSpeed: (spd: 1 | 2 | 3) => void;
+  onSimulateRemainingQuickRace?: () => void;
+  onSwitchToClassicView: () => void;
+  teamRadioBanner: { text: string; variant: 'info' | 'warning' | 'box' | 'sc' } | null;
+  onDismissTeamRadio: () => void;
+}
+
+const TIRE_OPTIONS: {
+  id: TireCompound;
+  short: string;
+  label: string;
+  color: string;
+  rainInfo: string;
+}[] = [
+  { id: 'Macio', short: 'S', label: 'Macio', color: '#ef4444', rainInfo: 'Seco' },
+  { id: 'Médio', short: 'M', label: 'Médio', color: '#facc15', rainInfo: 'Seco' },
+  { id: 'Duro', short: 'H', label: 'Duro', color: '#f8fafc', rainInfo: 'Seco' },
+  { id: 'Chuva Leve', short: 'I', label: 'Interm.', color: '#22c55e', rainInfo: '0.5–3.9mm' },
+  { id: 'Chuva Pesada', short: 'W', label: 'Chuva P.', color: '#3b82f6', rainInfo: '≥4.0mm' },
+];
+
+export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRace({
+  currentTrack,
+  currentRaceIndex,
+  currentSeason,
+  raceMode,
+  isRacing,
+  playerRaceCar,
+  racePositions,
+  teams,
+  currentLap,
+  totalLaps,
+  initialLapProgress,
+  lapProgressListenerRef,
+  liveWeather,
+  trackFlagState,
+  scLapsRemaining,
+  driverHelmetColor,
+  driverHelmetSecondaryColor,
+  category,
+  drivingStyle,
+  onSetDrivingStyle,
+  nextPitTire,
+  onSelectNextPitTire,
+  autoPitMode,
+  onSetAutoPitMode,
+  forcePitNextLap,
+  onTriggerManualPitNow,
+  tireTempC,
+  ersBattery,
+  ersBoostArmed,
+  ersBoostActiveThisLap,
+  ersAutoMode,
+  onToggleErsBoost,
+  onToggleErsAuto,
+  simSpeed,
+  onSetSimSpeed,
+  onSimulateRemainingQuickRace,
+  onSwitchToClassicView,
+  teamRadioBanner,
+  onDismissTeamRadio,
+}: FullscreenIsometricRaceProps) {
+  const isoCanvasRef = useRef<IsometricRaceCanvasHandle | null>(null);
+  const [isDrawerExpanded, setIsDrawerExpanded] = useState<boolean>(false);
+
+  useEffect(() => {
+    lapProgressListenerRef.current = (nextProgress: number) => {
+      isoCanvasRef.current?.renderProgress(nextProgress);
+    };
+    return () => {
+      lapProgressListenerRef.current = null;
+    };
+  }, [lapProgressListenerRef]);
+
+  const currentTireMeta =
+    TIRE_OPTIONS.find((t) => t.id === playerRaceCar.tireCompound) || TIRE_OPTIONS[1];
+
+  const tempBadge =
+    tireTempC < 78
+      ? { label: `❄️ ${Math.round(tireTempC)}°C`, cls: 'text-sky-300 border-sky-400/40 bg-sky-500/15' }
+      : tireTempC > 110
+      ? { label: `🔥 ${Math.round(tireTempC)}°C`, cls: 'text-rose-300 border-rose-400/40 bg-rose-500/15' }
+      : { label: `🌡️ ${Math.round(tireTempC)}°C`, cls: 'text-emerald-300 border-emerald-400/40 bg-emerald-500/15' };
+
+  return (
+    <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#629b45] select-none">
+      {/* 1. PISTA ISOMÉTRICA COBRINDO 100% DA TELA */}
+      <div className="absolute inset-0">
+        <IsometricRaceCanvas
+          ref={isoCanvasRef}
+          svgPath={currentTrack.svgPath}
+          isRacing={isRacing}
+          racePositions={racePositions}
+          teams={teams}
+          currentLap={currentLap}
+          totalLaps={totalLaps}
+          initialLapProgress={initialLapProgress}
+          liveWeather={liveWeather}
+          trackFlagState={trackFlagState}
+          driverHelmetColor={driverHelmetColor}
+          driverHelmetSecondaryColor={driverHelmetSecondaryColor}
+          ersBoostActiveThisLap={ersBoostActiveThisLap}
+          category={category}
+          fullscreenMode={true}
+        />
+      </div>
+
+      {/* 2. ALERTA DISCRETO NO TOPO CENTRAL APENAS SE HOUVER SAFETY CAR OU RÁDIO */}
+      <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex flex-col items-center gap-1.5 px-4">
+        {raceMode === 'profissional' && trackFlagState !== 'green' && (
+          <div
+            className={`pointer-events-auto px-3.5 py-1.5 rounded-xl border font-mono text-xs font-bold flex items-center gap-2 shadow-xl ${
+              trackFlagState === 'sc'
+                ? 'bg-amber-400 text-black border-white'
+                : 'bg-amber-500/90 text-black border-amber-200'
+            }`}
+          >
+            <span>{trackFlagState === 'sc' ? '🚨 SAFETY CAR NA PISTA' : '⚠️ BANDEIRA AMARELA'}</span>
+            <span>·</span>
+            <span>Box -50% tempo ({scLapsRemaining}V)</span>
+          </div>
+        )}
+
+        {teamRadioBanner && (
+          <div
+            onClick={onDismissTeamRadio}
+            className="pointer-events-auto max-w-md px-3 py-1.5 rounded-xl text-xs font-mono text-white flex items-center gap-2 cursor-pointer shadow-xl"
+            style={{
+              background: 'rgba(24, 28, 34, 0.92)',
+              backdropFilter: 'blur(8px)',
+              border: '1.5px solid rgba(230, 255, 85, 0.45)',
+            }}
+          >
+            <span className="text-[#e6ff55] font-bold shrink-0">📻 RÁDIO:</span>
+            <span className="truncate">{teamRadioBanner.text}</span>
+          </div>
+        )}
+      </div>
+
+      {/* 3. MENU INFERIOR FLUTUANTE PARA TROCA DE PNEU, RITMO E OUTRAS CONFIGURAÇÕES */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-2.5 sm:bottom-3.5 z-30 flex flex-col items-center px-2.5 sm:px-4">
+        {/* Gaveta Expansível (Mais Configurações: Modo de Box, Radar de Clima, Simular Fim, Alternar p/ Tela Padrão) */}
+        {isDrawerExpanded && (
+          <div
+            className="pointer-events-auto w-full max-w-3xl mb-2 rounded-2xl p-3 text-white space-y-2.5 transition-all"
+            style={{
+              background: 'rgba(18, 21, 28, 0.94)',
+              backdropFilter: 'blur(12px)',
+              border: '1.5px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-[#e6ff55]" />
+                <span className="text-xs font-display font-black italic uppercase text-white">
+                  CONFIGURAÇÕES DE BOX, CLIMA & CÂMERA
+                </span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  · {currentTrack.name} ({liveWeather})
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {raceMode === 'rapido' && onSimulateRemainingQuickRace && (
+                  <button
+                    type="button"
+                    onClick={onSimulateRemainingQuickRace}
+                    className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-display font-black italic uppercase text-[10px] flex items-center gap-1 cursor-pointer"
+                  >
+                    <Zap className="w-3 h-3 fill-current" />
+                    <span>Simular até o Fim</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={onSwitchToClassicView}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[10px] font-mono font-bold text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <MapIcon className="w-3 h-3 text-[#e6ff55]" />
+                  <span>Painel GPS Padrão</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+              {/* Seleção do Tipo de Parada (Box Seguro vs Box Rápido) & Auto-ERS */}
+              <div className="md:col-span-5 space-y-2">
+                <div className="text-[10px] font-mono uppercase text-slate-400 font-bold">
+                  Estilo de Parada nos Boxes
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onSetAutoPitMode('conservador')}
+                    className={`py-2 px-2.5 rounded-xl text-[11px] font-mono font-bold cursor-pointer border flex items-center justify-center gap-1.5 transition ${
+                      autoPitMode === 'conservador'
+                        ? 'bg-[#e6ff55]/20 border-[#e6ff55] text-[#e6ff55]'
+                        : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>
+                      Seguro ({raceMode === 'profissional' && trackFlagState !== 'green' ? '1.5s' : '3.0s'})
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSetAutoPitMode('arriscado')}
+                    className={`py-2 px-2.5 rounded-xl text-[11px] font-mono font-bold cursor-pointer border flex items-center justify-center gap-1.5 transition ${
+                      autoPitMode === 'arriscado'
+                        ? 'bg-[#ff5f8f]/20 border-[#ff5f8f] text-[#ff5f8f]'
+                        : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Flame className="w-3.5 h-3.5" />
+                    <span>
+                      Rápido ({raceMode === 'profissional' && trackFlagState !== 'green' ? '0.9s' : '1.8s'})
+                    </span>
+                  </button>
+                </div>
+
+                {raceMode === 'profissional' && (
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[10px] font-mono text-slate-400">
+                      Engenheiro Auto-ERS:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onToggleErsAuto}
+                      className={`px-2.5 py-1 rounded-lg border font-mono text-[10px] font-bold uppercase cursor-pointer transition ${
+                        ersAutoMode
+                          ? 'bg-[#38bdf8] text-black border-[#38bdf8]'
+                          : 'bg-white/5 text-slate-400 border-white/10 hover:text-white'
+                      }`}
+                    >
+                      🤖 AUTO {ersAutoMode ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Previsão de Clima Compacta nas Próximas 5 Voltas */}
+              <div className="md:col-span-7">
+                <WeatherRadar
+                  track={currentTrack}
+                  raceIndex={currentRaceIndex}
+                  season={currentSeason}
+                  raceMode={raceMode}
+                  currentLap={currentLap}
+                  nextPitTire={nextPitTire}
+                  onSelectNextPitTire={onSelectNextPitTire}
+                  variant="compact"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Barra Principal Inferior: Status do Pneu Atual + Troca de Pneu + Chamar Box + Ritmo + ERS + Velocidade */}
+        <div
+          className="pointer-events-auto w-full max-w-4xl rounded-2xl px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2 sm:gap-3"
+          style={{
+            background: 'rgba(20, 24, 31, 0.92)',
+            backdropFilter: 'blur(10px)',
+            border: '1.5px solid rgba(255, 255, 255, 0.16)',
+            boxShadow: '0 8px 28px rgba(0, 0, 0, 0.45)',
+          }}
+        >
+          {/* 1. Pneu Atual & Desgaste */}
+          <div className="flex items-center gap-2 pr-2 border-r border-white/10 shrink-0">
+            <TireVector compound={playerRaceCar.tireCompound} className="w-8 h-8 shrink-0" />
+            <div className="min-w-[78px]">
+              <div className="flex items-center justify-between gap-1.5 text-[11px] font-mono font-bold">
+                <span style={{ color: currentTireMeta.color }}>{currentTireMeta.label}</span>
+                <span
+                  className={`tabular-nums ${
+                    playerRaceCar.tireHealth <= 30 ? 'text-[#ff5f8f]' : 'text-[#e6ff55]'
+                  }`}
+                >
+                  {playerRaceCar.tireHealth}%
+                </span>
+              </div>
+              <div className="w-20 h-1.5 bg-black/50 rounded-full overflow-hidden border border-white/10 mt-0.5">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    playerRaceCar.tireHealth > 55
+                      ? 'bg-[#e6ff55]'
+                      : playerRaceCar.tireHealth > 30
+                      ? 'bg-amber-400'
+                      : 'bg-[#ff5f8f]'
+                  }`}
+                  style={{ width: `${playerRaceCar.tireHealth}%` }}
+                />
+              </div>
+              {raceMode === 'profissional' && (
+                <span
+                  className={`inline-block mt-0.5 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border ${tempBadge.cls}`}
+                >
+                  {tempBadge.label}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* 2. Seletor Rápido de Pneu p/ Próximo Box + Botão Chamar Box */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+              {TIRE_OPTIONS.map((t) => {
+                const isSelected = nextPitTire === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onSelectNextPitTire(t.id)}
+                    title={`Selecionar pneu ${t.label} (${t.rainInfo}) para o próximo Pit Stop`}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-mono font-extrabold transition cursor-pointer flex items-center gap-1 ${
+                      isSelected
+                        ? 'bg-white/15 text-white ring-1 ring-[#e6ff55]'
+                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ background: t.color }}
+                    />
+                    <span>{t.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={onTriggerManualPitNow}
+              disabled={Boolean(playerRaceCar.dnf)}
+              className={`min-h-[34px] px-3 py-1.5 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition flex items-center gap-1.5 shrink-0 ${
+                playerRaceCar.dnf
+                  ? 'bg-rose-500/20 border-rose-500/40 text-rose-300 cursor-not-allowed'
+                  : forcePitNextLap
+                  ? 'bg-[#ff5f8f] text-black border-white animate-pulse shadow-lg'
+                  : raceMode === 'profissional' && trackFlagState !== 'green'
+                  ? 'bg-amber-400 text-black border-white shadow-md'
+                  : 'bg-[#e6ff55] hover:brightness-110 text-black border-[#e6ff55]'
+              }`}
+            >
+              <Wrench className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {playerRaceCar.dnf
+                  ? 'OUT'
+                  : forcePitNextLap
+                  ? `BOX (${nextPitTire.slice(0, 3).toUpperCase()}) ✕`
+                  : `BOX → ${nextPitTire.slice(0, 3).toUpperCase()}`}
+              </span>
+            </button>
+          </div>
+
+          {/* 3. Ritmo de Pilotagem (Poupar / Normal / Ataque) */}
+          <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+            {(
+              [
+                { id: 'conservador', label: 'Poupar' },
+                { id: 'equilibrado', label: 'Normal' },
+                { id: 'agressivo', label: 'Ataque' },
+              ] as const
+            ).map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => onSetDrivingStyle(st.id)}
+                className={`px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase cursor-pointer transition ${
+                  drivingStyle === st.id
+                    ? 'bg-[#e6ff55] text-black shadow-sm'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+
+          {/* 4. Botão Boost ERS Compacto (Modo Profissional) */}
+          {raceMode === 'profissional' && (
+            <button
+              type="button"
+              disabled={!ersBoostArmed && ersBattery < 25}
+              onClick={onToggleErsBoost}
+              className={`min-h-[34px] px-2.5 py-1 rounded-xl border font-mono text-[10px] font-bold uppercase transition flex items-center gap-1 shrink-0 ${
+                !ersBoostArmed && ersBattery < 25
+                  ? 'bg-black/30 border-white/10 text-slate-500 cursor-not-allowed'
+                  : ersBoostArmed || ersBoostActiveThisLap
+                  ? 'bg-amber-400 text-black border-white shadow-md cursor-pointer'
+                  : 'bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border-amber-400/50 cursor-pointer'
+              }`}
+              title="Disparar Boost ERS (-25% bateria para 1 volta de ataque máximo)"
+            >
+              <Zap className="w-3.5 h-3.5 fill-current" />
+              <span>ERS {ersBattery}%</span>
+            </button>
+          )}
+
+          {/* 5. Velocidade da Simulação (1x / 2x / 3x) + Botão de Mais Configurações */}
+          <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-0.5 bg-black/40 p-1 rounded-xl border border-white/10">
+              <FastForward className="w-3 h-3 text-[#e6ff55] mx-1" />
+              {([1, 2, 3] as const).map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => onSetSimSpeed(spd)}
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold cursor-pointer transition ${
+                    simSpeed === spd
+                      ? 'bg-[#e6ff55] text-black'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {spd}x
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsDrawerExpanded((prev) => !prev)}
+              className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[10px] font-mono font-bold uppercase flex items-center gap-1 cursor-pointer transition ${
+                isDrawerExpanded
+                  ? 'bg-[#e6ff55] text-black border-[#e6ff55]'
+                  : 'bg-white/10 hover:bg-white/15 text-white border-white/15'
+              }`}
+              title="Abrir radar de chuva, estilo de pit stop e opções de visualização"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Opções</span>
+              {isDrawerExpanded ? (
+                <ChevronDown className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
