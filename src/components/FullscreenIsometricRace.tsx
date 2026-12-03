@@ -27,6 +27,7 @@ import {
   CATEGORY_RULES,
   getCategoryTireLabel,
   getCategoryTireShortCode,
+  getTimeOfDayMeta,
 } from '../data/gameData';
 
 interface FullscreenIsometricRaceProps {
@@ -161,8 +162,14 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   const isScDiscountActive =
     catRules.hasSafetyCar && raceMode === 'profissional' && trackFlagState !== 'green';
 
+  const todMeta = getTimeOfDayMeta(currentTrack.timeOfDay);
+
   return (
-    <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#629b45] select-none">
+    <div
+      className={`fixed inset-0 w-screen h-screen overflow-hidden select-none ${
+        todMeta.id === 'noite' ? 'bg-[#0c1911]' : 'bg-[#629b45]'
+      }`}
+    >
       {/* 1. PISTA ISOMÉTRICA COBRINDO 100% DA TELA */}
       <div className="absolute inset-0">
         <IsometricRaceCanvas
@@ -177,6 +184,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
           totalLaps={totalLaps}
           initialLapProgress={initialLapProgress}
           liveWeather={liveWeather}
+          timeOfDay={todMeta.id}
           trackFlagState={trackFlagState}
           driverHelmetColor={driverHelmetColor}
           driverHelmetSecondaryColor={driverHelmetSecondaryColor}
@@ -186,11 +194,11 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
         />
       </div>
 
-      {/* 2. ALERTA DISCRETO NO TOPO CENTRAL APENAS SE HOUVER SAFETY CAR OU RÁDIO */}
-      <div className="pointer-events-none fixed inset-x-0 top-20 sm:top-3 z-30 flex flex-col items-center gap-1.5 px-4">
-        {catRules.hasSafetyCar && raceMode === 'profissional' && trackFlagState !== 'green' && (
+      {/* 2. ALERTA DISCRETO NO TOPO CENTRAL APENAS SE HOUVER SAFETY CAR */}
+      {catRules.hasSafetyCar && raceMode === 'profissional' && trackFlagState !== 'green' && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 sm:top-3 z-30 flex flex-col items-center gap-1.5 px-4">
           <div
-            className={`pointer-events-auto px-3.5 py-1.5 rounded-xl border font-mono text-xs font-bold flex items-center gap-2 shadow-xl ${
+            className={`pointer-events-auto px-3 py-1 rounded-xl border font-mono text-[11px] font-bold flex items-center gap-1.5 shadow-xl ${
               trackFlagState === 'sc'
                 ? 'bg-amber-400 text-black border-white'
                 : 'bg-amber-500/90 text-black border-amber-200'
@@ -200,26 +208,28 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             <span>·</span>
             <span>Box -50% tempo ({scLapsRemaining}V)</span>
           </div>
-        )}
+        </div>
+      )}
 
+      {/* 3. MENU INFERIOR FLUTUANTE (+ RÁDIO COMPACTO LOGO ACIMA DO MENU) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-2.5 sm:bottom-3.5 z-30 flex flex-col items-center px-2.5 sm:px-4">
         {teamRadioBanner && (
           <div
             onClick={onDismissTeamRadio}
-            className="pointer-events-auto max-w-md px-3 py-1.5 rounded-xl text-xs font-mono text-white flex items-center gap-2 cursor-pointer shadow-xl"
+            title="Clique para fechar mensagem de rádio"
+            className="pointer-events-auto max-w-xs sm:max-w-md mb-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono text-white flex items-center gap-1.5 cursor-pointer shadow-lg transition hover:brightness-110"
             style={{
-              background: 'rgba(24, 28, 34, 0.92)',
-              backdropFilter: 'blur(8px)',
-              border: '1.5px solid rgba(230, 255, 85, 0.45)',
+              background: 'rgba(18, 22, 29, 0.90)',
+              backdropFilter: 'blur(6px)',
+              border: '1px solid rgba(230, 255, 85, 0.45)',
             }}
           >
             <span className="text-[#e6ff55] font-bold shrink-0">📻 RÁDIO:</span>
             <span className="truncate">{teamRadioBanner.text}</span>
+            <span className="text-[9px] text-slate-400 ml-1 shrink-0">✕</span>
           </div>
         )}
-      </div>
 
-      {/* 3. MENU INFERIOR FLUTUANTE PARA TROCA DE PNEU, RITMO E OUTRAS CONFIGURAÇÕES */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-2.5 sm:bottom-3.5 z-30 flex flex-col items-center px-2.5 sm:px-4">
         {/* Gaveta Expansível (Mais Configurações: Modo de Box, Radar de Clima, Simular Fim, Alternar p/ Tela Padrão) */}
         {isDrawerExpanded && (
           <div
@@ -238,7 +248,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   {catRules.badgeLabel} · CONFIGURAÇÕES DE CORRIDA & CLIMA
                 </span>
                 <span className="text-[11px] font-mono text-slate-400">
-                  · {currentTrack.name} ({liveWeather})
+                  · {currentTrack.name} ({liveWeather} · {todMeta.icon} {todMeta.label})
                 </span>
               </div>
 
@@ -362,7 +372,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
           </div>
         )}
 
-        {/* Barra Principal Inferior: Status do Pneu Atual + Troca de Pneu + Chamar Box + Ritmo + ERS + Velocidade */}
+        {/* Barra Principal Inferior: Posição do Piloto + Pneu Atual + Troca de Pneu + Chamar Box + Ritmo + ERS + Velocidade */}
         <div
           className="pointer-events-auto w-full max-w-4xl rounded-2xl px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2 sm:gap-3"
           style={{
@@ -372,6 +382,19 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             boxShadow: '0 8px 28px rgba(0, 0, 0, 0.45)',
           }}
         >
+          {/* 0. Posição Atual do Piloto (Sempre Visível) */}
+          <div className="flex items-center gap-1.5 pr-2 border-r border-white/10 shrink-0">
+            <div className="px-2 py-1 rounded-xl bg-[#e6ff55] text-black font-display font-black italic text-sm sm:text-base leading-none tabular-nums shadow-sm">
+              {playerRaceCar.dnf ? 'OUT' : `P${playerRaceCar.pos}`}
+            </div>
+            <div className="leading-tight font-mono">
+              <span className="text-[9px] text-slate-400 uppercase block">POSIÇÃO</span>
+              <span className="text-[10px] font-bold text-white tabular-nums">
+                {playerRaceCar.dnf ? 'DNF' : `${playerRaceCar.pos}/${racePositions.length}`}
+              </span>
+            </div>
+          </div>
+
           {/* 1. Pneu Atual & Desgaste (+ Temperatura em F2/F1) */}
           <div className="flex items-center gap-2 pr-2 border-r border-white/10 shrink-0">
             <TireVector compound={playerRaceCar.tireCompound} className="w-8 h-8 shrink-0" />
@@ -468,14 +491,14 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             </div>
           )}
 
-          {/* 3. Ritmo de Pilotagem (F2: Poupar/Normal; F1: Poupar/Normal/Ataque; Kart/F3: Fixo Equilibrado) */}
-          {catRules.allowedDrivingStyles.length > 0 ? (
+          {/* 3. Ritmo de Pilotagem (Seguro / Equilibrado / Agressivo desde o Kart até a F1) */}
+          {catRules.allowedDrivingStyles.length > 0 && (
             <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
               {(
                 [
-                  { id: 'conservador', label: 'Poupar' },
-                  { id: 'equilibrado', label: 'Normal' },
-                  { id: 'agressivo', label: 'Ataque' },
+                  { id: 'conservador', label: 'Seguro', title: 'Ritmo Seguro: menos risco de acidente/chuva e menor desgaste' },
+                  { id: 'equilibrado', label: 'Equilibrado', title: 'Ritmo Equilibrado: balanço entre velocidade e controle' },
+                  { id: 'agressivo', label: 'Agressivo', title: 'Ritmo Agressivo: mais velocidade e ataque, maior risco de erro e acidente' },
                 ] as const
               )
                 .filter((st) => catRules.allowedDrivingStyles.includes(st.id))
@@ -483,20 +506,21 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   <button
                     key={st.id}
                     type="button"
+                    title={st.title}
                     onClick={() => onSetDrivingStyle(st.id)}
                     className={`px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase cursor-pointer transition ${
                       drivingStyle === st.id
-                        ? 'bg-[#e6ff55] text-black shadow-sm'
+                        ? st.id === 'agressivo'
+                          ? 'bg-[#ff5f8f] text-black shadow-sm'
+                          : st.id === 'conservador'
+                          ? 'bg-[#38bdf8] text-black shadow-sm'
+                          : 'bg-[#e6ff55] text-black shadow-sm'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     {st.label}
                   </button>
                 ))}
-            </div>
-          ) : (
-            <div className="px-2.5 py-1 rounded-xl bg-black/40 border border-white/10 text-[10px] font-mono text-slate-300">
-              Ritmo: <strong className="text-white">Equilibrado</strong>
             </div>
           )}
 

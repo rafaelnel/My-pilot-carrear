@@ -13,7 +13,7 @@ import {
   QualifyingResult, MotorsportCategory, LiveRaceCar, RivalDriver, TireCompound, SeasonHistoryEntry,
   WeatherCondition, SponsorContract, CareerMilestone, SeasonAutosave, GameSettings, RaceMode, TrackFlagState, TireTempState
 } from './types';
-import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES, getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getInitialSeasonGoals } from './data/gameData';
+import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES, getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getInitialSeasonGoals, getTimeOfDayMeta } from './data/gameData';
 import { HelmetVector, CategoryCarVector, TrackMapVector, TireVector, ChampionshipTrophyVector, VictoryConfettiParticles } from './components/MotorsportVectors';
 import { LiveRaceTrackPanel } from './components/LiveRaceTrackPanel';
 import { FullscreenIsometricRace } from './components/FullscreenIsometricRace';
@@ -1490,8 +1490,10 @@ export default function App() {
       const eff = getDriverEffectiveAttributes(driver.attributes, teamId);
       return {
         speedStat: eff.speed,
+        overtakingStat: eff.overtaking,
         cornerStat: Math.round((eff.overtaking * 0.55) + (eff.consistency * 0.45)),
         defenseStat: eff.defense,
+        consistencyStat: eff.consistency,
         startsStat: eff.starts,
         carPerf: team.carPerformance
       };
@@ -1500,19 +1502,29 @@ export default function App() {
     const found = rivals.find(r => r.name === driverName);
     if (found) {
       const effSpeed = Math.min(99, found.speed + (tB.speed || 0));
-      const effCorner = Math.min(99, found.cornering + (tB.overtaking || 0));
+      const effOvertaking = Math.min(99, found.cornering + (tB.overtaking || 0));
       const effDef = Math.min(99, found.defense + (tB.defense || 0));
       const effCons = Math.min(99, (found.consistency ?? found.cornering) + (tB.consistency || 0));
       const effStarts = Math.min(99, (found.starts ?? found.speed) + (tB.starts || 0));
       return {
         speedStat: effSpeed,
-        cornerStat: Math.round((effCorner * 0.55) + (effCons * 0.45)),
+        overtakingStat: effOvertaking,
+        cornerStat: Math.round((effOvertaking * 0.55) + (effCons * 0.45)),
         defenseStat: effDef,
+        consistencyStat: effCons,
         startsStat: effStarts,
         carPerf: team.carPerformance
       };
     }
-    return { speedStat: 60, cornerStat: 60, defenseStat: 60, startsStat: 60, carPerf: team.carPerformance };
+    return {
+      speedStat: 60,
+      overtakingStat: 60,
+      cornerStat: 60,
+      defenseStat: 60,
+      consistencyStat: 60,
+      startsStat: 60,
+      carPerf: team.carPerformance
+    };
   };
 
   // Start Qualifying Session (locks pending attribute upgrades)
@@ -1786,6 +1798,10 @@ export default function App() {
         speedStat: stats.speedStat,
         cornerStat: stats.cornerStat,
         defenseStat: stats.defenseStat,
+        overtakingStat: stats.overtakingStat,
+        consistencyStat: stats.consistencyStat,
+        startsStat: stats.startsStat,
+        currentStyle: q.isPlayer ? drivingStyleRef.current : 'equilibrado',
         carPerf: stats.carPerf,
         statusTag: undefined,
         dnf: false,
@@ -1839,7 +1855,7 @@ export default function App() {
     lapProgressRef.current = 0;
     lapProgressListenerRef.current?.(0);
 
-    const stepLap = () => {
+    const stepLap = (initialProgress = 0) => {
       lap += 1;
       if (lap <= totalLaps) {
         const lapEvents: RaceEvent[] = [];
@@ -1879,9 +1895,9 @@ export default function App() {
           }
         }
 
-        // Dynamic Mid-Race Weather Change in Strategic / Pro Mode
+        // Dynamic Mid-Race Weather Change in Strategic / Pro Mode (only when pit stops are enabled)
         const plannedLapForecast = radarForecast.laps[lap - 1];
-        if (isStrategicMode && plannedLapForecast && plannedLapForecast.weather !== currentRaceWeather) {
+        if (catRules.hasPitStops && isStrategicMode && plannedLapForecast && plannedLapForecast.weather !== currentRaceWeather) {
           const nextWeather: WeatherCondition = plannedLapForecast.weather;
           currentRaceWeather = nextWeather;
           liveWeatherRef.current = nextWeather;
@@ -2060,6 +2076,7 @@ export default function App() {
             ? (car.prevGapSeconds ?? car.gapSeconds ?? 0)
             : Math.max(0, Number(((car.cumulativeTime ?? 0) - prevLeaderTime).toFixed(3)));
           car.inPit = false;
+          car.pitPenaltySeconds = 0;
 
           // If car already retired (DNF), keep its DNF state and skip lap calculation
           if (car.dnf) {
@@ -2090,17 +2107,41 @@ export default function App() {
           }
 
           const isPlayer = car.isPlayer;
-          // Enforce category allowed driving styles for both player and AI
+          const preLapGapHint = preLapGapToAheadMap.get(car.driverName) ?? 99;
+          const carOvertaking = car.overtakingStat ?? car.cornerStat;
+          const carConsistency = car.consistencyStat ?? car.cornerStat;
+
+          // Dynamic driving style for AI (probabilistic choice based on race context & attributes)
+          let aiChosenStyle: 'conservador' | 'equilibrado' | 'agressivo' = 'equilibrado';
+          if (!isPlayer) {
+            const aggRoll = Math.random();
+            const safeRoll = Math.random();
+            const attackTendency =
+              (preLapGapHint <= 1.6 ? 0.34 : 0.14) +
+              (carOvertaking - 60) * 0.004 +
+              (remainingLaps <= 2 ? 0.16 : 0) -
+              (isRain ? 0.22 : 0) -
+              (car.tireHealth < 42 ? 0.25 : 0);
+            const safeTendency =
+              (isHeavyRain ? 0.42 : isLightRain ? 0.28 : 0.10) +
+              (car.tireHealth < 45 ? 0.30 : 0) +
+              (car.pos === 1 && preLapGapHint > 2.0 ? 0.18 : 0) +
+              (carConsistency - 60) * 0.003;
+
+            if (aggRoll < Math.max(0.04, attackTendency)) {
+              aiChosenStyle = 'agressivo';
+            } else if (safeRoll < Math.max(0.05, safeTendency)) {
+              aiChosenStyle = 'conservador';
+            }
+          }
+
           const style: 'conservador' | 'equilibrado' | 'agressivo' = isPlayer
             ? effectivePlayerStyle
-            : catRules.allowedDrivingStyles.includes('agressivo') &&
-              car.pos > 2 &&
-              Math.random() < (isRain ? 0.05 : 0.22)
-            ? 'agressivo'
-            : 'equilibrado';
-          const wearStyleMult = style === 'agressivo' ? 1.18 : style === 'conservador' ? 0.84 : 1.0;
+            : aiChosenStyle;
+          car.currentStyle = style;
+          const wearStyleMult = style === 'agressivo' ? 1.26 : style === 'conservador' ? 0.78 : 1.0;
 
-          // Track consecutive laps driving in Aggressive (Ataque) Mode in the rain
+          // Track consecutive laps driving in Aggressive (Agressivo) Mode in the rain
           if (isRain && style === 'agressivo') {
             car.aggressiveRainLaps = (car.aggressiveRainLaps || 0) + 1;
           } else {
@@ -2253,10 +2294,12 @@ export default function App() {
                 });
               }
             }
+            car.pitPenaltySeconds = pitPenaltySeconds;
           } else if (!isPlayer && needsAutoPit) {
             car.pitStops += 1;
             car.inPit = true;
             pitPenaltySeconds = Number(((12.2 + Math.random() * 1.6) * scPitDiscountMult).toFixed(1));
+            car.pitPenaltySeconds = pitPenaltySeconds;
             car.tireHealth = 100;
             if (isLightRain) {
               car.tireCompound = 'Chuva Leve';
@@ -2309,17 +2352,21 @@ export default function App() {
             car.tireTempC = tireTempCRef.current;
           }
 
-          // In rain, straight speeds contribute less while cornering & consistency (car.cornerStat) dominate
+          // In rain, straight speeds contribute less while cornering & consistency dominate
           const straightWeight = isRain ? track.straightWeight * 0.65 : track.straightWeight;
           const cornerWeight = isRain ? track.cornerWeight * 1.35 : track.cornerWeight;
+          const carStarts = car.startsStat ?? car.speedStat;
 
           const trackSkill =
             car.speedStat * straightWeight +
-            car.cornerStat * cornerWeight +
+            carOvertaking * (cornerWeight * 0.6) +
+            carConsistency * (cornerWeight * 0.4) +
             car.defenseStat * track.defenseWeight +
-            car.carPerf * 0.35;
+            car.carPerf * 0.38;
 
-          const styleBonus = style === 'agressivo' ? 2.2 : style === 'conservador' ? -1.5 : 0;
+          // Driving Style pace effect (meaningful from Kart to F1):
+          // Agressivo: ~-0.55s/lap faster | Equilibrado: 0 | Seguro: ~+0.45s/lap calmer
+          const stylePaceSec = style === 'agressivo' ? -0.55 : style === 'conservador' ? 0.45 : 0;
 
           // Smart AI Late-Race & Post-SC Restart ERS Push in F1
           let aiProErsLapBonusSec = 0;
@@ -2343,9 +2390,8 @@ export default function App() {
           }
 
           // Real Compound Pace Deltas:
-          // Since lapDelta multiplies by 0.065, 1.0s/lap = 15.38 bonus units:
-          // - In Dry: Macio is ~0.55s–0.70s/lap faster than Médio (+8.5 to +10.8 units),
-          //   and Médio is ~0.40s–0.50s/lap faster than Duro (+6.2 to +7.7 units).
+          // Since skillDelta multiplies by 0.068, 1.0s/lap = ~14.7 bonus units:
+          // - In Dry: Macio is ~0.62s/lap faster than Médio, Médio is ~0.46s/lap faster than Duro.
           let compoundSpeedBonus = 0;
           const isDryCompound = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
 
@@ -2373,8 +2419,6 @@ export default function App() {
               wrongTireDelay = isStrategicMode ? 6.8 : 4.2;
             }
           } else {
-            // Dry / Cloudy track:
-            // Duro: -3.2 (avg) | Médio: +3.8 (+7.0 units = 0.45s/lap faster than Duro) | Macio: +13.2 (+9.4 units = 0.61s/lap faster than Médio)
             if (car.tireCompound === 'Macio') {
               compoundSpeedBonus = track.tireAbrasion <= 0.98 ? 14.5 : track.tireAbrasion >= 1.08 ? 12.2 : 13.2;
             } else if (car.tireCompound === 'Médio') {
@@ -2382,7 +2426,6 @@ export default function App() {
             } else if (car.tireCompound === 'Duro') {
               compoundSpeedBonus = track.tireAbrasion >= 1.08 ? -2.4 : track.tireAbrasion <= 0.98 ? -4.0 : -3.2;
             } else {
-              // Using rain tires on dry asphalt: slow and overheats
               compoundSpeedBonus = -4.5;
               wrongTireDelay = isStrategicMode ? 3.8 : 2.2;
             }
@@ -2391,38 +2434,77 @@ export default function App() {
           const wearCritMult = track.tireAbrasion >= 1.08 ? 0.20 : 0.12;
           const tireWearPenalty = car.tireHealth < 40 ? (40 - car.tireHealth) * wearCritMult : (100 - car.tireHealth) * 0.015;
 
-          const wetControlBonus = isRain ? ((car.cornerStat - 60) * 0.09) : 0;
+          const wetControlBonus = isRain ? ((carConsistency - 58) * 0.14) : 0;
           const weatherGripLoss = isHeavyRain ? 5.0 : isLightRain ? 3.2 : isCloudy ? 0.4 : 0;
 
-          // Fast mode standard rain spin
+          // Probabilistic Attribute Sector Engine ("jogo constante de probabilidades"):
+          // Each attribute skews its own probabilistic roll so cars constantly close up, pull away, and create real gaps!
+          const gauss = () => (Math.random() + Math.random() + Math.random()) / 1.5 - 1.0; // centered [-1, 1]
+
+          // 1. Speed (Velocidade) probabilistic straight-line roll
+          const speedSkew = (car.speedStat - 65) / 100;
+          const speedProbSec = -(speedSkew * 0.55 + gauss() * 0.34) * (0.65 + straightWeight);
+
+          // 2. Overtaking / Cornering probabilistic attack roll
+          const cornerSkew = (carOvertaking - 65) / 100;
+          const cornerProbSec = -(cornerSkew * 0.48 + gauss() * 0.32) * (0.65 + cornerWeight);
+
+          // 3. Consistency (Consistência) governs lap-to-lap stability vs costly micro-mistakes
+          const consistencySpread = Math.max(0.20, (105 - carConsistency) * 0.0125); // High cons = 0.20s spread, low cons = 0.75s spread
+          let consistencyProbSec = gauss() * consistencySpread;
+          // Small probabilistic mistake (lock-up / apex miss) scaled by low consistency and Agressivo style
+          const mistakeChance = Math.max(
+            0.01,
+            (98 - carConsistency) * 0.0022 * (style === 'agressivo' ? 1.75 : style === 'conservador' ? 0.35 : 1.0) * (isRain ? 1.5 : 1.0)
+          );
+          if (!car.inPit && Math.random() < mistakeChance) {
+            consistencyProbSec += 0.45 + Math.random() * 0.75;
+          }
+
+          // 4. Starts (Largada) probabilistic race-start launch on Lap 1
+          let startLaunchSec = 0;
+          if (lap === 1) {
+            const startSkew = (carStarts - 65) / 35; // [-0.7, +1.0]
+            const styleStartMod = style === 'agressivo' ? -0.26 : style === 'conservador' ? 0.20 : 0;
+            startLaunchSec = -(startSkew * 0.65 + gauss() * 0.65) + styleStartMod;
+          }
+
+          // Fast mode rain spin / dry aggressive mistake check (so driving style matters in ALL modes from Kart to F1)
           let spinPenalty = 0;
-          if (!car.inPit && !isStrategicMode && isRain) {
-            let spinChance = Math.max(0.012, (85 - car.cornerStat) * 0.003);
-            if (isDryCompound) {
-              spinChance *= isHeavyRain ? 3.2 : 2.4;
-            } else if (hasHeavyWetCompound && isHeavyRain && car.tireCompound === 'Chuva Leve') {
-              spinChance *= 1.45;
-            } else {
-              spinChance *= 0.65;
+          if (!car.inPit && !isStrategicMode) {
+            let spinChance = isRain ? Math.max(0.012, (88 - carConsistency) * 0.0032) : 0;
+            if (isRain) {
+              if (isDryCompound) {
+                spinChance *= isHeavyRain ? 3.2 : 2.4;
+              } else if (hasHeavyWetCompound && isHeavyRain && car.tireCompound === 'Chuva Leve') {
+                spinChance *= 1.45;
+              } else {
+                spinChance *= 0.65;
+              }
             }
-            if (style === 'agressivo') spinChance *= 1.5;
-            if (style === 'conservador') spinChance *= 0.45;
+            if (style === 'agressivo') {
+              spinChance = isRain ? spinChance * 1.9 + 0.024 : spinChance + 0.014;
+            } else if (style === 'conservador') {
+              spinChance *= 0.32;
+            }
             if (car.tireHealth < 35) spinChance *= 1.35;
 
-            if (Math.random() < spinChance) {
-              spinPenalty = Number((3.8 + Math.random() * 2.8).toFixed(1));
-              car.statusTag = '🌀 RODOU!';
+            if (spinChance > 0 && Math.random() < spinChance) {
+              spinPenalty = Number((isRain ? 3.6 + Math.random() * 2.6 : 2.2 + Math.random() * 1.8).toFixed(1));
+              car.statusTag = isRain ? '🌀 RODOU!' : '⚠️ TRAVOU!';
               if (car.isPlayer || car.pos <= 6) {
                 lapEvents.push({
                   lap,
-                  description: `🌀 RODADA NA CHUVA! ${car.driverName} escorregou no asfalto molhado e perdeu ${spinPenalty}s!`,
+                  description: isRain
+                    ? `🌀 RODADA NA CHUVA! ${car.driverName} (${style === 'agressivo' ? 'ritmo Agressivo' : 'asfalto molhado'}) rodou e perdeu ${spinPenalty}s!`
+                    : `⚠️ ERRO NO LIMITE! ${car.driverName} forçou demais no ritmo Agressivo, escapou da pista e perdeu ${spinPenalty}s!`,
                   type: 'incident'
                 });
               }
             }
           }
 
-          // Brief slipstream / DRS speed boost when trailing another car within ~1s (<= 1.35s)
+          // Brief slipstream / DRS speed boost on the straights when trailing another car within ~1s (<= 1.35s)
           const preLapGapToAhead = preLapGapToAheadMap.get(car.driverName) ?? 99;
           const isInSlipstreamWindow =
             activeFlag === 'green' &&
@@ -2430,25 +2512,32 @@ export default function App() {
             car.prevPos > 1 &&
             preLapGapToAhead > 0 &&
             preLapGapToAhead <= 1.35;
+          const straightSpeedFactor = 0.85 + (car.speedStat / 100) * 0.35;
           const slipstreamLapBonusSec = isInSlipstreamWindow
-            ? -(0.38 + track.straightWeight * 0.45 + Math.max(0, 1.35 - preLapGapToAhead) * 0.14)
+            ? -(track.straightWeight * 1.15 * straightSpeedFactor + Math.max(0, 1.35 - preLapGapToAhead) * track.straightWeight * 0.32)
             : 0;
 
           if (isInSlipstreamWindow && !car.statusTag) {
             car.statusTag = catRules.category === 'f1' ? '🚀 DRS / VÁCUO' : '💨 VÁCUO';
           }
 
+          // Unclamped skill-to-time conversion centered around 108 so EVERY attribute & tire point changes real gaps!
+          const basePaceDelta = (108 - (trackSkill + compoundSpeedBonus + wetControlBonus)) * 0.068;
           const lapDelta =
-            Math.max(0, (135 - (trackSkill + styleBonus + compoundSpeedBonus + wetControlBonus)) * 0.065) +
+            basePaceDelta +
+            stylePaceSec +
+            speedProbSec +
+            cornerProbSec +
+            consistencyProbSec +
+            startLaunchSec +
             tireWearPenalty +
             pitPenaltySeconds +
             spinPenalty +
             wrongTireDelay +
             weatherGripLoss +
             slipstreamLapBonusSec +
-            (isPlayer && (catRules.hasErs || catRules.hasTireTemp) ? playerProLapBonusSec : aiProErsLapBonusSec) +
-            (Math.random() * 0.38);
-          const lapSeconds = Number(Math.max(baseLapSec * 0.85, baseLapSec + lapDelta).toFixed(3));
+            (isPlayer && (catRules.hasErs || catRules.hasTireTemp) ? playerProLapBonusSec : aiProErsLapBonusSec);
+          const lapSeconds = Number(Math.max(baseLapSec * 0.82, baseLapSec + lapDelta).toFixed(3));
           car.cumulativeTime = Number(((car.cumulativeTime || 0) + lapSeconds).toFixed(3));
 
           const mins = Math.floor(lapSeconds / 60);
@@ -2583,9 +2672,8 @@ export default function App() {
             const isPlayer = car.isPlayer;
             const style = isPlayer
               ? drivingStyleRef.current
-              : (car.aggressiveRainLaps || 0) > 0
-              ? 'agressivo'
-              : 'equilibrado';
+              : car.currentStyle || ((car.aggressiveRainLaps || 0) > 0 ? 'agressivo' : 'equilibrado');
+            const carCons = car.consistencyStat ?? car.cornerStat;
 
             const isDryCompound = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
             const isWetCompound = car.tireCompound === 'Chuva Leve' || car.tireCompound === 'Chuva Pesada';
@@ -2599,29 +2687,35 @@ export default function App() {
             let skidChance = 0;
 
             if (isRain) {
-              // Realistic base wet skid probability when on proper wet tires
-              skidChance += Math.max(0.0015, (80 - car.cornerStat) * 0.00025);
+              // Realistic base wet skid probability governed by Consistency attribute
+              skidChance += Math.max(0.002, (88 - carCons) * 0.00038);
             }
 
-            // Wrong tire compound skid risk (realistic per-lap risk)
+            // Wrong tire compound skid risk
             if (isSlickInRain) {
-              skidChance += isHeavyRain ? 0.065 : 0.04;
+              skidChance += isHeavyRain ? 0.068 : 0.042;
             } else if (isWetInDry) {
               skidChance += 0.015;
             } else if (isMismatchedWet) {
               skidChance += isHeavyRain ? 0.018 : 0.01;
             }
 
-            // Durante a chuva, modo Ataque (agressivo) pode causar derrapagem
-            if (isRain && style === 'agressivo') {
-              const aggLaps = Math.max(1, car.aggressiveRainLaps || 1);
-              skidChance += aggLaps === 1 ? 0.018 : aggLaps === 2 ? 0.032 : 0.05;
+            // Driving style impact on skid & accident risk (both dry and especially rain!)
+            if (style === 'agressivo') {
+              if (isRain) {
+                const aggLaps = Math.max(1, car.aggressiveRainLaps || 1);
+                skidChance += aggLaps === 1 ? 0.024 : aggLaps === 2 ? 0.042 : 0.065;
+              } else {
+                // Pushing Agressivo on dry asphalt carries a real lock-up / off-track risk
+                skidChance += Math.max(0.006, (95 - carCons) * 0.00032);
+              }
             } else if (style === 'conservador') {
-              skidChance *= 0.35;
+              // Seguro mode dramatically lowers skid/crash risk
+              skidChance *= 0.30;
             }
 
             if (car.tireHealth < 30) {
-              skidChance += 0.008;
+              skidChance += 0.009;
             }
 
             if (skidChance > 0 && Math.random() < skidChance) {
@@ -2631,7 +2725,9 @@ export default function App() {
                 : isWetInDry
                 ? `pneu de chuva (${car.tireCompound}) no seco`
                 : isRain && style === 'agressivo'
-                ? `modo Ataque na chuva`
+                ? `ritmo Agressivo na chuva`
+                : style === 'agressivo'
+                ? `ritmo Agressivo no limite`
                 : isMismatchedWet
                 ? `pneu ${car.tireCompound} inadequado`
                 : `pista escorregadia`;
@@ -2733,32 +2829,39 @@ export default function App() {
                   : aiLatePushBoost
                 : 0;
 
-              // Brief slipstream / DRS overtake power boost when attacking from <= ~1s behind
+              // Straight-line slipstream / DRS overtake power boost when attacking from <= ~1s behind on the straights
               const slipstreamOvertakeBoost = wasInOneSecondSlipstream
-                ? 6.8 + track.straightWeight * 4.5
-                : 3.6;
+                ? track.straightWeight * (14.5 + (attacker.speedStat - leader.speedStat) * 0.18)
+                : track.straightWeight * 7.5;
+              const attackerStyleMod =
+                attacker.currentStyle === 'agressivo' ? 5.5 : attacker.currentStyle === 'conservador' ? -3.0 : 0;
+              const defenderStyleMod =
+                leader.currentStyle === 'conservador' ? 2.5 : leader.currentStyle === 'agressivo' ? -1.5 : 0;
+              const attackerOvertaking = attacker.overtakingStat ?? attacker.cornerStat;
 
               const attackPower =
                 attacker.speedStat * track.straightWeight +
-                attacker.cornerStat * track.cornerWeight +
+                attackerOvertaking * (track.cornerWeight + 0.15) +
                 attacker.carPerf * 0.3 +
                 (attacker.tireHealth - leader.tireHealth) * 0.22 +
                 slipstreamOvertakeBoost +
+                attackerStyleMod +
                 attackerErsBoost;
 
               // A quantidade de ultrapassagem reduz na chuva (maior dificuldade de visão/spray e linha única molhada)
               const rainDefenseBonus = isRain ? (isHeavyRain ? 8.2 : 5.5) : 0;
               const defensePower =
-                leader.defenseStat * (0.45 + track.defenseWeight) +
-                leader.cornerStat * (track.cornerWeight * 0.5) +
+                leader.defenseStat * (0.50 + track.defenseWeight) +
+                (leader.consistencyStat ?? leader.cornerStat) * (track.cornerWeight * 0.5) +
                 leader.carPerf * 0.3 +
                 1.4 +
                 rainDefenseBonus +
+                defenderStyleMod +
                 defenderErsBoost;
 
               const wetSprayBlocked = isRain && Math.random() < (isHeavyRain ? 0.50 : 0.36);
 
-              if (wetSprayBlocked || attackPower + (Math.random() * 10 - 4) <= defensePower) {
+              if (wetSprayBlocked || attackPower + (Math.random() * 12 - 5) <= defensePower) {
                 // Defender holds position!
                 attacker.cumulativeTime = Number((leaderTime + (isRain ? 0.32 : 0.22)).toFixed(3));
                 if (leader.isPlayer || attacker.isPlayer || leader.pos <= 4) {
@@ -2772,10 +2875,16 @@ export default function App() {
                   );
                 }
 
-                // Realistic wheel-to-wheel collision chance in Modo Estratégico / Profissional
+                // Realistic wheel-to-wheel collision chance scaled by driving style (Agressivo raises risk, Seguro lowers it)
                 if (isStrategicMode) {
-                  const overtakeAccidentRisk = isRain ? 0.016 : 0.008;
-                  if (Math.random() < overtakeAccidentRisk) {
+                  const baseOvertakeRisk = isRain ? 0.016 : 0.008;
+                  const styleRiskMult =
+                    attacker.currentStyle === 'agressivo' || leader.currentStyle === 'agressivo'
+                      ? 1.75
+                      : attacker.currentStyle === 'conservador' && leader.currentStyle === 'conservador'
+                      ? 0.35
+                      : 1.0;
+                  if (Math.random() < baseOvertakeRisk * styleRiskMult) {
                     resolveTwoCarAccident(attacker, leader, 'tentativa de ultrapassagem', 'Acidente (Ultrapassagem)');
                   }
                 }
@@ -2954,8 +3063,9 @@ export default function App() {
         allRaceEvents.push(...lapEvents);
         setRacePositions([...cars]);
         setMidLapPassed(false);
-        lapProgressRef.current = 0;
-        lapProgressListenerRef.current?.(0);
+        const startProgress = Math.max(0, Math.min(0.05, initialProgress));
+        lapProgressRef.current = startProgress;
+        lapProgressListenerRef.current?.(startProgress);
 
         // If player clicked "Simular até o Fim" in Modo Rápido, resolve remaining laps immediately!
         if (skipToFinishRef.current) {
@@ -2972,9 +3082,9 @@ export default function App() {
           return;
         }
 
-        // Duration for P1 to complete 1 full lap around the circuit (~30s average at 1x, scaled per track length):
-        // Short tracks ~25.5s-27.5s, medium ~30s, long (Spa) ~35.5s | 2x = half, 3x = one-third
-        const baseLapDurationMs = track.lapDurationMs ?? 30000;
+        // Duration for P1 to complete 1 full lap around the circuit (~15s average at 1x, scaled per track length):
+        // Short tracks ~12.8s-13.8s, medium ~15s, long (Spa) ~17.8s | 2x = half, 3x = one-third
+        const baseLapDurationMs = track.lapDurationMs ?? 15000;
         const getLapDurationMs = () => {
           const pCar = cars.find(c => c.isPlayer);
           if (pCar?.dnf || skipToFinishRef.current) {
@@ -2984,7 +3094,7 @@ export default function App() {
           return Math.round(baseLapDurationMs / speedMultiplier);
         };
 
-        let currentProgress = 0;
+        let currentProgress = startProgress;
         let lastFrameTime = performance.now();
         let eventsCommitted = false;
 
@@ -3033,9 +3143,8 @@ export default function App() {
             setCurrentLap(lap);
 
             if (lap < totalLaps) {
-              lapProgressRef.current = 0;
-              lapProgressListenerRef.current?.(0);
-              stepLap();
+              const overshoot = Math.max(0, Math.min(0.04, currentProgress - 1));
+              stepLap(overshoot);
             } else {
               lapProgressRef.current = 1;
               lapProgressListenerRef.current?.(1);
@@ -3706,14 +3815,19 @@ export default function App() {
         ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50'
         : 'bg-slate-500/20 text-slate-300 border-white/15';
 
+    const trackHasPitStops = CATEGORY_RULES[track.category].hasPitStops;
     return {
       rainChance: pct,
       rainMm: mm,
       initialWeather: forecast.initialWeather,
-      changeProbability: pct / 100,
+      changeProbability: trackHasPitStops ? pct / 100 : 0,
       badgeClass,
-      shortLabel: `${pct}% Chuva · ${mm.toFixed(1)} mm`,
-      forecastText: `Sorteio de Chuva na Corrida: ${pct}% · Volume na Pista: ${mm.toFixed(1)} mm (0.5–3.9 mm = Chuva Leve | ≥ 4.0 mm = Chuva Pesada)`
+      shortLabel: trackHasPitStops
+        ? `${pct}% Chuva · ${mm.toFixed(1)} mm`
+        : `Clima Contínuo · ${mm.toFixed(1)} mm`,
+      forecastText: trackHasPitStops
+        ? `Sorteio de Chuva na Corrida: ${pct}% · Volume na Pista: ${mm.toFixed(1)} mm (0.5–3.9 mm = Chuva Leve | ≥ 4.0 mm = Chuva Pesada)`
+        : `Clima Contínuo (Sem Pit Stop): ${forecast.initialWeather} fixo durante toda a prova · Volume na Pista: ${mm.toFixed(1)} mm`
     };
   };
 
@@ -5729,8 +5843,13 @@ export default function App() {
                             {(() => {
                               const rf = getTrackRainChance(currentTrack);
                               const wb = getWeatherBadge(rf.initialWeather);
+                              const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
                               return (
                                 <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                                  <span className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border flex items-center gap-1 shrink-0 ${tod.badgeClass}`}>
+                                    <span>{tod.icon}</span>
+                                    <span>{tod.label} ({tod.clock})</span>
+                                  </span>
                                   <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-[#1e1e28] text-white border border-white/10 flex items-center gap-1 shrink-0">
                                     <span>{wb.icon}</span>
                                     <span>{wb.label}</span>
@@ -5854,6 +5973,7 @@ export default function App() {
                         <div className="flex-1 min-h-0 grid grid-cols-2 lg:grid-cols-5 gap-2.5 overflow-y-auto lg:overflow-hidden">
                           {catTracks.map((tr, idx) => {
                             const trWb = getWeatherBadge(tr.weather);
+                            const trTod = getTimeOfDayMeta(tr.timeOfDay);
                             const isCurrent = idx === currentRaceIndex;
                             const isPast = idx < currentRaceIndex;
                             return (
@@ -5870,7 +5990,7 @@ export default function App() {
                                 <div>
                                   <div className="flex items-center justify-between gap-1 mb-1">
                                     <span className="text-[10px] font-mono font-bold text-[#e6ff55]">
-                                      ETAPA {idx + 1}
+                                      ETAPA {idx + 1} · {trTod.icon} {trTod.label}
                                     </span>
                                     <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono shrink-0 ${trWb.badgeClass}`}>
                                       {trWb.icon} {trWb.label}
@@ -6223,8 +6343,13 @@ export default function App() {
                   {(() => {
                     const rf = getTrackRainChance(currentTrack);
                     const wb = getWeatherBadge(rf.initialWeather);
+                    const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
                     return (
                       <>
+                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${tod.badgeClass}`}>
+                          <span>{tod.icon}</span>
+                          <span>{tod.label} ({tod.clock})</span>
+                        </span>
                         <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${wb.badgeClass}`}>
                           <span>{wb.icon}</span>
                           <span>{wb.label}</span>
@@ -6531,9 +6656,9 @@ export default function App() {
                               } gap-1.5`}
                             >
                               {([
-                                { id: 'conservador', label: 'Poupar' },
-                                { id: 'equilibrado', label: 'Normal' },
-                                { id: 'agressivo', label: 'Ataque' }
+                                { id: 'conservador', label: 'Seguro' },
+                                { id: 'equilibrado', label: 'Equilibrado' },
+                                { id: 'agressivo', label: 'Agressivo' }
                               ] as const)
                                 .filter(st => catRules.allowedDrivingStyles.includes(st.id))
                                 .map(st => (
@@ -6543,7 +6668,11 @@ export default function App() {
                                     onClick={() => setDrivingStyle(st.id)}
                                     className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
                                       drivingStyle === st.id
-                                        ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
+                                        ? st.id === 'agressivo'
+                                          ? 'bg-[#ff5f8f] text-black border-[#ff5f8f] shadow-md'
+                                          : st.id === 'conservador'
+                                          ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md'
+                                          : 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
                                         : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
                                     }`}
                                   >
@@ -7272,18 +7401,25 @@ export default function App() {
               </span>
               {(() => {
                 const wb = getWeatherBadge(liveWeather);
+                const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
                 const liveForecast = buildRaceWeatherForecast(currentTrack, currentRaceIndex, currentSeason, raceMode);
                 const currentLapData = liveForecast.laps[Math.max(0, (currentLap || 1) - 1)];
                 const currentLapMm = currentLapData?.rainMm ?? liveForecast.initialRainMm;
                 return (
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1.5 shrink-0 ${wb.badgeClass}`}>
-                    <span>{wb.icon}</span>
-                    <span>{wb.label}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{currentLapMm.toFixed(1)} mm</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Chance de Chuva: {liveForecast.baseRainChance}%</span>
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 shrink-0 ${tod.badgeClass}`}>
+                      <span>{tod.icon}</span>
+                      <span>{tod.label}{tod.id === 'noite' ? ' · Iluminada' : ''}</span>
+                    </span>
+                    <span className={`text-xs px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1.5 shrink-0 ${wb.badgeClass}`}>
+                      <span>{wb.icon}</span>
+                      <span>{wb.label}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{currentLapMm.toFixed(1)} mm</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Chance de Chuva: {liveForecast.baseRainChance}%</span>
+                    </span>
+                  </div>
                 );
               })()}
             </div>
@@ -7330,7 +7466,7 @@ export default function App() {
 
                 <div
                   className="flex items-center gap-0.5 bg-[#070709] p-1 rounded-xl border border-white/15 shadow-md shrink-0"
-                  title="Velocidade da Corrida (1x = 10s/volta, 2x = 5s/volta, 3x = 3.3s/volta)"
+                  title="Velocidade da Corrida (1x = Normal ~15s/volta, 2x = Rápida ~7.5s/volta, 3x = Ultra ~5s/volta)"
                 >
                   <FastForward className="w-3.5 h-3.5 text-[#e6ff55] ml-1 mr-0.5 shrink-0" />
                   {([1, 2, 3] as const).map(spd => (
@@ -7401,6 +7537,7 @@ export default function App() {
                     initialLapProgress={lapProgressRef.current}
                     lapProgressListenerRef={lapProgressListenerRef}
                     liveWeather={liveWeather}
+                    timeOfDay={currentTrack.timeOfDay || 'tarde'}
                     trackFlagState={trackFlagState}
                     driverHelmetColor={driver.helmetColor}
                     driverHelmetSecondaryColor={driver.helmetSecondaryColor}
@@ -7433,10 +7570,10 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* RÁDIO DA EQUIPE AO VIVO (TEAM RADIO BANNER) */}
+                  {/* RÁDIO DA EQUIPE AO VIVO (TEAM RADIO BANNER COMPACTO) */}
                   {teamRadioBanner && (
                     <div
-                      className={`px-3 py-2 rounded-xl border text-xs font-mono flex items-center justify-between gap-2 shrink-0 ${
+                      className={`px-2.5 py-1 rounded-lg border text-[10px] font-mono flex items-center justify-between gap-1.5 shrink-0 ${
                         teamRadioBanner.variant === 'sc'
                           ? 'bg-amber-500/20 border-amber-400 text-amber-200'
                           : teamRadioBanner.variant === 'warning'
@@ -7446,18 +7583,18 @@ export default function App() {
                           : 'bg-[#38bdf8]/15 border-[#38bdf8]/50 text-sky-200'
                       }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-display font-black italic uppercase text-[10px] px-2 py-0.5 rounded bg-black/50 text-[#e6ff55] shrink-0">
-                          📻 RÁDIO BOX
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-display font-black italic uppercase text-[9px] px-1.5 py-0.5 rounded bg-black/50 text-[#e6ff55] shrink-0">
+                          📻 RÁDIO
                         </span>
                         <span className="truncate font-semibold">{teamRadioBanner.text}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setTeamRadioBanner(null)}
-                        className="text-[10px] opacity-75 hover:opacity-100 px-1.5 py-0.5 rounded bg-black/30 cursor-pointer shrink-0"
+                        className="text-[9px] opacity-75 hover:opacity-100 px-1 py-0.5 rounded bg-black/30 cursor-pointer shrink-0"
                       >
-                        OK
+                        ✕
                       </button>
                     </div>
                   )}
@@ -7643,21 +7780,21 @@ export default function App() {
                               {([
                                 {
                                   id: 'conservador',
-                                  label: 'Poupar',
-                                  subPro: '-16% Pneu · +22%/v ERS',
-                                  subStd: '-16% Desgaste · Esfria Pneu',
+                                  label: 'Seguro',
+                                  subPro: '-22% Pneu · -70% Risco · +22% ERS',
+                                  subStd: 'Seguro na Chuva · Menos Acidentes',
                                 },
                                 {
                                   id: 'equilibrado',
-                                  label: 'Normal',
-                                  subPro: 'Equilibrado · +8%/v ERS',
-                                  subStd: 'Ritmo Constante (92°C)',
+                                  label: 'Equilibrado',
+                                  subPro: 'Ritmo Constante · +8%/v ERS',
+                                  subStd: 'Balanço Velocidade e Controle',
                                 },
                                 {
                                   id: 'agressivo',
-                                  label: 'Ataque',
-                                  subPro: 'Rápido · -5%/v ERS · Aquece',
-                                  subStd: '+18% Desgaste · Ataque Máx.',
+                                  label: 'Agressivo',
+                                  subPro: 'Ataque Máx · +Risco · -5% ERS',
+                                  subStd: 'Mais Velocidade · +Risco de Erro',
                                 },
                               ] as const)
                                 .filter(st => catRules.allowedDrivingStyles.includes(st.id))
@@ -7668,7 +7805,11 @@ export default function App() {
                                     onClick={() => setDrivingStyle(st.id)}
                                     className={`min-h-[46px] px-2 py-1.5 rounded-xl text-center cursor-pointer border transition-all flex flex-col items-center justify-center ${
                                       drivingStyle === st.id
-                                        ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
+                                        ? st.id === 'agressivo'
+                                          ? 'bg-[#ff5f8f] text-black border-[#ff5f8f] shadow-md shadow-[#ff5f8f]/20'
+                                          : st.id === 'conservador'
+                                          ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md shadow-[#38bdf8]/20'
+                                          : 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
                                         : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
                                     }`}
                                   >

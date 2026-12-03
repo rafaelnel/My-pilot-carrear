@@ -4,6 +4,7 @@ import {
   LiveRaceCar,
   MotorsportCategory,
   Team,
+  TimeOfDay,
   TireCompound,
   TrackFlagState,
   WeatherCondition,
@@ -24,6 +25,7 @@ interface IsometricRaceCanvasProps {
   totalLaps?: number;
   initialLapProgress: number;
   liveWeather?: WeatherCondition;
+  timeOfDay?: TimeOfDay;
   trackFlagState?: TrackFlagState;
   driverHelmetColor?: string;
   driverHelmetSecondaryColor?: string;
@@ -41,7 +43,7 @@ const ISO_SIN = 0.5;
 const NUM_SPLINE_SAMPLES = 1080;
 const SPRITE_ANGLES = 240;
 const SPRITE_SIZE = 128;
-const CAR_RENDER_SCALE = 0.56;
+const CAR_RENDER_SCALE = 0.45;
 
 const ZOOM_PRESETS = [0.85, 1.15, 1.48] as const;
 const ZOOM_LABELS = ['AMPLO', 'MÉDIO', 'PERTO'] as const;
@@ -56,84 +58,84 @@ interface CategoryScaleConfig {
 function getCategoryScaleConfig(category: MotorsportCategory): CategoryScaleConfig {
   if (category === 'kart') {
     return {
-      trackHalfWidth: 37,
-      maxLaneOffset: 29,
-      carSafeLen: 21.0,
-      carSafeWid: 12.2,
+      trackHalfWidth: 36,
+      maxLaneOffset: 28,
+      carSafeLen: 17.2,
+      carSafeWid: 10.0,
     };
   }
   if (category === 'f3') {
     return {
-      trackHalfWidth: 45,
-      maxLaneOffset: 36,
-      carSafeLen: 24.5,
-      carSafeWid: 13.0,
+      trackHalfWidth: 44,
+      maxLaneOffset: 35,
+      carSafeLen: 20.0,
+      carSafeWid: 10.8,
     };
   }
   if (category === 'f2') {
     return {
-      trackHalfWidth: 46,
-      maxLaneOffset: 37,
-      carSafeLen: 26.0,
-      carSafeWid: 13.6,
+      trackHalfWidth: 45,
+      maxLaneOffset: 36,
+      carSafeLen: 21.2,
+      carSafeWid: 11.3,
     };
   }
   return {
-    trackHalfWidth: 48,
-    maxLaneOffset: 39,
-    carSafeLen: 28.0,
-    carSafeWid: 14.4,
+    trackHalfWidth: 46,
+    maxLaneOffset: 37,
+    carSafeLen: 22.8,
+    carSafeWid: 11.8,
   };
 }
 
 function getTargetTrackLength(circuitKey: string, category: MotorsportCategory): number {
   if (category === 'kart') {
     const kartLengths: Record<string, number> = {
-      lonato: 3650,
-      zuera: 3900,
-      kristianstad: 3750,
-      genk: 3950,
-      interlagos_kart: 4100,
+      lonato: 5400,
+      zuera: 5750,
+      kristianstad: 5550,
+      genk: 5850,
+      interlagos_kart: 6100,
     };
-    return kartLengths[circuitKey] ?? 3850;
+    return kartLengths[circuitKey] ?? 5700;
   }
   if (category === 'f3') {
     const f3Lengths: Record<string, number> = {
-      monaco: 5000,
-      interlagos: 5200,
-      bahrain: 5350,
-      silverstone: 5550,
-      monza: 5500,
+      monaco: 7400,
+      interlagos: 7750,
+      bahrain: 7950,
+      silverstone: 8250,
+      monza: 8150,
     };
-    return f3Lengths[circuitKey] ?? 5250;
+    return f3Lengths[circuitKey] ?? 7850;
   }
   if (category === 'f2') {
     const f2Lengths: Record<string, number> = {
-      monaco: 5200,
-      canada: 5300,
-      interlagos: 5400,
-      bahrain: 5550,
-      austin: 5600,
-      monza: 5650,
-      silverstone: 5700,
-      spa: 5800,
+      monaco: 7750,
+      canada: 7900,
+      interlagos: 8100,
+      bahrain: 8300,
+      austin: 8400,
+      monza: 8500,
+      silverstone: 8600,
+      spa: 8800,
     };
-    return f2Lengths[circuitKey] ?? 5500;
+    return f2Lengths[circuitKey] ?? 8250;
   }
   const f1Lengths: Record<string, number> = {
-    monaco: 5850,
-    canada: 5950,
-    interlagos: 6150,
-    abudhabi: 6350,
-    singapore: 6400,
-    bahrain: 6400,
-    austin: 6450,
-    suzuka: 6650,
-    monza: 6700,
-    silverstone: 6800,
-    spa: 7200,
+    monaco: 8750,
+    canada: 8950,
+    interlagos: 9250,
+    abudhabi: 9500,
+    singapore: 9600,
+    bahrain: 9650,
+    austin: 9750,
+    suzuka: 10000,
+    monza: 10100,
+    silverstone: 10250,
+    spa: 10800,
   };
-  return f1Lengths[circuitKey] ?? 6400;
+  return f1Lengths[circuitKey] ?? 9600;
 }
 
 type CircuitTheme = 'grass' | 'desert' | 'street';
@@ -300,84 +302,84 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: -340, y: 270 },
     { x: 20, y: 275 },
     { x: 370, y: 265 },
-    { x: 520, y: 170 },
-    { x: 430, y: 55 },
-    { x: 110, y: 40 },
-    { x: 40, y: -60 },
-    { x: 260, y: -95 },
-    { x: 480, y: -120 },
-    { x: 510, y: -235 },
-    { x: 260, y: -265 },
-    { x: -240, y: -245 },
-    { x: -450, y: -155 },
-    { x: -370, y: -35 },
-    { x: -130, y: 25 },
-    { x: -165, y: 130 },
-    { x: -430, y: 115 },
-    { x: -510, y: 215 },
+    { x: 525, y: 175 },
+    { x: 445, y: 45 },
+    { x: 185, y: 15 },
+    { x: 140, y: -85 },
+    { x: 325, y: -120 },
+    { x: 485, y: -165 },
+    { x: 465, y: -265 },
+    { x: 240, y: -285 },
+    { x: -225, y: -265 },
+    { x: -455, y: -175 },
+    { x: -410, y: -35 },
+    { x: -245, y: 35 },
+    { x: -285, y: 145 },
+    { x: -455, y: 175 },
+    { x: -485, y: 240 },
   ],
   campina: [
     { x: -380, y: 280 },
     { x: 40, y: 285 },
     { x: 410, y: 275 },
     { x: 550, y: 165 },
-    { x: 460, y: 40 },
-    { x: 220, y: -10 },
-    { x: 195, y: -115 },
-    { x: 410, y: -145 },
-    { x: 495, y: -240 },
-    { x: 250, y: -275 },
-    { x: -110, y: -255 },
-    { x: -210, y: -110 },
-    { x: -370, y: -95 },
-    { x: -510, y: -20 },
-    { x: -520, y: 175 },
+    { x: 470, y: 35 },
+    { x: 265, y: -20 },
+    { x: 245, y: -125 },
+    { x: 415, y: -165 },
+    { x: 475, y: -255 },
+    { x: 240, y: -285 },
+    { x: -115, y: -265 },
+    { x: -250, y: -145 },
+    { x: -405, y: -110 },
+    { x: -520, y: -15 },
+    { x: -510, y: 180 },
   ],
   genk: [
     { x: -430, y: 260 },
     { x: 30, y: 265 },
     { x: 470, y: 255 },
     { x: 580, y: 140 },
-    { x: 440, y: 45 },
-    { x: -50, y: 5 },
-    { x: -175, y: -75 },
-    { x: -50, y: -145 },
-    { x: 410, y: -165 },
-    { x: 540, y: -245 },
-    { x: 310, y: -280 },
-    { x: -360, y: -260 },
-    { x: -540, y: -140 },
-    { x: -460, y: 40 },
+    { x: 455, y: 35 },
+    { x: 35, y: 5 },
+    { x: -110, y: -75 },
+    { x: 25, y: -155 },
+    { x: 390, y: -175 },
+    { x: 500, y: -250 },
+    { x: 300, y: -290 },
+    { x: -350, y: -265 },
+    { x: -535, y: -140 },
+    { x: -495, y: 40 },
     { x: -510, y: 185 },
   ],
   lemans: [
     { x: -390, y: 250 },
     { x: 30, y: 265 },
     { x: 410, y: 270 },
-    { x: 540, y: 110 },
-    { x: 370, y: 15 },
-    { x: 180, y: -25 },
-    { x: 310, y: -165 },
-    { x: 220, y: -265 },
-    { x: -210, y: -270 },
-    { x: -430, y: -170 },
-    { x: -360, y: -10 },
-    { x: -155, y: 75 },
-    { x: -440, y: 135 },
-    { x: -510, y: 210 },
+    { x: 540, y: 115 },
+    { x: 405, y: 5 },
+    { x: 245, y: -45 },
+    { x: 320, y: -175 },
+    { x: 215, y: -270 },
+    { x: -210, y: -275 },
+    { x: -435, y: -170 },
+    { x: -395, y: -15 },
+    { x: -255, y: 75 },
+    { x: -445, y: 155 },
+    { x: -495, y: 225 },
   ],
   portimao: [
     { x: -420, y: 280 },
     { x: 30, y: 285 },
     { x: 450, y: 275 },
-    { x: 560, y: 95 },
-    { x: 450, y: -60 },
-    { x: 250, y: -170 },
-    { x: 65, y: -35 },
-    { x: -120, y: -225 },
-    { x: -390, y: -210 },
-    { x: -510, y: -30 },
-    { x: -515, y: 190 },
+    { x: 560, y: 100 },
+    { x: 455, y: -65 },
+    { x: 265, y: -185 },
+    { x: 75, y: -95 },
+    { x: -135, y: -225 },
+    { x: -395, y: -205 },
+    { x: -515, y: -25 },
+    { x: -510, y: 190 },
   ],
 
   // F3 / F2 / F1 CIRCUITOS INTERNACIONAIS
@@ -385,19 +387,19 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: -410, y: 290 },
     { x: 20, y: 295 },
     { x: 440, y: 285 },
-    { x: 540, y: 165 },
-    { x: 420, y: -80 },
-    { x: 335, y: -265 },
-    { x: 155, y: -240 },
-    { x: 85, y: -115 },
-    { x: 185, y: 35 },
-    { x: 75, y: 130 },
-    { x: -55, y: 90 },
-    { x: -145, y: -185 },
-    { x: -340, y: -260 },
-    { x: -450, y: -135 },
-    { x: -335, y: 85 },
-    { x: -510, y: 190 },
+    { x: 545, y: 165 },
+    { x: 445, y: -70 },
+    { x: 345, y: -260 },
+    { x: 165, y: -245 },
+    { x: 105, y: -115 },
+    { x: 165, y: 20 },
+    { x: 55, y: 110 },
+    { x: -80, y: 65 },
+    { x: -165, y: -175 },
+    { x: -345, y: -255 },
+    { x: -465, y: -130 },
+    { x: -405, y: 75 },
+    { x: -505, y: 195 },
   ],
   imola: [
     { x: -430, y: 195 },
@@ -407,8 +409,8 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 565, y: -55 },
     { x: 415, y: -165 },
     { x: 225, y: -235 },
-    { x: 95, y: -135 },
-    { x: -75, y: -230 },
+    { x: 85, y: -165 },
+    { x: -85, y: -230 },
     { x: -335, y: -185 },
     { x: -520, y: -55 },
     { x: -535, y: 115 },
@@ -416,29 +418,29 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
   monaco: [
     { x: -360, y: 240 },
     { x: 45, y: 285 },
-    { x: 385, y: 140 },
-    { x: 545, y: -45 },
+    { x: 385, y: 145 },
+    { x: 545, y: -40 },
     { x: 455, y: -215 },
-    { x: 285, y: -240 },
-    { x: 155, y: -105 },
-    { x: -75, y: -125 },
-    { x: -215, y: -240 },
-    { x: -420, y: -155 },
-    { x: -315, y: 35 },
-    { x: -485, y: 145 },
+    { x: 285, y: -245 },
+    { x: 145, y: -135 },
+    { x: -75, y: -155 },
+    { x: -225, y: -240 },
+    { x: -425, y: -150 },
+    { x: -365, y: 25 },
+    { x: -480, y: 155 },
   ],
   redbullring: [
     { x: -375, y: 270 },
     { x: 45, y: 260 },
     { x: 445, y: 245 },
-    { x: 560, y: 10 },
-    { x: 380, y: -155 },
-    { x: 95, y: -275 },
-    { x: -45, y: -115 },
-    { x: 120, y: 5 },
-    { x: -115, y: 95 },
-    { x: -380, y: -165 },
-    { x: -510, y: -55 },
+    { x: 560, y: 15 },
+    { x: 385, y: -160 },
+    { x: 115, y: -265 },
+    { x: 15, y: -135 },
+    { x: 65, y: -15 },
+    { x: -135, y: 45 },
+    { x: -365, y: -155 },
+    { x: -510, y: -45 },
     { x: -495, y: 165 },
   ],
   silverstone: [
@@ -446,15 +448,15 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 15, y: 280 },
     { x: 315, y: 275 },
     { x: 540, y: 145 },
-    { x: 495, y: -15 },
-    { x: 285, y: -95 },
-    { x: 410, y: -225 },
-    { x: 215, y: -280 },
+    { x: 505, y: -15 },
+    { x: 345, y: -105 },
+    { x: 395, y: -225 },
+    { x: 215, y: -285 },
     { x: 25, y: -265 },
-    { x: -115, y: -165 },
-    { x: -305, y: -235 },
-    { x: -495, y: -115 },
-    { x: -365, y: 45 },
+    { x: -120, y: -175 },
+    { x: -310, y: -230 },
+    { x: -495, y: -110 },
+    { x: -415, y: 45 },
     { x: -465, y: 175 },
   ],
   monza: [
@@ -463,25 +465,25 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 485, y: 275 },
     { x: 585, y: 155 },
     { x: 465, y: 45 },
-    { x: 85, y: 20 },
-    { x: 5, y: -215 },
+    { x: 105, y: 15 },
+    { x: 5, y: -205 },
     { x: -185, y: -265 },
     { x: -365, y: -245 },
-    { x: -415, y: -45 },
-    { x: -525, y: 145 },
+    { x: -435, y: -45 },
+    { x: -520, y: 145 },
   ],
   jeddah: [
     { x: -440, y: 265 },
-    { x: 40, y: 235 },
+    { x: 40, y: 240 },
     { x: 490, y: 205 },
     { x: 585, y: 80 },
-    { x: 415, y: 25 },
-    { x: 120, y: 10 },
-    { x: -50, y: -125 },
-    { x: -380, y: -175 },
-    { x: -535, y: -45 },
-    { x: -245, y: 75 },
-    { x: -520, y: 185 },
+    { x: 425, y: 15 },
+    { x: 125, y: -5 },
+    { x: -55, y: -130 },
+    { x: -380, y: -185 },
+    { x: -545, y: -55 },
+    { x: -410, y: 75 },
+    { x: -520, y: 190 },
   ],
   spa: [
     { x: -420, y: 195 },
@@ -491,11 +493,11 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 565, y: -55 },
     { x: 345, y: -245 },
     { x: 165, y: -265 },
-    { x: 5, y: -135 },
-    { x: 115, y: 5 },
-    { x: -175, y: 35 },
-    { x: -360, y: -215 },
-    { x: -525, y: -45 },
+    { x: 15, y: -145 },
+    { x: 55, y: -15 },
+    { x: -185, y: 10 },
+    { x: -365, y: -200 },
+    { x: -525, y: -40 },
   ],
   abudhabi: [
     { x: -420, y: 260 },
@@ -503,12 +505,12 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 395, y: 260 },
     { x: 545, y: 145 },
     { x: 485, y: 15 },
-    { x: 175, y: -5 },
-    { x: 165, y: -225 },
+    { x: 215, y: -15 },
+    { x: 165, y: -215 },
     { x: 35, y: -275 },
     { x: -155, y: -255 },
-    { x: -165, y: 45 },
-    { x: -455, y: 55 },
+    { x: -205, y: 25 },
+    { x: -445, y: 55 },
     { x: -520, y: 165 },
   ],
   canada: [
@@ -516,10 +518,10 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 25, y: 230 },
     { x: 465, y: 250 },
     { x: 585, y: 90 },
-    { x: 385, y: 25 },
-    { x: 145, y: 5 },
-    { x: -125, y: -135 },
-    { x: -435, y: -145 },
+    { x: 385, y: 20 },
+    { x: 145, y: -5 },
+    { x: -125, y: -140 },
+    { x: -435, y: -150 },
     { x: -545, y: 20 },
   ],
   interlagos: [
@@ -529,14 +531,14 @@ const CIRCUIT_WAYPOINTS: Record<string, { x: number; y: number }[]> = {
     { x: 610, y: 150 },
     { x: 630, y: -40 },
     { x: 480, y: -180 },
-    { x: 290, y: -150 },
-    { x: 210, y: -290 },
+    { x: 290, y: -165 },
+    { x: 205, y: -295 },
     { x: 30, y: -410 },
     { x: -240, y: -390 },
     { x: -450, y: -270 },
-    { x: -370, y: -100 },
-    { x: -530, y: 20 },
-    { x: -520, y: 180 },
+    { x: -405, y: -100 },
+    { x: -520, y: 25 },
+    { x: -510, y: 180 },
   ],
 };
 
@@ -612,8 +614,22 @@ interface BrakingZone {
 
 type TrackProp =
   | { type: 'gantry'; wx: number; wy: number; tx: number; ty: number; nx: number; ny: number }
-  | { type: 'pit_wall'; wx: number; wy: number; tx: number; ty: number; nx: number; ny: number; seed: number }
-  | { type: 'pit_garage'; wx: number; wy: number; tx: number; ty: number; nx: number; ny: number; teamColor: string; bayNum: number }
+  | { type: 'pit_wall'; wx: number; wy: number; tx: number; ty: number; nx: number; ny: number; seed: number; teamColor?: string }
+  | {
+      type: 'pit_garage';
+      wx: number;
+      wy: number;
+      tx: number;
+      ty: number;
+      nx: number;
+      ny: number;
+      teamId: string;
+      teamShortName: string;
+      teamColor: string;
+      secondaryColor: string;
+      bayNum: number;
+      sampleIdx: number;
+    }
   | { type: 'scoring_tower'; wx: number; wy: number }
   | { type: 'jumbotron'; wx: number; wy: number; tx: number; ty: number }
   | { type: 'motorhome'; wx: number; wy: number; tx: number; ty: number; color: string }
@@ -624,13 +640,25 @@ type TrackProp =
   | { type: 'catch_fence'; wx: number; wy: number; tx: number; ty: number; hasScuff: boolean }
   | { type: 'brake_board'; wx: number; wy: number; label: string }
   | { type: 'tree'; wx: number; wy: number; variant: 'oak' | 'pine'; scale: number; shade: number }
-  | { type: 'city_building'; wx: number; wy: number; w: number; d: number; h: number; hue: number };
+  | { type: 'city_building'; wx: number; wy: number; w: number; d: number; h: number; hue: number }
+  | { type: 'floodlight'; wx: number; wy: number; nx: number; ny: number; side: number; aimX: number; aimY: number };
+
+interface PitTeamBoxSlot {
+  teamId: string;
+  teamShortName: string;
+  teamColor: string;
+  secondaryColor: string;
+  bayNum: number;
+  sampleIdx: number;
+  splineT: number;
+}
 
 interface BuiltTrackData {
   circuitKey: string;
   theme: CircuitTheme;
   samples: TrackSample[];
   cumTime: number[];
+  cumStraight: number[];
   totalTrackLength: number;
   trackHalfWidth: number;
   maxLaneOffset: number;
@@ -641,10 +669,12 @@ interface BuiltTrackData {
   pitSide: 1 | -1;
   pitStartIdx: number;
   pitEndIdx: number;
+  pitBoxes: PitTeamBoxSlot[];
   gravelZones: GravelZone[];
   kerbSegments: KerbSegment[];
   brakingZones: BrakingZone[];
   props: TrackProp[];
+  floodlightPools: { wx: number; wy: number; radius: number }[];
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
@@ -677,7 +707,8 @@ function buildTrackDataForCircuit(
   trackId: string | undefined,
   trackName: string | undefined,
   svgPath: string,
-  category: MotorsportCategory
+  category: MotorsportCategory,
+  teams: Team[]
 ): BuiltTrackData {
   const circuitKey = resolveCircuitKey(trackId, trackName);
   const theme = getCircuitTheme(circuitKey);
@@ -727,7 +758,70 @@ function buildTrackDataForCircuit(
   const { trackHalfWidth, maxLaneOffset, carSafeLen, carSafeWid } = getCategoryScaleConfig(category);
   const targetTrackLength = getTargetTrackLength(circuitKey, category);
 
-  // 0. Normalize waypoint scale around centroid so every circuit hits its category/circuit target perimeter
+  // 0a. Open up unrealistically sharp/pinched corners into wider sweeping racing arcs
+  {
+    let pts = controlPoints.map((p) => ({ x: p.x, y: p.y }));
+    // Pass 1: Angle-selective relaxation on overly sharp vertices (keeps main straight indices 0..2 straight)
+    for (let pass = 0; pass < 4; pass++) {
+      const m = pts.length;
+      const nextPts = pts.map((p) => ({ x: p.x, y: p.y }));
+      for (let i = 0; i < m; i++) {
+        if (i <= 2) continue; // Keep main start/finish straight clean
+        const prev = pts[(i - 1 + m) % m];
+        const curr = pts[i];
+        const next = pts[(i + 1) % m];
+        const v1x = curr.x - prev.x;
+        const v1y = curr.y - prev.y;
+        const v2x = next.x - curr.x;
+        const v2y = next.y - curr.y;
+        const l1 = Math.hypot(v1x, v1y) || 1;
+        const l2 = Math.hypot(v2x, v2y) || 1;
+        // cosTurn = 1 for straight, 0 for 90 deg, -1 for 180 deg hairpin
+        const cosTurn = (v1x * v2x + v1y * v2y) / (l1 * l2);
+        if (cosTurn < 0.35) {
+          const strength = Math.min(0.42, (0.35 - cosTurn) * 0.36);
+          const midX = (prev.x + next.x) * 0.5;
+          const midY = (prev.y + next.y) * 0.5;
+          nextPts[i] = {
+            x: curr.x + (midX - curr.x) * strength,
+            y: curr.y + (midY - curr.y) * strength,
+          };
+        }
+      }
+      pts = nextPts;
+    }
+
+    // Pass 2: Bevel any remaining tight bends into 2 wider shoulder waypoints
+    const openedPts: { x: number; y: number }[] = [];
+    const m2 = pts.length;
+    for (let i = 0; i < m2; i++) {
+      const prev = pts[(i - 1 + m2) % m2];
+      const curr = pts[i];
+      const next = pts[(i + 1) % m2];
+      const v1x = curr.x - prev.x;
+      const v1y = curr.y - prev.y;
+      const v2x = next.x - curr.x;
+      const v2y = next.y - curr.y;
+      const l1 = Math.hypot(v1x, v1y) || 1;
+      const l2 = Math.hypot(v2x, v2y) || 1;
+      const cosTurn = (v1x * v2x + v1y * v2y) / (l1 * l2);
+      if (i > 2 && cosTurn < 0.25) {
+        openedPts.push({
+          x: curr.x * 0.74 + prev.x * 0.26,
+          y: curr.y * 0.74 + prev.y * 0.26,
+        });
+        openedPts.push({
+          x: curr.x * 0.74 + next.x * 0.26,
+          y: curr.y * 0.74 + next.y * 0.26,
+        });
+      } else {
+        openedPts.push(curr);
+      }
+    }
+    controlPoints = openedPts;
+  }
+
+  // 0b. Normalize waypoint scale around centroid so every circuit hits its category/circuit target perimeter
   {
     const nRaw = controlPoints.length;
     const probeCount = 240;
@@ -973,22 +1067,38 @@ function buildTrackDataForCircuit(
   const finishLineT = finishLineIdx / NUM_SPLINE_SAMPLES;
 
   // 5b. Precompute normalized cumulative time table (dt = segmentLength / idealSpeed)
+  //     and straight-only overtaking progress table (cumStraight advances ONLY on straights!)
   const cumTime = new Array<number>(NUM_SPLINE_SAMPLES + 1);
+  const cumStraight = new Array<number>(NUM_SPLINE_SAMPLES + 1);
   cumTime[0] = 0;
+  cumStraight[0] = 0;
   let accumTime = 0;
+  let accumStraight = 0;
   for (let step = 0; step < NUM_SPLINE_SAMPLES; step++) {
     const idx0 = (finishLineIdx + step) % NUM_SPLINE_SAMPLES;
     const idx1 = (idx0 + 1) % NUM_SPLINE_SAMPLES;
     const segLen = Math.hypot(samples[idx1].x - samples[idx0].x, samples[idx1].y - samples[idx0].y);
     const segSpeed = Math.max(50, (samples[idx0].idealSpeed + samples[idx1].idealSpeed) * 0.5);
-    accumTime += segLen / segSpeed;
+    const dtSeg = segLen / segSpeed;
+    accumTime += dtSeg;
     cumTime[step + 1] = accumTime;
+
+    // Straight segment detection: only accumulate overtaking boost progress on straights
+    const avgCurv = (Math.abs(samples[idx0].curvature) + Math.abs(samples[idx1].curvature)) * 0.5;
+    const isStraightSeg = avgCurv <= 0.14 && segSpeed >= 242;
+    if (isStraightSeg) {
+      accumStraight += dtSeg;
+    }
+    cumStraight[step + 1] = accumStraight;
   }
   const totalNormTime = Math.max(1e-6, accumTime);
+  const totalNormStraight = Math.max(1e-6, accumStraight);
   for (let step = 1; step < NUM_SPLINE_SAMPLES; step++) {
     cumTime[step] /= totalNormTime;
+    cumStraight[step] = accumStraight > 1e-5 ? cumStraight[step] / totalNormStraight : cumTime[step];
   }
   cumTime[NUM_SPLINE_SAMPLES] = 1;
+  cumStraight[NUM_SPLINE_SAMPLES] = 1;
 
   // Helper to ensure props never overlap another part of the track
   const getMinDistToTrackCenter = (wx: number, wy: number) => {
@@ -1048,11 +1158,11 @@ function buildTrackDataForCircuit(
   // Determine Pit Side: prefer inwardSide along main straight if clear, else outwardSide
   const checkPitClearance = (side: 1 | -1) => {
     let ok = 0;
-    for (let idx = 8; idx <= 88; idx += 16) {
+    for (let idx = 6; idx <= 116; idx += 14) {
       const s = samples[idx % NUM_SPLINE_SAMPLES];
-      const wx = s.x + s.nx * side * (trackHalfWidth + 54);
-      const wy = s.y + s.ny * side * (trackHalfWidth + 54);
-      if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 34) ok++;
+      const wx = s.x + s.nx * side * (trackHalfWidth + 60);
+      const wy = s.y + s.ny * side * (trackHalfWidth + 60);
+      if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 32) ok++;
     }
     return ok;
   };
@@ -1060,8 +1170,37 @@ function buildTrackDataForCircuit(
     checkPitClearance(inwardSide) >= checkPitClearance(outwardSide) ? inwardSide : outwardSide;
   const standMainSide: 1 | -1 = pitSide === 1 ? -1 : 1;
 
-  const pitStartIdx = 8;
-  const pitEndIdx = 92;
+  const pitStartIdx = 4;
+  const pitEndIdx = 118;
+
+  // Resolve the 10 teams of the active category so EVERY team gets its own dedicated Pit Garage & Pit Box!
+  const categoryTeams = teams.filter((t) => t.category === category);
+  const activePitTeams: { id: string; shortName: string; color: string; secondaryColor: string }[] = [];
+  const defaultTeamPalettes = [
+    { id: 't1', shortName: 'RBR', color: '#1e3a8a', secondaryColor: '#facc15' },
+    { id: 't2', shortName: 'FER', color: '#dc2626', secondaryColor: '#facc15' },
+    { id: 't3', shortName: 'MCL', color: '#f97316', secondaryColor: '#0f172a' },
+    { id: 't4', shortName: 'MER', color: '#0d9488', secondaryColor: '#0f172a' },
+    { id: 't5', shortName: 'AMR', color: '#065f46', secondaryColor: '#bef264' },
+    { id: 't6', shortName: 'ALP', color: '#2563eb', secondaryColor: '#ec4899' },
+    { id: 't7', shortName: 'RBV', color: '#1d4ed8', secondaryColor: '#f8fafc' },
+    { id: 't8', shortName: 'WIL', color: '#0284c7', secondaryColor: '#0c1938' },
+    { id: 't9', shortName: 'HAA', color: '#ef4444', secondaryColor: '#111827' },
+    { id: 't10', shortName: 'SAU', color: '#22c55e', secondaryColor: '#090d16' },
+  ];
+  for (let i = 0; i < 10; i++) {
+    const t = categoryTeams[i];
+    if (t) {
+      activePitTeams.push({
+        id: t.id,
+        shortName: (t.shortName || t.name.slice(0, 3)).toUpperCase(),
+        color: t.color,
+        secondaryColor: t.secondaryColor || '#0f172a',
+      });
+    } else {
+      activePitTeams.push(defaultTeamPalettes[i % defaultTeamPalettes.length]);
+    }
+  }
 
   // 7.1 Gantry at Finish Line
   const fin = samples[finishLineIdx];
@@ -1075,57 +1214,68 @@ function buildTrackDataForCircuit(
     ny: fin.ny,
   });
 
-  // 7.2 Pit Wall & Engineers along Main Straight
-  for (let idx = pitStartIdx + 6; idx <= pitEndIdx - 8; idx += 16) {
+  // 7.2 Pit Wall & Team Engineers along Main Straight (10 Pit Wall booths matching each team)
+  for (let b = 0; b < 10; b++) {
+    const idx = pitStartIdx + 14 + b * 9;
     const s = samples[idx % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 9);
-    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 9);
-    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 5) {
-      props.push({
-        type: 'pit_wall',
-        wx,
-        wy,
-        tx: s.tx,
-        ty: s.ty,
-        nx: s.nx * pitSide,
-        ny: s.ny * pitSide,
-        seed: idx,
-      });
-    }
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 8.5);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 8.5);
+    const tm = activePitTeams[b];
+    props.push({
+      type: 'pit_wall',
+      wx,
+      wy,
+      tx: s.tx,
+      ty: s.ty,
+      nx: s.nx * pitSide,
+      ny: s.ny * pitSide,
+      seed: idx,
+      teamColor: tm.color,
+    });
   }
 
-  // 7.3 Pit Garages + Paddock Club VIP Tents
-  const garageColors =
-    category === 'kart'
-      ? ['#3b82f6', '#ef4444', '#10b981', '#f59e0b']
-      : ['#1e3a8a', '#dc2626', '#f97316', '#ec4899', '#0d9488', '#065f46'];
-  let gIdx = 0;
-  for (let idx = pitStartIdx + 8; idx <= pitEndIdx - 12; idx += 22) {
+  // 7.3 10 Dedicated Pit Garages & Pit Boxes (1 for each team in the championship!)
+  const pitBoxes: PitTeamBoxSlot[] = [];
+  for (let b = 0; b < 10; b++) {
+    const idx = pitStartIdx + 14 + b * 9;
     const s = samples[idx % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 54);
-    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 54);
-    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 34) {
-      props.push({
-        type: 'pit_garage',
-        wx,
-        wy,
-        tx: s.tx,
-        ty: s.ty,
-        nx: -s.nx * pitSide,
-        ny: -s.ny * pitSide,
-        teamColor: garageColors[gIdx % garageColors.length],
-        bayNum: gIdx + 1,
-      });
-      gIdx++;
-    }
+    const tm = activePitTeams[b];
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 60);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 60);
+
+    pitBoxes.push({
+      teamId: tm.id,
+      teamShortName: tm.shortName,
+      teamColor: tm.color,
+      secondaryColor: tm.secondaryColor,
+      bayNum: b + 1,
+      sampleIdx: idx,
+      splineT: (idx % NUM_SPLINE_SAMPLES) / NUM_SPLINE_SAMPLES,
+    });
+
+    props.push({
+      type: 'pit_garage',
+      wx,
+      wy,
+      tx: s.tx,
+      ty: s.ty,
+      nx: -s.nx * pitSide,
+      ny: -s.ny * pitSide,
+      teamId: tm.id,
+      teamShortName: tm.shortName,
+      teamColor: tm.color,
+      secondaryColor: tm.secondaryColor,
+      bayNum: b + 1,
+      sampleIdx: idx,
+    });
   }
 
   // 7.4 Scoring Tower near Start/Finish
-  const towerCandidates = [finishLineIdx + 28, finishLineIdx + 55, finishLineIdx - 24];
+  const towerCandidates = [pitEndIdx + 10, finishLineIdx - 18, finishLineIdx + 32];
   for (const tIdx of towerCandidates) {
     const s = samples[(tIdx + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 30);
-    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 30);
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 32);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 32);
     if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 20) {
       props.push({ type: 'scoring_tower', wx, wy });
       break;
@@ -1144,10 +1294,10 @@ function buildTrackDataForCircuit(
   }
 
   // 7.6 Team Motorhomes behind Pit Garages
-  for (let k = 0; k < 4; k++) {
-    const s = samples[(pitStartIdx + 12 + k * 20) % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 102);
-    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 102);
+  for (let k = 0; k < 5; k++) {
+    const s = samples[(pitStartIdx + 16 + k * 19) % NUM_SPLINE_SAMPLES];
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 106);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 106);
     if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 56) {
       props.push({
         type: 'motorhome',
@@ -1155,7 +1305,7 @@ function buildTrackDataForCircuit(
         wy,
         tx: s.tx,
         ty: s.ty,
-        color: garageColors[k % garageColors.length],
+        color: activePitTeams[(k * 2) % activePitTeams.length].color,
       });
     }
   }
@@ -1195,16 +1345,16 @@ function buildTrackDataForCircuit(
   }
   // Additional Grandstands distributed cleanly around the circuit's straights & wide corners
   let standGroup = 1;
-  for (let baseIdx = 140; baseIdx < NUM_SPLINE_SAMPLES - 60; baseIdx += 135) {
+  for (let baseIdx = 130; baseIdx < NUM_SPLINE_SAMPLES - 60; baseIdx += 110) {
     if (Math.abs(samples[baseIdx].curvature) < 0.28) {
       const col = roofPalette[standGroup % roofPalette.length];
       const placed1 = tryPlaceGrandstand(baseIdx, outwardSide, col);
       if (placed1) {
-        tryPlaceGrandstand(baseIdx + 24, outwardSide, col);
-        tryPlaceGrandstand(baseIdx + 48, outwardSide, col);
+        tryPlaceGrandstand(baseIdx + 18, outwardSide, col);
+        tryPlaceGrandstand(baseIdx + 36, outwardSide, col);
         standGroup++;
       } else if (tryPlaceGrandstand(baseIdx, inwardSide, col)) {
-        tryPlaceGrandstand(baseIdx + 24, inwardSide, col);
+        tryPlaceGrandstand(baseIdx + 18, inwardSide, col);
         standGroup++;
       }
     }
@@ -1212,7 +1362,7 @@ function buildTrackDataForCircuit(
 
   // 7.8 Tire Barriers & Tecpro Blocks outside Gravel Zones
   for (const gz of gravelZones) {
-    const step = 7;
+    const step = 5;
     for (let idx = gz.start; idx <= gz.end; idx += step) {
       const s = samples[idx % NUM_SPLINE_SAMPLES];
       const dist = trackHalfWidth + 34;
@@ -1232,7 +1382,7 @@ function buildTrackDataForCircuit(
   }
 
   // 7.9 Concrete Walls & Catch Fences around the entire circuit
-  for (let idx = 0; idx < NUM_SPLINE_SAMPLES; idx += 14) {
+  for (let idx = 0; idx < NUM_SPLINE_SAMPLES; idx += 10) {
     const s = samples[idx];
     const inPitWindow = idx >= pitStartIdx - 4 && idx <= pitEndIdx + 6;
     for (const side of [-1, 1] as const) {
@@ -1320,11 +1470,63 @@ function buildTrackDataForCircuit(
     }
   }
 
+  // 7.13 Stadium Floodlight Towers & Track Illumination Pools (turned ON during Night races!)
+  const floodlightPools: { wx: number; wy: number; radius: number }[] = [];
+  const lightStep = 28;
+  for (let idx = 0; idx < NUM_SPLINE_SAMPLES; idx += lightStep) {
+    const s = samples[idx];
+    const inPitWindow = idx >= pitStartIdx - 4 && idx <= pitEndIdx + 6;
+    const preferredSide: 1 | -1 = inPitWindow ? standMainSide : (idx / lightStep) % 2 === 0 ? outwardSide : inwardSide;
+    const altSide: 1 | -1 = preferredSide === 1 ? -1 : 1;
+    const poleDist = trackHalfWidth + 19;
+
+    let chosenSide: 1 | -1 | null = null;
+    for (const candidate of [preferredSide, altSide] as const) {
+      if (candidate === pitSide && inPitWindow) continue;
+      const testX = s.x + s.nx * candidate * poleDist;
+      const testY = s.y + s.ny * candidate * poleDist;
+      if (getMinDistToTrackCenter(testX, testY) > trackHalfWidth + 11) {
+        chosenSide = candidate;
+        break;
+      }
+    }
+
+    if (chosenSide !== null) {
+      props.push({
+        type: 'floodlight',
+        wx: s.x + s.nx * chosenSide * poleDist,
+        wy: s.y + s.ny * chosenSide * poleDist,
+        nx: s.nx,
+        ny: s.ny,
+        side: chosenSide,
+        aimX: s.x,
+        aimY: s.y,
+      });
+    }
+
+    // Add continuous overlapping light pools along the asphalt centerline
+    floodlightPools.push({
+      wx: s.x,
+      wy: s.y,
+      radius: trackHalfWidth * 2.6,
+    });
+  }
+  // Extra floodlight pool over pit apron & start/finish grid
+  for (let idx = pitStartIdx; idx <= pitEndIdx; idx += 18) {
+    const s = samples[idx % NUM_SPLINE_SAMPLES];
+    floodlightPools.push({
+      wx: s.x + s.nx * pitSide * (trackHalfWidth + 16),
+      wy: s.y + s.ny * pitSide * (trackHalfWidth + 16),
+      radius: trackHalfWidth * 2.1,
+    });
+  }
+
   return {
     circuitKey,
     theme,
     samples,
     cumTime,
+    cumStraight,
     totalTrackLength,
     trackHalfWidth,
     maxLaneOffset,
@@ -1335,12 +1537,43 @@ function buildTrackDataForCircuit(
     pitSide,
     pitStartIdx,
     pitEndIdx,
+    pitBoxes,
     gravelZones,
     kerbSegments,
     brakingZones,
     props,
+    floodlightPools,
     bounds: { minX, maxX, minY, maxY },
   };
+}
+
+function timeFractionToStraightProgress(
+  cumTime: number[],
+  cumStraight: number[],
+  timeFrac: number
+): number {
+  const u = Math.max(0, Math.min(1, timeFrac));
+  let lo = 0;
+  let hi = NUM_SPLINE_SAMPLES;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumTime[mid] <= u) lo = mid;
+    else hi = mid;
+  }
+  const t0 = cumTime[lo];
+  const t1 = cumTime[lo + 1];
+  const frac = t1 > t0 ? (u - t0) / (t1 - t0) : 0;
+  return cumStraight[lo] + (cumStraight[lo + 1] - cumStraight[lo]) * frac;
+}
+
+function evalUnwrappedStraightProgress(
+  cumTime: number[],
+  cumStraight: number[],
+  unwrappedTimeFrac: number
+): number {
+  const wholeLaps = Math.floor(unwrappedTimeFrac);
+  const rem = unwrappedTimeFrac - wholeLaps;
+  return wholeLaps + timeFractionToStraightProgress(cumTime, cumStraight, rem);
 }
 
 function timeFractionToSplineT(
@@ -2071,6 +2304,9 @@ interface SimCarState {
   screenY: number;
   dnf: boolean;
   inPit: boolean;
+  pitPhase?: 'none' | 'entering' | 'stopping' | 'stopped' | 'exiting';
+  pitProgress?: number; // 0..1 progress inside the stopped phase
+  teamId?: string;
 }
 
 interface SparkParticle {
@@ -2096,6 +2332,7 @@ export const IsometricRaceCanvas = React.memo(
       totalLaps = 5,
       initialLapProgress,
       liveWeather = 'Seco',
+      timeOfDay = 'tarde',
       trackFlagState = 'green',
       driverHelmetColor = '#fde047',
       ersBoostActiveThisLap = false,
@@ -2156,8 +2393,8 @@ export const IsometricRaceCanvas = React.memo(
     teamColorMapRef.current = teamColorMap;
 
     const trackData = useMemo(
-      () => buildTrackDataForCircuit(trackId, trackName, svgPath, category),
-      [trackId, trackName, svgPath, category]
+      () => buildTrackDataForCircuit(trackId, trackName, svgPath, category, teams),
+      [trackId, trackName, svgPath, category, teams]
     );
     const trackDataRef = useRef(trackData);
     trackDataRef.current = trackData;
@@ -2168,6 +2405,7 @@ export const IsometricRaceCanvas = React.memo(
       currentLap,
       totalLaps,
       liveWeather,
+      timeOfDay,
       trackFlagState,
       driverHelmetColor,
       ersBoostActiveThisLap,
@@ -2179,6 +2417,7 @@ export const IsometricRaceCanvas = React.memo(
       currentLap,
       totalLaps,
       liveWeather,
+      timeOfDay,
       trackFlagState,
       driverHelmetColor,
       ersBoostActiveThisLap,
@@ -2209,39 +2448,27 @@ export const IsometricRaceCanvas = React.memo(
 
     const ensureSurfacePatterns = (ctx: CanvasRenderingContext2D) => {
       if (patternsRef.current.asphalt) return;
-      // Dry Asphalt Pattern
+      // Clean smooth Dry Asphalt (zero speckled dots on track)
       const aCanvas = document.createElement('canvas');
-      aCanvas.width = 96;
-      aCanvas.height = 96;
+      aCanvas.width = 64;
+      aCanvas.height = 64;
       const actx = aCanvas.getContext('2d');
       if (actx) {
         actx.fillStyle = '#2d3748';
-        actx.fillRect(0, 0, 96, 96);
-        for (let i = 0; i < 420; i++) {
-          const x = (i * 37) % 96;
-          const y = (i * 53) % 96;
-          actx.fillStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.045)' : 'rgba(15, 23, 42, 0.14)';
-          actx.fillRect(x, y, 2, 2);
-        }
+        actx.fillRect(0, 0, 64, 64);
         patternsRef.current.asphalt = ctx.createPattern(aCanvas, 'repeat');
       }
-      // Wet Asphalt Pattern
+      // Clean smooth Wet Asphalt (zero speckled dots on track)
       const wCanvas = document.createElement('canvas');
-      wCanvas.width = 96;
-      wCanvas.height = 96;
+      wCanvas.width = 64;
+      wCanvas.height = 64;
       const wctx = wCanvas.getContext('2d');
       if (wctx) {
         wctx.fillStyle = '#1e293b';
-        wctx.fillRect(0, 0, 96, 96);
-        for (let i = 0; i < 420; i++) {
-          const x = (i * 37) % 96;
-          const y = (i * 53) % 96;
-          wctx.fillStyle = i % 3 === 0 ? 'rgba(148, 197, 255, 0.08)' : 'rgba(10, 15, 28, 0.22)';
-          wctx.fillRect(x, y, 2, 2);
-        }
+        wctx.fillRect(0, 0, 64, 64);
         patternsRef.current.wetAsphalt = ctx.createPattern(wCanvas, 'repeat');
       }
-      // Gravel Trap Pattern
+      // Smooth Gravel Trap Pattern
       const gCanvas = document.createElement('canvas');
       gCanvas.width = 64;
       gCanvas.height = 64;
@@ -2249,12 +2476,6 @@ export const IsometricRaceCanvas = React.memo(
       if (gctx) {
         gctx.fillStyle = '#d6c294';
         gctx.fillRect(0, 0, 64, 64);
-        for (let i = 0; i < 240; i++) {
-          const x = (i * 29) % 64;
-          const y = (i * 43) % 64;
-          gctx.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 225, 0.22)' : 'rgba(138, 114, 68, 0.18)';
-          gctx.fillRect(x, y, 2, 1.5);
-        }
         patternsRef.current.gravel = ctx.createPattern(gCanvas, 'repeat');
       }
     };
@@ -2293,6 +2514,7 @@ export const IsometricRaceCanvas = React.memo(
       const {
         samples,
         cumTime,
+        cumStraight,
         totalTrackLength,
         trackHalfWidth,
         maxLaneOffset,
@@ -2303,10 +2525,12 @@ export const IsometricRaceCanvas = React.memo(
         pitSide,
         pitStartIdx,
         pitEndIdx,
+        pitBoxes,
         gravelZones,
         kerbSegments,
         brakingZones,
         props: trackProps,
+        floodlightPools,
         bounds,
         theme,
       } = td;
@@ -2316,6 +2540,7 @@ export const IsometricRaceCanvas = React.memo(
         currentLap: curLap,
         totalLaps: maxLaps,
         liveWeather: weather,
+        timeOfDay: activeTimeOfDay,
         trackFlagState: flagState,
         driverHelmetColor: playerHelmet,
         category: activeCategory,
@@ -2325,6 +2550,8 @@ export const IsometricRaceCanvas = React.memo(
 
       const isWet = weather === 'Chuva' || weather === 'Chuva Leve' || weather === 'Chuva Pesada';
       const isHeavyRain = weather === 'Chuva Pesada' || weather === 'Chuva';
+      const isNight = activeTimeOfDay === 'noite';
+      const isMorning = activeTimeOfDay === 'manha';
 
       // =========================================================================
       // STEP 1: UPDATE CARS WITH REALISTIC TIME-PROPORTIONAL DISTANCES & ORGANIC SPEED PROFILE
@@ -2365,6 +2592,20 @@ export const IsometricRaceCanvas = React.memo(
         return { startGap, endGap };
       };
 
+      // Compute grid attribute averages so each pilot's strengths visibly shift distances during the lap
+      let sumSpeed = 0;
+      let sumCorner = 0;
+      let activeAttrCount = 0;
+      for (let i = 0; i < liveCars.length; i++) {
+        if (!liveCars[i].dnf) {
+          sumSpeed += liveCars[i].speedStat;
+          sumCorner += liveCars[i].overtakingStat ?? liveCars[i].cornerStat;
+          activeAttrCount++;
+        }
+      }
+      const avgSpeedStat = activeAttrCount > 0 ? sumSpeed / activeAttrCount : 65;
+      const avgCornerStat = activeAttrCount > 0 ? sumCorner / activeAttrCount : 65;
+
       const preCars = liveCars.map((car) => {
         const existing = statesMap.get(car.driverName);
         if (car.dnf) {
@@ -2393,14 +2634,149 @@ export const IsometricRaceCanvas = React.memo(
           flagState !== 'sc' &&
           !car.inPit &&
           (endOffset < startOffset || (car.prevPos || car.pos) > car.pos);
-        // Brief slipstream acceleration burst during the lap when closing in / overtaking from behind
-        const effProgress = isOvertakingOrGaining
-          ? Math.min(1, lapProgress + Math.sin(lapProgress * Math.PI) * 0.18)
-          : lapProgress;
-        const currentOffset = startOffset + (endOffset - startOffset) * effProgress;
+        // Overtaking speed boost occurs ONLY on the straights (0 extra speed boost in corners)
+        const sStart = evalUnwrappedStraightProgress(cumTime, cumStraight, -startOffset);
+        const sNow = evalUnwrappedStraightProgress(cumTime, cumStraight, lapProgress - startOffset);
+        const straightOnlyProgress = Math.max(0, Math.min(1, sNow - sStart));
+        const effProgress = isOvertakingOrGaining ? straightOnlyProgress : lapProgress;
+        let currentOffset = startOffset + (endOffset - startOffset) * effProgress;
+
+        // Continuous intra-lap distance dynamics driven by each driver's attributes & driving style
+        // Strictly 0 at lapProgress=0 and lapProgress=1 (smooth sin window) so lap transitions never jump
+        if (flagState !== 'sc' && !car.inPit && lapProgress > 0 && lapProgress < 1) {
+          const lapWindow = Math.sin(lapProgress * Math.PI);
+          const straightVsCorner = straightOnlyProgress - lapProgress; // + on straights, - in corners
+          const speedAdv = (car.speedStat - avgSpeedStat) / 25;
+          const cornerAdv = ((car.overtakingStat ?? car.cornerStat) - avgCornerStat) / 25;
+          const styleAdv =
+            car.currentStyle === 'agressivo' ? 0.35 : car.currentStyle === 'conservador' ? -0.3 : 0;
+
+          // Higher speedStat / Agressivo surges on straights; higher overtaking/cornering closes in corners
+          const traitModSec = (-(speedAdv + styleAdv) * 0.72 + cornerAdv * 0.58) * straightVsCorner;
+
+          // Deterministic probabilistic sector rhythm wave scaled by inverse Consistency
+          const cons = car.consistencyStat ?? car.cornerStat;
+          const seed = hashString(`${car.driverName}:${curLap}`);
+          const phase1 = ((seed % 360) * Math.PI) / 180;
+          const phase2 = (((seed >> 7) % 360) * Math.PI) / 180;
+          const consistencyAmpSec = Math.max(0.14, (104 - cons) * 0.0085);
+          const sectorWaveSec =
+            (Math.sin(lapProgress * Math.PI * 2 + phase1) * 0.65 +
+              Math.sin(lapProgress * Math.PI * 4 + phase2) * 0.35) *
+            consistencyAmpSec;
+
+          const totalIntraSec = Math.max(-0.85, Math.min(0.85, (traitModSec + sectorWaveSec) * lapWindow));
+          currentOffset = Math.max(0, currentOffset + totalIntraSec / refLapSec);
+        }
+
         const timeFrac = (((lapProgress - currentOffset) % 1) + 1) % 1;
-        const t = timeFractionToSplineT(cumTime, finishLineIdx, timeFrac);
-        return { car, startOffset, endOffset, currentOffset, t };
+        let t = timeFractionToSplineT(cumTime, finishLineIdx, timeFrac);
+        let pitPhase: 'none' | 'entering' | 'stopping' | 'stopped' | 'exiting' = 'none';
+        let pitProgress = 0;
+
+        // Proportional Pit Stop Animation at Real Track Speed:
+        // If a lap has refLapSec (e.g. 90s fictitious) and pitPenaltySeconds (e.g. 12s fictitious),
+        // the pit stop delay is strictly pitLossFrac = pitPenaltySeconds / refLapSec (e.g. 12/90 = 13.3% of a lap, or 4s real on a 30s lap!).
+        // During the rest of the lap (~86.7%), the car drives the entire circuit at normal racing speed!
+        if (car.inPit && pitBoxes.length > 0) {
+          const teamBox =
+            pitBoxes.find((b) => b.teamId === car.teamId) ||
+            pitBoxes[hashString(car.teamId || car.driverName) % pitBoxes.length];
+          const boxT = teamBox.splineT;
+          const entryStartT = ((pitStartIdx - 12 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES) / NUM_SPLINE_SAMPLES;
+          const pitLaneEntryT = pitStartIdx / NUM_SPLINE_SAMPLES;
+          const pitLaneExitT = pitEndIdx / NUM_SPLINE_SAMPLES;
+          const rejoinTrackT = ((pitEndIdx + 12) % NUM_SPLINE_SAMPLES) / NUM_SPLINE_SAMPLES;
+
+          // Unwrapped time fraction along the lap relative to P1 at start of lap:
+          // Car starts the lap at -startOffset and ends the lap at 1 - endOffset.
+          const pitPenaltySec =
+            car.pitPenaltySeconds && car.pitPenaltySeconds > 0 ? car.pitPenaltySeconds : 13.0;
+          const pitLossFrac = Math.min(0.42, Math.max(0.06, pitPenaltySec / Math.max(30, refLapSec)));
+
+          // Determine the exact spline time fractions where the pit entry, team box, and pit exit sit
+          const fEntryStart = splineTToTimeFraction(cumTime, finishLineIdx, entryStartT); // ~0.975 (just before finish line)
+          const fBoxRaw = splineTToTimeFraction(cumTime, finishLineIdx, boxT); // ~0.01..0.08
+          const fRejoinRaw = splineTToTimeFraction(cumTime, finishLineIdx, rejoinTrackT); // ~0.09..0.11
+
+          // Because cars start near the finish line (t = finishLineT -> timeFrac = 0),
+          // unwrap the pit zone into continuous forward lap coordinates near the start of the lap:
+          // entry begins at fEntryUnwrapped (around -0.025..0), box is at fBoxUnwrapped, exit finishes at fRejoinUnwrapped + pitLossFrac
+          const fEntryUnwrapped = fEntryStart > 0.5 ? fEntryStart - 1 : fEntryStart;
+          const fBoxUnwrapped = fBoxRaw > 0.5 ? fBoxRaw - 1 : fBoxRaw;
+          const fRejoinUnwrapped = fRejoinRaw > 0.5 ? fRejoinRaw - 1 : fRejoinRaw;
+
+          // Car's continuous progress along the lap WITHOUT the stationary pit stop hold, plus the hold inserted at fBoxUnwrapped:
+          // Notice total distance covered in lapProgress (0 -> 1) is (1 - (endOffset - startOffset)),
+          // where (endOffset - startOffset) ≈ pitLossFrac.
+          // So while moving on track, the car advances at 1:1 normal racing speed!
+          const netOtherDelta = endOffset - startOffset - pitLossFrac;
+          const freeTrackPos = -startOffset + lapProgress * (1 - netOtherDelta);
+
+          // Transit window durations in lap-time fraction (proportional to real pit lane distance at pit lane speed)
+          const peelInDur = Math.max(0.018, fBoxUnwrapped - fEntryUnwrapped + 0.012);
+          const stopStartPos = Math.max(-startOffset + 0.015, fBoxUnwrapped + 0.01);
+          const enterStartPos = stopStartPos - peelInDur;
+          const stopEndPos = stopStartPos + pitLossFrac;
+          const exitDur = Math.max(0.024, fRejoinUnwrapped - fBoxUnwrapped + 0.014);
+          const exitEndPos = stopEndPos + exitDur;
+
+          const lerpSplineT = (tA: number, tB: number, alpha: number) => {
+            const d = signedTrackDelta(tA, tB);
+            return (((tA + d * alpha) % 1) + 1) % 1;
+          };
+
+          // Current timeline cursor (advances at normal track speed from -startOffset to 1 - startOffset - netOtherDelta)
+          const cursor = freeTrackPos;
+
+          if (cursor < enterStartPos) {
+            // Driving on main track before pit entry at normal track speed
+            const tf = ((cursor % 1) + 1) % 1;
+            t = timeFractionToSplineT(cumTime, finishLineIdx, tf);
+            pitPhase = 'none';
+          } else if (cursor < stopStartPos) {
+            // Phase 1 & 2: Peel into pit entry and drive down fast lane to team pit box
+            const u = (cursor - enterStartPos) / Math.max(0.001, stopStartPos - enterStartPos);
+            if (u < 0.38) {
+              const a = u / 0.38;
+              const smoothA = a * a * (3 - 2 * a);
+              t = lerpSplineT(entryStartT, pitLaneEntryT, smoothA);
+              pitPhase = 'entering';
+            } else {
+              const a = (u - 0.38) / 0.62;
+              const smoothA = 1 - (1 - a) * (1 - a);
+              t = lerpSplineT(pitLaneEntryT, boxT, smoothA);
+              pitPhase = a < 0.65 ? 'entering' : 'stopping';
+            }
+          } else if (cursor < stopEndPos) {
+            // Phase 3: Stationary in team pit box for strictly pitLossFrac (= pitPenaltySeconds / refLapSec of the lap!)
+            t = boxT;
+            pitPhase = 'stopped';
+            pitProgress = Math.max(0, Math.min(1, (cursor - stopStartPos) / Math.max(0.001, pitLossFrac)));
+          } else if (cursor < exitEndPos) {
+            // Phase 4 & 5: Exit team pit box down fast lane and merge onto main track
+            const u = (cursor - stopEndPos) / Math.max(0.001, exitEndPos - stopEndPos);
+            if (u < 0.65) {
+              const a = u / 0.65;
+              const smoothA = a * a;
+              t = lerpSplineT(boxT, pitLaneExitT, smoothA);
+              pitPhase = 'exiting';
+            } else {
+              const a = (u - 0.65) / 0.35;
+              const smoothA = a * a * (3 - 2 * a);
+              t = lerpSplineT(pitLaneExitT, rejoinTrackT, smoothA);
+              pitPhase = 'exiting';
+            }
+          } else {
+            // Phase 6: Back on the main circuit racing at full track speed for the rest of the lap!
+            const postPitTrackTime = fRejoinUnwrapped + (cursor - exitEndPos);
+            const tf = ((postPitTrackTime % 1) + 1) % 1;
+            t = timeFractionToSplineT(cumTime, finishLineIdx, tf);
+            pitPhase = 'none';
+          }
+        }
+
+        return { car, startOffset, endOffset, currentOffset, t, pitPhase, pitProgress };
       });
 
       const sortedByOffset = [...preCars].sort((a, b) => {
@@ -2432,7 +2808,7 @@ export const IsometricRaceCanvas = React.memo(
       const gridLatOffset = Math.round(trackHalfWidth * 0.28);
 
       for (let i = 0; i < preCars.length; i++) {
-        const { car, startOffset, endOffset, t } = preCars[i];
+        const { car, startOffset, endOffset, t, pitPhase = 'none', pitProgress = 0 } = preCars[i];
         const currSample = getSampleAtT(samples, t);
         const lookAheadSample = getSampleAtT(samples, t + 0.007);
         const h = hashString(car.driverName);
@@ -2472,6 +2848,9 @@ export const IsometricRaceCanvas = React.memo(
             screenY: 0,
             dnf: Boolean(car.dnf),
             inPit: Boolean(car.inPit),
+            pitPhase,
+            pitProgress,
+            teamId: car.teamId,
           };
           statesMap.set(car.driverName, st);
         }
@@ -2495,27 +2874,39 @@ export const IsometricRaceCanvas = React.memo(
         st.t = t;
         st.dnf = Boolean(car.dnf);
         st.inPit = Boolean(car.inPit);
+        st.pitPhase = pitPhase;
+        st.pitProgress = pitProgress;
+        st.teamId = car.teamId;
 
         // Single-file ideal Out -> Apex -> Out racing line; only pull side-by-side when actually battling
         let desiredLane = lookAheadSample.idealLane;
         let maxLaneClamp = maxLaneOffset;
 
-        const inPitLaneWindow =
-          car.inPit &&
-          t >= Math.max(0, pitStartT - 0.015) &&
-          t <= Math.min(1, pitEndT + 0.015);
-
-        if (inPitLaneWindow) {
-          desiredLane = pitSide * (trackHalfWidth + 24);
-          maxLaneClamp = trackHalfWidth + 28;
-        } else if (car.inPit) {
-          desiredLane = pitSide * (trackHalfWidth - 10);
+        if (car.inPit && pitPhase !== 'none') {
+          maxLaneClamp = trackHalfWidth + 40;
+          if (pitPhase === 'stopped') {
+            // Parked squarely on the team's painted pit box bay in front of their garage!
+            desiredLane = pitSide * (trackHalfWidth + 33);
+            st.laneOffset = desiredLane;
+            st.laneVel = 0;
+          } else if (pitPhase === 'stopping') {
+            // Pulling from fast lane into the team pit box slot
+            desiredLane = pitSide * (trackHalfWidth + 33);
+          } else if (pitPhase === 'entering') {
+            // Cruising down the pit lane fast lane
+            desiredLane = pitSide * (trackHalfWidth + 20);
+          } else {
+            // Exiting pit box -> pit fast lane -> merging back onto main straight
+            desiredLane = pitSide * (trackHalfWidth + 18);
+          }
         } else if (car.dnf) {
           desiredLane = (h % 2 === 0 ? -1 : 1) * (trackHalfWidth - 4);
         } else {
-          // Maintain safe lateral margin & pull alongside when within ~1s behind a car ahead
+          // Maintain safe lateral margin & pull alongside ONLY on straights when within ~1s behind a car ahead
           const closingRate = startOffset - endOffset; // positive means gaining time on leader
           const oneSecTrackDist = totalTrackLength / Math.max(20, refLapSec);
+          const isCarOnStraight =
+            Math.abs(currSample.curvature) <= 0.14 && currSample.idealSpeed >= 242;
           for (let j = 0; j < preCars.length; j++) {
             if (i === j || preCars[j].car.dnf) continue;
             const otherSt = statesMap.get(preCars[j].car.driverName);
@@ -2529,6 +2920,7 @@ export const IsometricRaceCanvas = React.memo(
 
             if (
               flagState !== 'sc' &&
+              isCarOnStraight &&
               longDist > -carSafeLen * 0.85 &&
               longDist < Math.max(carSafeLen * 3.4, oneSecTrackDist * 0.85) &&
               latDist < carSafeWid + 6.0 &&
@@ -2594,20 +2986,23 @@ export const IsometricRaceCanvas = React.memo(
         const moveDx = newWx - car.wx;
         const moveDy = newWy - car.wy;
         const moveDist = Math.hypot(moveDx, moveDy);
+        const tangentYaw = Math.atan2(sample.ty, sample.tx);
+        const forwardDot = moveDx * sample.tx + moveDy * sample.ty;
 
-        if (moveDist > 0.08 && moveDist < 220) {
-          const targetYaw = Math.atan2(moveDy, moveDx);
-          let diff = targetYaw - car.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          car.yaw += diff * Math.min(1, dt * 14);
-        } else {
-          const tangentYaw = Math.atan2(sample.ty, sample.tx);
-          let diff = tangentYaw - car.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          car.yaw += diff * Math.min(1, dt * 14);
+        let targetYaw = tangentYaw;
+        if (moveDist > 0.18 && moveDist < 220 && forwardDot > moveDist * 0.55) {
+          const moveYaw = Math.atan2(moveDy, moveDx);
+          let steerOffset = moveYaw - tangentYaw;
+          while (steerOffset > Math.PI) steerOffset -= Math.PI * 2;
+          while (steerOffset < -Math.PI) steerOffset += Math.PI * 2;
+          const clampedSteer = Math.max(-0.35, Math.min(0.35, steerOffset));
+          targetYaw = tangentYaw + clampedSteer;
         }
+
+        let diff = targetYaw - car.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        car.yaw += diff * Math.min(1, dt * 14);
         car.wx = newWx;
         car.wy = newWy;
 
@@ -2675,32 +3070,67 @@ export const IsometricRaceCanvas = React.memo(
       }
 
       // =========================================================================
-      // STEP 3: DRAW TERRAIN BACKGROUND (GRASS / DESERT / STREET + HORIZON HILLS)
+      // STEP 3: DRAW TERRAIN BACKGROUND (GRASS / DESERT / STREET + TIME-OF-DAY PALETTE)
       // =========================================================================
-      const baseBg =
-        theme === 'desert'
+      const baseBg = isNight
+        ? theme === 'desert'
+          ? '#1e1913'
+          : theme === 'street'
+          ? '#101622'
+          : '#0c1911'
+        : isMorning
+        ? theme === 'desert'
           ? isWet
-            ? '#9d8761'
-            : '#c7ae7e'
+            ? '#a9936d'
+            : '#d6c096'
           : theme === 'street'
           ? isWet
-            ? '#3b4a3e'
-            : '#4a6b48'
+            ? '#3e5045'
+            : '#4e7355'
           : isWet
-          ? '#3b7029'
-          : '#4e9137';
-      const tileBg =
-        theme === 'desert'
+          ? '#3e7735'
+          : '#519a47'
+        : theme === 'desert'
+        ? isWet
+          ? '#9d8761'
+          : '#c7ae7e'
+        : theme === 'street'
+        ? isWet
+          ? '#3b4a3e'
+          : '#4a6b48'
+        : isWet
+        ? '#3b7029'
+        : '#4e9137';
+
+      const tileBg = isNight
+        ? theme === 'desert'
+          ? '#241e16'
+          : theme === 'street'
+          ? '#151d2c'
+          : '#102117'
+        : isMorning
+        ? theme === 'desert'
           ? isWet
-            ? '#917b56'
-            : '#bda272'
+            ? '#9d8762'
+            : '#ccb58a'
           : theme === 'street'
           ? isWet
-            ? '#344237'
-            : '#436341'
+            ? '#37483e'
+            : '#476b4d'
           : isWet
-          ? '#427c2e'
-          : '#569c3d';
+          ? '#45833b'
+          : '#5aa64e'
+        : theme === 'desert'
+        ? isWet
+          ? '#917b56'
+          : '#bda272'
+        : theme === 'street'
+        ? isWet
+          ? '#344237'
+          : '#436341'
+        : isWet
+        ? '#427c2e'
+        : '#569c3d';
 
       ctx.fillStyle = baseBg;
       ctx.fillRect(0, 0, viewW, viewH);
@@ -2736,14 +3166,27 @@ export const IsometricRaceCanvas = React.memo(
       }
 
       // Stylized horizon hills / desert dunes
-      const hillColor =
-        theme === 'desert'
-          ? '#b29463'
+      const hillColor = isNight
+        ? theme === 'desert'
+          ? '#17130e'
           : theme === 'street'
-          ? '#355337'
+          ? '#0b101b'
+          : '#08120c'
+        : isMorning
+        ? theme === 'desert'
+          ? '#bfa476'
+          : theme === 'street'
+          ? '#3b5c42'
           : isWet
-          ? '#2e5921'
-          : '#3e7c2b';
+          ? '#33622b'
+          : '#438538'
+        : theme === 'desert'
+        ? '#b29463'
+        : theme === 'street'
+        ? '#355337'
+        : isWet
+        ? '#2e5921'
+        : '#3e7c2b';
       const hills = [
         { wx: bounds.minX - 240, wy: bounds.minY - 260, r: 220 },
         { wx: (bounds.minX + bounds.maxX) * 0.5 - 220, wy: bounds.minY - 340, r: 260 },
@@ -2794,59 +3237,203 @@ export const IsometricRaceCanvas = React.memo(
         ctx.stroke();
       }
 
-      // 4.2 Pit Lane Asphalt Parallel to Main Straight
+      // 4.2 Upgraded Pit Lane Complex (Entry Ramp, Fast Lane, Stop Apron, 10 Team Pit Boxes & Exit Ramp)
+      const pitEntryStartIdx = (pitStartIdx - 14 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+      const pitExitEndIdx = (pitEndIdx + 14) % NUM_SPLINE_SAMPLES;
+
+      // Full Pit Lane Asphalt (with smooth entry and exit tapers merging into main track)
       ctx.beginPath();
-      for (let idx = pitStartIdx; idx <= pitEndIdx; idx += 3) {
-        const s = samples[idx % NUM_SPLINE_SAMPLES];
-        const p = toScreen(
-          s.x + s.nx * pitSide * (trackHalfWidth + 12),
-          s.y + s.ny * pitSide * (trackHalfWidth + 12)
-        );
-        if (idx === pitStartIdx) ctx.moveTo(p.x, p.y);
+      for (let step = -14; step <= pitEndIdx - pitStartIdx + 14; step += 2) {
+        const idx = (pitStartIdx + step + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+        const s = samples[idx];
+        const innerOff =
+          step < 0 || step > pitEndIdx - pitStartIdx ? trackHalfWidth - 2 : trackHalfWidth + 11;
+        const p = toScreen(s.x + s.nx * pitSide * innerOff, s.y + s.ny * pitSide * innerOff);
+        if (step === -14) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
-      for (let idx = pitEndIdx; idx >= pitStartIdx; idx -= 3) {
+      for (let step = pitEndIdx - pitStartIdx + 14; step >= -14; step -= 2) {
+        const idx = (pitStartIdx + step + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+        const s = samples[idx];
+        let outerOff = trackHalfWidth + 44;
+        if (step < 0) {
+          const u = (step + 14) / 14;
+          outerOff = trackHalfWidth + 4 + u * 40;
+        } else if (step > pitEndIdx - pitStartIdx) {
+          const u = 1 - (step - (pitEndIdx - pitStartIdx)) / 14;
+          outerOff = trackHalfWidth + 4 + u * 40;
+        }
+        const p = toScreen(s.x + s.nx * pitSide * outerOff, s.y + s.ny * pitSide * outerOff);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = isNight ? '#192231' : '#283548';
+      ctx.fill();
+
+      // Lighter Concrete Apron along the 10 Team Pit Boxes (trackHalfWidth + 26 .. trackHalfWidth + 44)
+      ctx.beginPath();
+      for (let idx = pitStartIdx + 4; idx <= pitEndIdx - 4; idx += 3) {
         const s = samples[idx % NUM_SPLINE_SAMPLES];
         const p = toScreen(
-          s.x + s.nx * pitSide * (trackHalfWidth + 38),
-          s.y + s.ny * pitSide * (trackHalfWidth + 38)
+          s.x + s.nx * pitSide * (trackHalfWidth + 26),
+          s.y + s.ny * pitSide * (trackHalfWidth + 26)
+        );
+        if (idx === pitStartIdx + 4) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      for (let idx = pitEndIdx - 4; idx >= pitStartIdx + 4; idx -= 3) {
+        const s = samples[idx % NUM_SPLINE_SAMPLES];
+        const p = toScreen(
+          s.x + s.nx * pitSide * (trackHalfWidth + 44),
+          s.y + s.ny * pitSide * (trackHalfWidth + 44)
         );
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = isNight ? '#243044' : '#3b4a61';
       ctx.fill();
 
-      // Painted Pit Boxes
-      for (let idx = pitStartIdx + 8; idx <= pitEndIdx - 12; idx += 22) {
-        const s0 = samples[idx % NUM_SPLINE_SAMPLES];
-        const s1 = samples[(idx + 12) % NUM_SPLINE_SAMPLES];
+      // Pit Entry & Exit White Guide Lines + Dashed Fast Lane Divider
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+      ctx.lineWidth = Math.max(1, 1.5 * zoom);
+      ctx.beginPath();
+      for (let idx = pitStartIdx; idx <= pitEndIdx; idx += 3) {
+        const s = samples[idx % NUM_SPLINE_SAMPLES];
+        const p = toScreen(
+          s.x + s.nx * pitSide * (trackHalfWidth + 12.5),
+          s.y + s.ny * pitSide * (trackHalfWidth + 12.5)
+        );
+        if (idx === pitStartIdx) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      // Dashed divider between Fast Lane (offset +20) and Pit Box Apron (offset +33)
+      ctx.save();
+      ctx.setLineDash([6 * zoom, 5 * zoom]);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+      ctx.lineWidth = Math.max(1, 1.4 * zoom);
+      ctx.beginPath();
+      for (let idx = pitStartIdx + 4; idx <= pitEndIdx - 4; idx += 3) {
+        const s = samples[idx % NUM_SPLINE_SAMPLES];
+        const p = toScreen(
+          s.x + s.nx * pitSide * (trackHalfWidth + 26),
+          s.y + s.ny * pitSide * (trackHalfWidth + 26)
+        );
+        if (idx === pitStartIdx + 4) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Pit Entry Speed Limit Line (Red/White line at pitStartIdx) & Pit Exit Green Line (at pitEndIdx)
+      {
+        const sIn = samples[pitStartIdx % NUM_SPLINE_SAMPLES];
+        const pIn0 = toScreen(
+          sIn.x + sIn.nx * pitSide * (trackHalfWidth + 12),
+          sIn.y + sIn.ny * pitSide * (trackHalfWidth + 12)
+        );
+        const pIn1 = toScreen(
+          sIn.x + sIn.nx * pitSide * (trackHalfWidth + 43),
+          sIn.y + sIn.ny * pitSide * (trackHalfWidth + 43)
+        );
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = Math.max(1.8, 2.8 * zoom);
+        ctx.beginPath();
+        ctx.moveTo(pIn0.x, pIn0.y);
+        ctx.lineTo(pIn1.x, pIn1.y);
+        ctx.stroke();
+
+        const sOut = samples[pitEndIdx % NUM_SPLINE_SAMPLES];
+        const pOut0 = toScreen(
+          sOut.x + sOut.nx * pitSide * (trackHalfWidth + 12),
+          sOut.y + sOut.ny * pitSide * (trackHalfWidth + 12)
+        );
+        const pOut1 = toScreen(
+          sOut.x + sOut.nx * pitSide * (trackHalfWidth + 43),
+          sOut.y + sOut.ny * pitSide * (trackHalfWidth + 43)
+        );
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = Math.max(1.8, 2.8 * zoom);
+        ctx.beginPath();
+        ctx.moveTo(pOut0.x, pOut0.y);
+        ctx.lineTo(pOut1.x, pOut1.y);
+        ctx.stroke();
+      }
+
+      // 10 Painted Team Pit Stop Boxes (1 per Team, with team color borders, stop marks & team code!)
+      for (let b = 0; b < pitBoxes.length; b++) {
+        const box = pitBoxes[b];
+        const s0 = samples[(box.sampleIdx - 3 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
+        const sMid = samples[box.sampleIdx % NUM_SPLINE_SAMPLES];
+        const s1 = samples[(box.sampleIdx + 3) % NUM_SPLINE_SAMPLES];
+
         const p0 = toScreen(
-          s0.x + s0.nx * pitSide * (trackHalfWidth + 24),
-          s0.y + s0.ny * pitSide * (trackHalfWidth + 24)
+          s0.x + s0.nx * pitSide * (trackHalfWidth + 27.5),
+          s0.y + s0.ny * pitSide * (trackHalfWidth + 27.5)
         );
         const p1 = toScreen(
-          s1.x + s1.nx * pitSide * (trackHalfWidth + 24),
-          s1.y + s1.ny * pitSide * (trackHalfWidth + 24)
+          s1.x + s1.nx * pitSide * (trackHalfWidth + 27.5),
+          s1.y + s1.ny * pitSide * (trackHalfWidth + 27.5)
         );
         const p2 = toScreen(
-          s1.x + s1.nx * pitSide * (trackHalfWidth + 36),
-          s1.y + s1.ny * pitSide * (trackHalfWidth + 36)
+          s1.x + s1.nx * pitSide * (trackHalfWidth + 41.5),
+          s1.y + s1.ny * pitSide * (trackHalfWidth + 41.5)
         );
         const p3 = toScreen(
-          s0.x + s0.nx * pitSide * (trackHalfWidth + 36),
-          s0.y + s0.ny * pitSide * (trackHalfWidth + 36)
+          s0.x + s0.nx * pitSide * (trackHalfWidth + 41.5),
+          s0.y + s0.ny * pitSide * (trackHalfWidth + 41.5)
         );
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
-        ctx.lineWidth = Math.max(1, 1.3 * zoom);
+
+        // Subtle team-colored grip paint inside each team's pit box
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
         ctx.lineTo(p3.x, p3.y);
         ctx.closePath();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+        ctx.fill();
+
+        ctx.strokeStyle = box.teamColor;
+        ctx.lineWidth = Math.max(1.2, 2.0 * zoom);
         ctx.stroke();
+
+        // White/yellow wheel stop lines inside the pit box
+        const stopFront = toScreen(
+          sMid.x + sMid.tx * 5 + sMid.nx * pitSide * (trackHalfWidth + 33),
+          sMid.y + sMid.ty * 5 + sMid.ny * pitSide * (trackHalfWidth + 33)
+        );
+        const stopRear = toScreen(
+          sMid.x - sMid.tx * 5 + sMid.nx * pitSide * (trackHalfWidth + 33),
+          sMid.y - sMid.ty * 5 + sMid.ny * pitSide * (trackHalfWidth + 33)
+        );
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = Math.max(1, 1.5 * zoom);
+        ctx.beginPath();
+        ctx.moveTo(stopRear.x, stopRear.y);
+        ctx.lineTo(stopFront.x, stopFront.y);
+        ctx.stroke();
+
+        // Standby pit crew mechanics waiting outside each team's garage apron
+        const crewBase1 = toScreen(
+          sMid.x - sMid.tx * 3.5 + sMid.nx * pitSide * (trackHalfWidth + 43.2),
+          sMid.y - sMid.ty * 3.5 + sMid.ny * pitSide * (trackHalfWidth + 43.2),
+          1.2
+        );
+        const crewBase2 = toScreen(
+          sMid.x + sMid.tx * 3.5 + sMid.nx * pitSide * (trackHalfWidth + 43.2),
+          sMid.y + sMid.ty * 3.5 + sMid.ny * pitSide * (trackHalfWidth + 43.2),
+          1.2
+        );
+        ctx.fillStyle = box.teamColor;
+        ctx.beginPath();
+        ctx.arc(crewBase1.x, crewBase1.y, Math.max(1.6, 2.2 * zoom), 0, Math.PI * 2);
+        ctx.arc(crewBase2.x, crewBase2.y, Math.max(1.6, 2.2 * zoom), 0, Math.PI * 2);
+        ctx.fill();
       }
+      void pitEntryStartIdx;
+      void pitExitEndIdx;
 
       // 4.3 Outer Track Verge Strip
       ctx.beginPath();
@@ -2868,7 +3455,17 @@ export const IsometricRaceCanvas = React.memo(
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fillStyle = theme === 'desert' ? '#9c8359' : theme === 'street' ? '#475569' : '#3d742c';
+      ctx.fillStyle = isNight
+        ? theme === 'desert'
+          ? '#2b241a'
+          : theme === 'street'
+          ? '#1a2232'
+          : '#16271d'
+        : theme === 'desert'
+        ? '#9c8359'
+        : theme === 'street'
+        ? '#475569'
+        : '#3d742c';
       ctx.fill();
 
       // 4.4 Main Textured Asphalt Surface
@@ -2885,7 +3482,11 @@ export const IsometricRaceCanvas = React.memo(
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fillStyle = isWet
+      ctx.fillStyle = isNight
+        ? isWet
+          ? '#141d2b'
+          : '#1e2736'
+        : isWet
         ? patternsRef.current.wetAsphalt || '#1e293b'
         : patternsRef.current.asphalt || '#2d3748';
       ctx.fill();
@@ -3021,6 +3622,215 @@ export const IsometricRaceCanvas = React.memo(
         }
       }
 
+      // 4.9 Night Circuit Floodlight Illumination Pools on Track & Pit Lane
+      if (isNight) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < floodlightPools.length; i++) {
+          const pool = floodlightPools[i];
+          const p = toScreen(pool.wx, pool.wy, 0);
+          const rx = pool.radius * zoom;
+          const ry = pool.radius * 0.58 * zoom;
+          if (p.x + rx < -40 || p.x - rx > viewW + 40 || p.y + ry < -40 || p.y - ry > viewH + 40) {
+            continue;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(1, 0.58);
+          const grad = ctx.createRadialGradient(0, 0, rx * 0.06, 0, 0, rx);
+          grad.addColorStop(0, isWet ? 'rgba(215, 236, 255, 0.24)' : 'rgba(255, 248, 220, 0.22)');
+          grad.addColorStop(0.55, isWet ? 'rgba(180, 215, 255, 0.11)' : 'rgba(248, 240, 200, 0.10)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 4.95 Daytime Directional Sun Shadows for ALL Static Track Objects
+      // (Drawn on ground/asphalt BEFORE 3D props & cars so cars drive cleanly through shadows!)
+      const hasSunShadow = !isNight;
+      const sunShadowX = isMorning ? 1.05 : -0.62;
+      const sunShadowY = isMorning ? 0.58 : 0.48;
+      const isCloudySky = weather === 'Nublado';
+      const sunShadowAlpha = isWet ? 0.09 : isCloudySky ? 0.14 : isMorning ? 0.23 : 0.26;
+
+      if (hasSunShadow) {
+        const fillConvexHull2D = (pts: { x: number; y: number }[]) => {
+          if (!ctx || pts.length < 3) return;
+          const sorted = [...pts].sort((a, b) => (a.x !== b.x ? a.x - b.x : a.y - b.y));
+          const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
+            (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+          const lower: { x: number; y: number }[] = [];
+          for (let i = 0; i < sorted.length; i++) {
+            while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], sorted[i]) <= 0) {
+              lower.pop();
+            }
+            lower.push(sorted[i]);
+          }
+          const upper: { x: number; y: number }[] = [];
+          for (let i = sorted.length - 1; i >= 0; i--) {
+            while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], sorted[i]) <= 0) {
+              upper.pop();
+            }
+            upper.push(sorted[i]);
+          }
+          upper.pop();
+          lower.pop();
+          const hull = lower.concat(upper);
+          if (hull.length < 3) return;
+          ctx.beginPath();
+          ctx.moveTo(hull[0].x, hull[0].y);
+          for (let i = 1; i < hull.length; i++) {
+            ctx.lineTo(hull[i].x, hull[i].y);
+          }
+          ctx.closePath();
+          ctx.fill();
+        };
+
+        const drawBoxSunShadow = (
+          bx: number,
+          by: number,
+          tx: number,
+          ty: number,
+          halfL: number,
+          halfW: number,
+          z0: number,
+          z1: number
+        ) => {
+          const nx = -ty;
+          const ny = tx;
+          const baseCorners: [number, number][] = [
+            [bx - tx * halfL - nx * halfW, by - ty * halfL - ny * halfW],
+            [bx + tx * halfL - nx * halfW, by + ty * halfL - ny * halfW],
+            [bx + tx * halfL + nx * halfW, by + ty * halfL + ny * halfW],
+            [bx - tx * halfL + nx * halfW, by - ty * halfL + ny * halfW],
+          ];
+          const pts: { x: number; y: number }[] = [];
+          for (let k = 0; k < 4; k++) {
+            const [cx, cy] = baseCorners[k];
+            pts.push(toScreen(cx + z0 * sunShadowX, cy + z0 * sunShadowY, 0));
+            pts.push(toScreen(cx + z1 * sunShadowX, cy + z1 * sunShadowY, 0));
+          }
+          fillConvexHull2D(pts);
+        };
+
+        const drawPoleSunShadow = (wx: number, wy: number, height: number, widthWorld: number) => {
+          if (!ctx) return;
+          const p0 = toScreen(wx, wy, 0);
+          const p1 = toScreen(wx + height * sunShadowX, wy + height * sunShadowY, 0);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineWidth = Math.max(1.2, widthWorld * zoom);
+          ctx.stroke();
+        };
+
+        ctx.save();
+        ctx.fillStyle = `rgba(10, 18, 34, ${sunShadowAlpha.toFixed(2)})`;
+        ctx.strokeStyle = `rgba(10, 18, 34, ${sunShadowAlpha.toFixed(2)})`;
+        ctx.lineCap = 'round';
+
+        for (let i = 0; i < trackProps.length; i++) {
+          const prop = trackProps[i];
+          const center = toScreen(prop.wx, prop.wy, 0);
+          if (
+            center.x < -360 ||
+            center.x > viewW + 360 ||
+            center.y < -320 ||
+            center.y > viewH + 320
+          ) {
+            continue;
+          }
+
+          if (prop.type === 'tire_barrier') {
+            const sh = toScreen(prop.wx + 7.5 * sunShadowX, prop.wy + 7.5 * sunShadowY, 0);
+            const r = 4.4 * zoom;
+            ctx.beginPath();
+            ctx.ellipse((center.x + sh.x) * 0.5, (center.y + sh.y) * 0.5, r * 1.45, r * 0.85, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (prop.type === 'tecpro') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 7.5, 4.2, 0, 7.5);
+          } else if (prop.type === 'concrete_wall') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 13.5, 2.2, 0, 6.2);
+          } else if (prop.type === 'catch_fence') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 13.5, 2.2, 0, 6.2);
+            // Lighter shadow for upper fence posts
+            drawPoleSunShadow(prop.wx - prop.tx * 13, prop.wy - prop.ty * 13, 23, 1.4);
+            drawPoleSunShadow(prop.wx + prop.tx * 13, prop.wy + prop.ty * 13, 23, 1.4);
+          } else if (prop.type === 'brake_board') {
+            drawPoleSunShadow(prop.wx, prop.wy, 13, 1.6);
+            const tip = toScreen(prop.wx + 12 * sunShadowX, prop.wy + 12 * sunShadowY, 0);
+            ctx.beginPath();
+            ctx.ellipse(tip.x, tip.y, 4.5 * zoom, 2.6 * zoom, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (prop.type === 'pit_wall') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 7.5, 2.8, 0, 7.2);
+          } else if (prop.type === 'pit_garage') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 10.8, 12.5, 0, 23);
+          } else if (prop.type === 'gantry') {
+            const dist = trackHalfWidth + 9;
+            const lx = prop.wx - prop.nx * dist;
+            const ly = prop.wy - prop.ny * dist;
+            const rx = prop.wx + prop.nx * dist;
+            const ry = prop.wy + prop.ny * dist;
+            drawPoleSunShadow(lx, ly, 38, 3.4);
+            drawPoleSunShadow(rx, ry, 38, 3.4);
+            // Overhead gantry beam shadow cast across the track asphalt!
+            const bL = toScreen(lx + 38 * sunShadowX, ly + 38 * sunShadowY, 0);
+            const bR = toScreen(rx + 38 * sunShadowX, ry + 38 * sunShadowY, 0);
+            ctx.beginPath();
+            ctx.moveTo(bL.x, bL.y);
+            ctx.lineTo(bR.x, bR.y);
+            ctx.lineWidth = Math.max(4.5, 8.5 * zoom);
+            ctx.stroke();
+          } else if (prop.type === 'scoring_tower') {
+            drawBoxSunShadow(prop.wx, prop.wy, 1, 0, 8, 8, 0, 74);
+          } else if (prop.type === 'jumbotron') {
+            drawPoleSunShadow(prop.wx, prop.wy, 28, 3.2);
+            drawBoxSunShadow(
+              prop.wx + 34 * sunShadowX,
+              prop.wy + 34 * sunShadowY,
+              prop.tx,
+              prop.ty,
+              14,
+              4.5,
+              0,
+              6
+            );
+          } else if (prop.type === 'motorhome') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 16, 7.5, 0, 12);
+          } else if (prop.type === 'grandstand') {
+            drawBoxSunShadow(prop.wx, prop.wy, prop.tx, prop.ty, 26, 17, 0, 26);
+            drawBoxSunShadow(prop.wx + prop.nx * 3, prop.wy + prop.ny * 3, prop.tx, prop.ty, 27, 15, 31, 33.5);
+          } else if (prop.type === 'tree') {
+            const treeH = (prop.variant === 'pine' ? 30 : 24) * prop.scale;
+            const canopyWx = prop.wx + treeH * sunShadowX * 0.72;
+            const canopyWy = prop.wy + treeH * sunShadowY * 0.72;
+            const cScr = toScreen(canopyWx, canopyWy, 0);
+            drawPoleSunShadow(prop.wx, prop.wy, treeH * 0.55, 2.2 * prop.scale);
+            const rx = (prop.variant === 'pine' ? 11.5 : 14) * prop.scale * zoom * (isMorning ? 1.25 : 1.0);
+            const ry = (prop.variant === 'pine' ? 6.2 : 8.0) * prop.scale * zoom;
+            const angle = Math.atan2(cScr.y - center.y, cScr.x - center.x);
+            ctx.beginPath();
+            ctx.ellipse(cScr.x, cScr.y, rx, ry, angle, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (prop.type === 'city_building') {
+            drawBoxSunShadow(prop.wx, prop.wy, 1, 0, prop.w * 0.5, prop.d * 0.5, 0, prop.h * 0.65);
+          } else if (prop.type === 'floodlight') {
+            drawPoleSunShadow(prop.wx, prop.wy, 44, 2.2);
+            const tip = toScreen(prop.wx + 44 * sunShadowX, prop.wy + 44 * sunShadowY, 0);
+            ctx.beginPath();
+            ctx.ellipse(tip.x, tip.y, 6 * zoom, 2.5 * zoom, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
       // =========================================================================
       // STEP 5: DRAW ORIENTED 3D PROPS & CARS SORTED BY ISOMETRIC DEPTH (wx + wy)
       // =========================================================================
@@ -3112,10 +3922,12 @@ export const IsometricRaceCanvas = React.memo(
 
         if (prop.type === 'tire_barrier') {
           const r = 4.2 * zoom;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-          ctx.beginPath();
-          ctx.ellipse(center.x + 2 * zoom, center.y + 1.5 * zoom, r * 1.45, r * 0.9, 0, 0, Math.PI * 2);
-          ctx.fill();
+          if (isNight) {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(center.x, center.y + 1 * zoom, r * 1.2, r * 0.72, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
           for (let layer = 0; layer < 2; layer++) {
             const p = toScreen(prop.wx, prop.wy, layer * 3.8);
@@ -3229,79 +4041,148 @@ export const IsometricRaceCanvas = React.memo(
           ctx.textBaseline = 'middle';
           ctx.fillText(prop.label, post.x, post.y + 0.5);
         } else if (prop.type === 'pit_wall') {
+          const wallAccent = prop.teamColor || '#38bdf8';
           drawOrientedBox(
             prop.wx,
             prop.wy,
             prop.tx,
             prop.ty,
-            13,
-            3.8,
-            0,
             7.2,
+            2.6,
+            0,
+            6.8,
             '#1e293b',
             '#0f172a',
             '#334155',
             '#020617'
           );
-          for (let k = -1; k <= 1; k++) {
-            const ex = prop.wx + prop.tx * k * 6.5;
-            const ey = prop.wy + prop.ty * k * 6.5;
-            const mon = toScreen(ex, ey, 11.2);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(mon.x - 2.2 * zoom, mon.y - 2 * zoom, 4.4 * zoom, 3 * zoom);
-            const head = toScreen(ex + prop.nx * 2.5, ey + prop.ny * 2.5, 10.5);
-            ctx.fillStyle = '#f1f5f9';
-            ctx.beginPath();
-            ctx.arc(head.x, head.y, 1.8 * zoom, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else if (prop.type === 'pit_garage') {
+          // Team color canopy stripe along the pit wall booth
           drawOrientedBox(
             prop.wx,
             prop.wy,
             prop.tx,
             prop.ty,
-            21,
-            14,
+            7.3,
+            2.7,
+            5.6,
+            6.9,
+            wallAccent,
+            wallAccent,
+            shadeColor(wallAccent, -20)
+          );
+          for (let k = -1; k <= 1; k += 2) {
+            const ex = prop.wx + prop.tx * k * 2.8;
+            const ey = prop.wy + prop.ty * k * 2.8;
+            const mon = toScreen(ex, ey, 9.5);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(mon.x - 1.8 * zoom, mon.y - 1.5 * zoom, 3.6 * zoom, 2.4 * zoom);
+            const head = toScreen(ex + prop.nx * 1.8, ey + prop.ny * 1.8, 9.2);
+            ctx.fillStyle = wallAccent;
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, 1.5 * zoom, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (prop.type === 'pit_garage') {
+          // 1 of 10 Individual Team Pit Garages with Team Livery Facade, Pit Boom Gantry & Team Sign
+          drawOrientedBox(
+            prop.wx,
+            prop.wy,
+            prop.tx,
+            prop.ty,
+            10.4,
+            12.2,
             0,
-            22,
+            20,
             '#e2e8f0',
             '#334155',
             '#1e293b',
             '#0f172a'
           );
+          // Team primary color upper fascia
           drawOrientedBox(
             prop.wx,
             prop.wy,
             prop.tx,
             prop.ty,
-            21.2,
-            14.2,
-            18.5,
-            22,
+            10.6,
+            12.4,
+            15.8,
+            20.4,
             prop.teamColor,
             prop.teamColor,
-            shadeColor(prop.teamColor, -20)
+            shadeColor(prop.teamColor, -22)
           );
-          const door = toScreen(prop.wx + prop.nx * 14.3, prop.wy + prop.ny * 14.3, 8);
-          ctx.fillStyle = 'rgba(186, 230, 253, 0.82)';
-          ctx.fillRect(door.x - 9 * zoom, door.y - 6 * zoom, 18 * zoom, 11 * zoom);
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(door.x - 4 * zoom, door.y + 1 * zoom, 6 * zoom, 3.5 * zoom);
+          // Team secondary accent trim strip
+          drawOrientedBox(
+            prop.wx,
+            prop.wy,
+            prop.tx,
+            prop.ty,
+            10.65,
+            12.45,
+            14.4,
+            15.8,
+            prop.secondaryColor || '#f8fafc',
+            prop.secondaryColor || '#cbd5e1',
+            '#0f172a'
+          );
 
-          const roof = toScreen(prop.wx, prop.wy, 22);
-          const peak = toScreen(prop.wx, prop.wy, 33);
-          const rL = toScreen(prop.wx - prop.tx * 13, prop.wy - prop.ty * 13, 22);
-          const rR = toScreen(prop.wx + prop.tx * 13, prop.wy + prop.ty * 13, 22);
+          // Open Lit Garage Bay Door facing the pit box
+          const door = toScreen(prop.wx + prop.nx * 12.4, prop.wy + prop.ny * 12.4, 7.2);
+          ctx.fillStyle = isNight ? 'rgba(254, 249, 195, 0.96)' : 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(door.x - 6.2 * zoom, door.y - 4.8 * zoom, 12.4 * zoom, 9.2 * zoom);
+          // Tire rack & tool chest inside garage bay
+          ctx.fillStyle = prop.teamColor;
+          ctx.fillRect(door.x - 4.8 * zoom, door.y - 1.5 * zoom, 3.2 * zoom, 4.5 * zoom);
+          ctx.fillStyle = isNight ? '#38bdf8' : '#e2e8f0';
+          ctx.fillRect(door.x + 1.2 * zoom, door.y - 2.5 * zoom, 3.6 * zoom, 2.6 * zoom);
+
+          // Overhead Pit Stop Air-Hose Boom extending over the team's pit box
+          const boomBase = toScreen(prop.wx + prop.nx * 12.2, prop.wy + prop.ny * 12.2, 16.5);
+          const boomTip = toScreen(prop.wx + prop.nx * 25.5, prop.wy + prop.ny * 25.5, 14.5);
+          ctx.strokeStyle = prop.teamColor;
+          ctx.lineWidth = Math.max(1.3, 2.1 * zoom);
+          ctx.beginPath();
+          ctx.moveTo(boomBase.x, boomBase.y);
+          ctx.lineTo(boomTip.x, boomTip.y);
+          ctx.stroke();
+
+          // Team Short Code Signboard on top of the garage fascia (e.g. FER, RBR, MCL...)
+          const signPos = toScreen(prop.wx + prop.nx * 10.5, prop.wy + prop.ny * 10.5, 18.2);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${Math.max(6, Math.round(6.8 * zoom))}px monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${prop.bayNum}.${prop.teamShortName}`, signPos.x, signPos.y);
+
+          if (isNight) {
+            const apron = toScreen(prop.wx + prop.nx * 22, prop.wy + prop.ny * 22, 0);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const spill = ctx.createRadialGradient(apron.x, apron.y, 2 * zoom, apron.x, apron.y, 20 * zoom);
+            spill.addColorStop(0, 'rgba(254, 249, 195, 0.25)');
+            spill.addColorStop(1, 'rgba(254, 249, 195, 0)');
+            ctx.fillStyle = spill;
+            ctx.beginPath();
+            ctx.arc(apron.x, apron.y, 20 * zoom, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Paddock Club VIP Upper Canopy
+          const roof = toScreen(prop.wx, prop.wy, 20.4);
+          const peak = toScreen(prop.wx, prop.wy, 27.5);
+          const rL = toScreen(prop.wx - prop.tx * 9.2, prop.wy - prop.ty * 9.2, 20.4);
+          const rR = toScreen(prop.wx + prop.tx * 9.2, prop.wy + prop.ty * 9.2, 20.4);
           ctx.beginPath();
           ctx.moveTo(rL.x, rL.y);
           ctx.lineTo(peak.x, peak.y);
           ctx.lineTo(rR.x, rR.y);
-          ctx.lineTo(roof.x, roof.y + 3 * zoom);
+          ctx.lineTo(roof.x, roof.y + 2.2 * zoom);
           ctx.closePath();
-          ctx.fillStyle = '#f8fafc';
+          ctx.fillStyle = isNight ? '#cbd5e1' : '#f8fafc';
           ctx.fill();
-          ctx.strokeStyle = '#cbd5e1';
+          ctx.strokeStyle = prop.teamColor;
           ctx.lineWidth = 1;
           ctx.stroke();
         } else if (prop.type === 'gantry') {
@@ -3311,7 +4192,7 @@ export const IsometricRaceCanvas = React.memo(
           const pR0 = toScreen(prop.wx + prop.nx * dist, prop.wy + prop.ny * dist, 0);
           const pR1 = toScreen(prop.wx + prop.nx * dist, prop.wy + prop.ny * dist, 38);
 
-          ctx.strokeStyle = '#cbd5e1';
+          ctx.strokeStyle = isNight ? '#94a3b8' : '#cbd5e1';
           ctx.lineWidth = Math.max(2.5, 4.5 * zoom);
           ctx.beginPath();
           ctx.moveTo(pL0.x, pL0.y);
@@ -3327,10 +4208,28 @@ export const IsometricRaceCanvas = React.memo(
           ctx.lineTo(pR1.x, pR1.y);
           ctx.stroke();
 
+          if (isNight) {
+            // Glowing stadium LED light bar along the start/finish gantry
+            ctx.save();
+            ctx.strokeStyle = '#fef9c3';
+            ctx.lineWidth = Math.max(1.8, 2.8 * zoom);
+            ctx.beginPath();
+            ctx.moveTo(pL1.x, pL1.y + 4 * zoom);
+            ctx.lineTo(pR1.x, pR1.y + 4 * zoom);
+            ctx.stroke();
+            ctx.restore();
+          }
+
           for (let l = 0; l < 5; l++) {
             const frac = 0.25 + (l / 4) * 0.5;
             const lx = pL1.x + (pR1.x - pL1.x) * frac;
             const ly = pL1.y + (pR1.y - pL1.y) * frac;
+            if (isNight) {
+              ctx.beginPath();
+              ctx.arc(lx, ly, Math.max(4, 6.2 * zoom), 0, Math.PI * 2);
+              ctx.fillStyle = flagState === 'green' ? 'rgba(34, 197, 94, 0.35)' : 'rgba(250, 204, 21, 0.38)';
+              ctx.fill();
+            }
             ctx.beginPath();
             ctx.arc(lx, ly, Math.max(1.8, 2.8 * zoom), 0, Math.PI * 2);
             ctx.fillStyle = flagState === 'green' ? '#22c55e' : '#facc15';
@@ -3522,10 +4421,12 @@ export const IsometricRaceCanvas = React.memo(
           );
         } else if (prop.type === 'tree') {
           const s = prop.scale * zoom;
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-          ctx.beginPath();
-          ctx.ellipse(center.x + 4 * s, center.y + 2 * s, 12 * s, 6.5 * s, 0, 0, Math.PI * 2);
-          ctx.fill();
+          if (isNight) {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(center.x, center.y + 1.5 * s, 9 * s, 5 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
           ctx.strokeStyle = '#5c3a21';
           ctx.lineWidth = Math.max(2, 3.6 * s);
@@ -3560,9 +4461,9 @@ export const IsometricRaceCanvas = React.memo(
             ctx.fill();
           }
         } else if (prop.type === 'city_building') {
-          const topCol = `hsl(${prop.hue}, 22%, 44%)`;
-          const s1 = `hsl(${prop.hue}, 24%, 30%)`;
-          const s2 = `hsl(${prop.hue}, 26%, 22%)`;
+          const topCol = isNight ? `hsl(${prop.hue}, 26%, 22%)` : `hsl(${prop.hue}, 22%, 44%)`;
+          const s1 = isNight ? `hsl(${prop.hue}, 28%, 15%)` : `hsl(${prop.hue}, 24%, 30%)`;
+          const s2 = isNight ? `hsl(${prop.hue}, 30%, 11%)` : `hsl(${prop.hue}, 26%, 22%)`;
           drawOrientedBox(
             prop.wx,
             prop.wy,
@@ -3577,6 +4478,83 @@ export const IsometricRaceCanvas = React.memo(
             s2,
             '#0f172a'
           );
+          if (isNight) {
+            // Lit skyscraper windows across the night horizon
+            const rows = Math.min(7, Math.max(3, Math.floor(prop.h / 18)));
+            for (let r = 1; r <= rows; r++) {
+              const wz = (r / (rows + 1)) * prop.h;
+              for (let c = -1; c <= 1; c++) {
+                if ((r * 5 + c * 3 + Math.round(prop.wx)) % 3 === 0) continue;
+                const win = toScreen(prop.wx + c * prop.w * 0.22, prop.wy + prop.d * 0.5, wz);
+                ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(186, 230, 253, 0.8)';
+                ctx.fillRect(win.x - 1.5 * zoom, win.y - 1.2 * zoom, 3 * zoom, 2.4 * zoom);
+              }
+            }
+          }
+        } else if (prop.type === 'floodlight') {
+          const base = toScreen(prop.wx, prop.wy, 0);
+          const top = toScreen(prop.wx, prop.wy, 44);
+          const headWx = prop.wx - prop.nx * prop.side * 8;
+          const headWy = prop.wy - prop.ny * prop.side * 8;
+          const head = toScreen(headWx, headWy, 43);
+
+          // Pylon pole + angled boom arm
+          ctx.strokeStyle = isNight ? '#64748b' : '#94a3b8';
+          ctx.lineWidth = Math.max(1.8, 2.6 * zoom);
+          ctx.beginPath();
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(top.x, top.y);
+          ctx.lineTo(head.x, head.y);
+          ctx.stroke();
+
+          // Lamp housing bar
+          const barW = 10 * zoom;
+          const barH = 4 * zoom;
+          ctx.fillStyle = isNight ? '#1e293b' : '#334155';
+          ctx.fillRect(head.x - barW * 0.5, head.y - barH * 0.5, barW, barH);
+
+          if (isNight) {
+            // Volumetric downward light cone aimed onto the asphalt
+            const aimScr = toScreen(prop.aimX, prop.aimY, 0);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const beamGrad = ctx.createLinearGradient(head.x, head.y, aimScr.x, aimScr.y);
+            beamGrad.addColorStop(0, 'rgba(255, 252, 224, 0.30)');
+            beamGrad.addColorStop(0.55, 'rgba(255, 248, 210, 0.09)');
+            beamGrad.addColorStop(1, 'rgba(255, 248, 210, 0)');
+            ctx.fillStyle = beamGrad;
+            const perpX = -(aimScr.y - head.y);
+            const perpY = aimScr.x - head.x;
+            const perpLen = Math.hypot(perpX, perpY) || 1;
+            const spread = 24 * zoom;
+            const ux = (perpX / perpLen) * spread;
+            const uy = (perpY / perpLen) * spread;
+            ctx.beginPath();
+            ctx.moveTo(head.x - 3 * zoom, head.y);
+            ctx.lineTo(head.x + 3 * zoom, head.y);
+            ctx.lineTo(aimScr.x + ux, aimScr.y + uy);
+            ctx.lineTo(aimScr.x - ux, aimScr.y - uy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bright stadium LED halo
+            const halo = ctx.createRadialGradient(head.x, head.y, 1.5 * zoom, head.x, head.y, 20 * zoom);
+            halo.addColorStop(0, 'rgba(255, 255, 245, 0.95)');
+            halo.addColorStop(0.35, 'rgba(254, 249, 195, 0.45)');
+            halo.addColorStop(1, 'rgba(254, 249, 195, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, 20 * zoom, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Crisp bright LED bank core
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(head.x - barW * 0.42, head.y - barH * 0.32, barW * 0.84, barH * 0.64);
+          } else {
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(head.x - barW * 0.38, head.y - barH * 0.25, barW * 0.76, barH * 0.5);
+          }
         }
       }
 
@@ -3665,34 +4643,182 @@ export const IsometricRaceCanvas = React.memo(
             frameIdx
           );
 
+          // Nighttime car headlight / track-illumination cones projecting forward on the asphalt
+          if (isNight && !car.dnf) {
+            const cosY = Math.cos(car.yaw);
+            const sinY = Math.sin(car.yaw);
+            const nose = toScreen(car.wx + cosY * 7.5, car.wy + sinY * 7.5, 1.5);
+            const beamLen = item.isSafetyCar ? 48 : activeCategory === 'kart' ? 38 : 30;
+            const beamSpread = item.isSafetyCar ? 15 : 11;
+            const tipL = toScreen(
+              car.wx + cosY * beamLen - sinY * beamSpread,
+              car.wy + sinY * beamLen + cosY * beamSpread,
+              0
+            );
+            const tipR = toScreen(
+              car.wx + cosY * beamLen + sinY * beamSpread,
+              car.wy + sinY * beamLen - cosY * beamSpread,
+              0
+            );
+            const tipMid = toScreen(car.wx + cosY * beamLen, car.wy + sinY * beamLen, 0);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const hlGrad = ctx.createLinearGradient(nose.x, nose.y, tipMid.x, tipMid.y);
+            hlGrad.addColorStop(0, item.isSafetyCar ? 'rgba(255, 252, 220, 0.52)' : 'rgba(255, 250, 224, 0.34)');
+            hlGrad.addColorStop(1, 'rgba(255, 250, 224, 0)');
+            ctx.fillStyle = hlGrad;
+            ctx.beginPath();
+            ctx.moveTo(nose.x, nose.y);
+            ctx.lineTo(tipL.x, tipL.y);
+            ctx.lineTo(tipR.x, tipR.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+
           const drawSize = SPRITE_SIZE * CAR_RENDER_SCALE * zoom;
+          // Lift car slightly on pneumatic jacks while stopped in the pit box changing tires!
+          const isStoppedInBox = car.inPit && car.pitPhase === 'stopped';
+          const jackLiftPx = isStoppedInBox ? 2.4 * zoom : 0;
           if (car.dnf) ctx.globalAlpha = 0.5;
-          ctx.drawImage(sprite, scr.x - drawSize * 0.5, scr.y - drawSize * 0.54, drawSize, drawSize);
+          ctx.drawImage(
+            sprite,
+            scr.x - drawSize * 0.5,
+            scr.y - drawSize * 0.54 - jackLiftPx,
+            drawSize,
+            drawSize
+          );
           if (car.dnf) ctx.globalAlpha = 1;
 
-          // Flashing red rain/braking rear light
+          // Standardized Pit Crew Tire-Change Animation when the car is stopped in its team pit box
+          if (isStoppedInBox && !car.dnf) {
+            const cosY = Math.cos(car.yaw);
+            const sinY = Math.sin(car.yaw);
+            const nx = -sinY;
+            const ny = cosY;
+            const pProg = car.pitProgress ?? 0.5;
+
+            // 4 Wheel-gun mechanics at each corner of the car + front/rear jackmen
+            const wheelOffsets: [number, number][] = [
+              [5.5, 4.6],
+              [5.5, -4.6],
+              [-5.5, 4.6],
+              [-5.5, -4.6],
+            ];
+            for (let w = 0; w < 4; w++) {
+              const [lon, lat] = wheelOffsets[w];
+              const mPos = toScreen(
+                car.wx + cosY * lon + nx * lat,
+                car.wy + sinY * lon + ny * lat,
+                2.0
+              );
+              // Mechanic suit & helmet
+              ctx.fillStyle = car.primary;
+              ctx.beginPath();
+              ctx.arc(mPos.x, mPos.y, Math.max(2.0, 2.7 * zoom), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+
+              // Fresh tire being fitted next to the wheel
+              const tireRollOffset = Math.sin(pProg * Math.PI) * 1.6 * zoom;
+              ctx.strokeStyle = car.tireColor;
+              ctx.lineWidth = Math.max(1.4, 2.0 * zoom);
+              ctx.beginPath();
+              ctx.arc(
+                mPos.x + (lat > 0 ? 1 : -1) * tireRollOffset,
+                mPos.y,
+                Math.max(1.8, 2.3 * zoom),
+                0,
+                Math.PI * 2
+              );
+              ctx.stroke();
+
+              // Pneumatic wheel-gun flash sparks
+              if (Math.floor(meta.raceTime * 24 + w) % 2 === 0) {
+                ctx.fillStyle = '#e6ff55';
+                ctx.beginPath();
+                ctx.arc(mPos.x, mPos.y - 1 * zoom, Math.max(1.2, 1.8 * zoom), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            // Front & Rear Jack Mechanics
+            const frontJack = toScreen(car.wx + cosY * 9.2, car.wy + sinY * 9.2, 1.8);
+            const rearJack = toScreen(car.wx - cosY * 9.2, car.wy - sinY * 9.2, 1.8);
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(frontJack.x, frontJack.y, Math.max(1.8, 2.3 * zoom), 0, Math.PI * 2);
+            ctx.arc(rearJack.x, rearJack.y, Math.max(1.8, 2.3 * zoom), 0, Math.PI * 2);
+            ctx.fill();
+
+            // Progress badge above the car ("🔧 TROCA DE PNEUS" -> "🟢 GO!")
+            const badgeY = scr.y - 24 * zoom;
+            const isReadyToGo = pProg > 0.82;
+            const badgeText = isReadyToGo ? '🟢 BOX OK!' : `🔧 PNEUS ${Math.round(pProg * 100)}%`;
+            ctx.font = `800 ${Math.max(8, Math.round(8.5 * zoom))}px monospace`;
+            const tw = ctx.measureText(badgeText).width + 8 * zoom;
+            const th = 12 * zoom;
+            ctx.fillStyle = isReadyToGo ? 'rgba(22, 163, 74, 0.94)' : 'rgba(15, 23, 42, 0.92)';
+            ctx.fillRect(scr.x - tw * 0.5, badgeY - th * 0.5, tw, th);
+            ctx.strokeStyle = isReadyToGo ? '#4ade80' : '#e6ff55';
+            ctx.lineWidth = 1.1;
+            ctx.strokeRect(scr.x - tw * 0.5, badgeY - th * 0.5, tw, th);
+            ctx.fillStyle = isReadyToGo ? '#ffffff' : '#e6ff55';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badgeText, scr.x, badgeY);
+          } else if (car.inPit && car.pitPhase && car.pitPhase !== 'none' && !car.dnf) {
+            // Pit lane speed limiter indicator ("PIT LIMIT") while entering/exiting
+            const badgeY = scr.y - 21 * zoom;
+            const badgeText = car.pitPhase === 'exiting' ? '⤴ SAÍDA BOX' : '⤵ BOX';
+            ctx.font = `800 ${Math.max(7, Math.round(7.5 * zoom))}px monospace`;
+            const tw = ctx.measureText(badgeText).width + 6 * zoom;
+            const th = 10.5 * zoom;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.fillRect(scr.x - tw * 0.5, badgeY - th * 0.5, tw, th);
+            ctx.strokeStyle = car.primary;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(scr.x - tw * 0.5, badgeY - th * 0.5, tw, th);
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badgeText, scr.x, badgeY);
+          }
+
+          // Flashing red rain/braking rear light (also glows steadily at night!)
           if (
             !car.dnf &&
             !item.isSafetyCar &&
-            activeCategory !== 'kart' &&
-            (isWet || car.braking > 0.25) &&
-            Math.floor(meta.raceTime * 16) % 2 === 0
+            (isNight ||
+              (activeCategory !== 'kart' &&
+                (isWet || car.braking > 0.25) &&
+                Math.floor(meta.raceTime * 16) % 2 === 0))
           ) {
             const rear = toScreen(
-              car.wx - Math.cos(car.yaw) * 9,
-              car.wy - Math.sin(car.yaw) * 9,
-              3.8
+              car.wx - Math.cos(car.yaw) * 7.5,
+              car.wy - Math.sin(car.yaw) * 7.5,
+              3.2
             );
+            const isBrightPulse = isWet || car.braking > 0.25;
+            if (isNight) {
+              ctx.beginPath();
+              ctx.arc(rear.x, rear.y, Math.max(2.6, 3.8 * zoom), 0, Math.PI * 2);
+              ctx.fillStyle = isBrightPulse ? 'rgba(255, 30, 30, 0.42)' : 'rgba(255, 30, 30, 0.24)';
+              ctx.fill();
+            }
             ctx.beginPath();
-            ctx.arc(rear.x, rear.y, Math.max(1.8, 2.5 * zoom), 0, Math.PI * 2);
+            ctx.arc(rear.x, rear.y, Math.max(1.4, (isBrightPulse ? 2.1 : 1.5) * zoom), 0, Math.PI * 2);
             ctx.fillStyle = '#ff1e1e';
             ctx.fill();
           }
 
           // Yellow pointer triangle over focused car
           if (!item.isSafetyCar && focusedCar && car.driverName === focusedCar.driverName) {
-            const bob = Math.sin(meta.raceTime * 6) * 2.5;
-            const my = scr.y - 20 * zoom + bob;
+            const bob = Math.sin(meta.raceTime * 6) * 2.2;
+            const my = scr.y - 17 * zoom + bob;
             ctx.beginPath();
             ctx.moveTo(scr.x, my + 6 * zoom);
             ctx.lineTo(scr.x - 4.5 * zoom, my);
@@ -3707,60 +4833,14 @@ export const IsometricRaceCanvas = React.memo(
         }
       }
 
-      // Titanium floor sparks
-      for (let s = 0; s < sparks.length; s++) {
-        const sp = sparks[s];
-        const p = toScreen(sp.wx, sp.wy, sp.wz);
-        ctx.fillStyle = sp.life > 0.12 ? '#fef08a' : '#f97316';
-        ctx.fillRect(p.x - 1, p.y - 1, Math.max(1.5, 2.2 * zoom), Math.max(1.5, 2.2 * zoom));
-      }
-
-      // Broadcast Helicopter flying over the circuit
-      const hAng = meta.raceTime * 0.22;
-      const hCenterX = (bounds.minX + bounds.maxX) * 0.5;
-      const hCenterY = (bounds.minY + bounds.maxY) * 0.5;
-      const hRadX = Math.max(380, (bounds.maxX - bounds.minX) * 0.42);
-      const hRadY = Math.max(260, (bounds.maxY - bounds.minY) * 0.42);
-      const hWx = hCenterX + Math.cos(hAng) * hRadX;
-      const hWy = hCenterY + Math.sin(hAng) * hRadY;
-      const hShad = toScreen(hWx + 30, hWy + 30, 0);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-      ctx.beginPath();
-      ctx.ellipse(hShad.x, hShad.y, 13 * zoom, 7 * zoom, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const hScr = toScreen(hWx, hWy, 125);
-      if (hScr.x > -80 && hScr.x < viewW + 80 && hScr.y > -80 && hScr.y < viewH + 80) {
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath();
-        ctx.ellipse(hScr.x, hScr.y, 11 * zoom, 6 * zoom, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2 * zoom;
-        ctx.beginPath();
-        ctx.moveTo(hScr.x - 10 * zoom, hScr.y);
-        ctx.lineTo(hScr.x - 20 * zoom, hScr.y - 3 * zoom);
-        ctx.stroke();
-
-        const bladeA = meta.raceTime * 28;
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-        ctx.lineWidth = 1.6 * zoom;
-        ctx.beginPath();
-        ctx.moveTo(
-          hScr.x - Math.cos(bladeA) * 18 * zoom,
-          hScr.y - Math.sin(bladeA) * 9 * zoom
-        );
-        ctx.lineTo(
-          hScr.x + Math.cos(bladeA) * 18 * zoom,
-          hScr.y + Math.sin(bladeA) * 9 * zoom
-        );
-        ctx.stroke();
-      }
-
       // Wet rain streaks overlay
       if (isWet) {
         ctx.save();
-        ctx.strokeStyle = isHeavyRain
+        ctx.strokeStyle = isNight
+          ? isHeavyRain
+            ? 'rgba(186, 224, 255, 0.42)'
+            : 'rgba(186, 224, 255, 0.26)'
+          : isHeavyRain
           ? 'rgba(203, 229, 255, 0.36)'
           : 'rgba(203, 229, 255, 0.22)';
         ctx.lineWidth = isHeavyRain ? 1.3 : 1.0;
@@ -3776,17 +4856,35 @@ export const IsometricRaceCanvas = React.memo(
         ctx.restore();
       }
 
-      // Soft solar lighting + broadcast vignette
+      // Time-of-day atmospheric color grading & broadcast vignette
+      if (isMorning) {
+        const sunriseGrad = ctx.createLinearGradient(0, 0, viewW, viewH);
+        sunriseGrad.addColorStop(0, 'rgba(255, 214, 153, 0.15)');
+        sunriseGrad.addColorStop(0.5, 'rgba(255, 240, 210, 0.04)');
+        sunriseGrad.addColorStop(1, 'rgba(30, 58, 118, 0.14)');
+        ctx.fillStyle = sunriseGrad;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+
       const vig = ctx.createRadialGradient(
         viewW * 0.5,
         viewH * 0.5,
-        viewW * 0.3,
+        viewW * (isNight ? 0.22 : 0.3),
         viewW * 0.5,
         viewH * 0.5,
         viewW * 0.78
       );
-      vig.addColorStop(0, 'rgba(255, 250, 230, 0.03)');
-      vig.addColorStop(1, 'rgba(15, 23, 42, 0.24)');
+      if (isNight) {
+        vig.addColorStop(0, 'rgba(186, 220, 255, 0.02)');
+        vig.addColorStop(0.6, 'rgba(7, 12, 28, 0.22)');
+        vig.addColorStop(1, 'rgba(3, 6, 18, 0.56)');
+      } else if (isMorning) {
+        vig.addColorStop(0, 'rgba(255, 244, 214, 0.04)');
+        vig.addColorStop(1, 'rgba(20, 34, 64, 0.22)');
+      } else {
+        vig.addColorStop(0, 'rgba(255, 250, 230, 0.04)');
+        vig.addColorStop(1, 'rgba(15, 23, 42, 0.22)');
+      }
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, viewW, viewH);
 
@@ -3874,6 +4972,7 @@ export const IsometricRaceCanvas = React.memo(
       currentLap,
       totalLaps,
       liveWeather,
+      timeOfDay,
       trackFlagState,
       driverHelmetColor,
       ersBoostActiveThisLap,
@@ -3928,10 +5027,28 @@ export const IsometricRaceCanvas = React.memo(
         ? 'FÓRMULA 2'
         : 'FÓRMULA 1';
 
+    const timeOfDayBadge =
+      timeOfDay === 'noite'
+        ? { icon: '🌙', label: 'NOITE · REFLETORES', colorClass: 'text-indigo-200 border-indigo-400/40' }
+        : timeOfDay === 'manha'
+        ? { icon: '🌅', label: 'MANHÃ', colorClass: 'text-amber-200 border-amber-400/35' }
+        : { icon: '☀️', label: 'TARDE', colorClass: 'text-sky-200 border-sky-400/35' };
+
+    const playerRow = useMemo(() => {
+      return sortedLeaderboard.find((c) => c.isPlayer) || null;
+    }, [sortedLeaderboard]);
+
+    const playerTeamColor = playerRow
+      ? teamColorMap.get(playerRow.teamId) || '#e6ff55'
+      : '#e6ff55';
+    const playerDelta = playerRow ? (playerRow.prevPos || playerRow.pos) - playerRow.pos : 0;
+
     return (
       <div
         ref={containerRef}
-        className={`w-full h-full relative overflow-hidden bg-[#4f9438] select-none ${
+        className={`w-full h-full relative overflow-hidden select-none ${
+          timeOfDay === 'noite' ? 'bg-[#0c1911]' : 'bg-[#4f9438]'
+        } ${
           fullscreenMode ? '' : 'min-h-[280px] sm:min-h-[340px] rounded-xl border border-white/15'
         }`}
       >
@@ -3943,8 +5060,8 @@ export const IsometricRaceCanvas = React.memo(
           aria-label="Simulador de corrida isométrico 2.5D ao vivo"
         />
 
-        {/* Controles no Canto Superior Esquerdo (Modo de Câmera com 3 Tipos + Categoria/Circuito + Foco) */}
-        <div className="pointer-events-auto absolute left-2.5 top-2.5 sm:left-4 sm:top-4 z-20 flex flex-col items-start gap-1.5 max-w-[calc(100%-150px)] sm:max-w-none">
+        {/* Controles no Canto Superior Esquerdo (Câmera + Posição do Piloto Sempre Visível + Classificação Retrátil) */}
+        <div className="pointer-events-auto absolute left-2.5 top-2.5 sm:left-4 sm:top-4 z-30 flex flex-col items-start gap-1.5 max-w-[calc(100%-150px)] sm:max-w-[280px]">
           {/* Seletor de Modo de Câmera com os 3 tipos de câmera (AMPLO / MÉDIO / PERTO) */}
           <div
             className="p-1 rounded-xl flex items-center gap-1 flex-wrap"
@@ -3986,7 +5103,7 @@ export const IsometricRaceCanvas = React.memo(
             </div>
           </div>
 
-          {/* Linha de Categoria/Circuito e Botão de Retorno ao Piloto Principal */}
+          {/* Linha de Categoria/Circuito, Horário e Botão de Retorno ao Piloto Principal */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span
               className="px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-[#e6ff55] truncate max-w-full"
@@ -4000,6 +5117,16 @@ export const IsometricRaceCanvas = React.memo(
               {categoryBadgeLabel} {trackName ? `· ${trackName}` : ''}
             </span>
 
+            <span
+              className={`px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase border ${timeOfDayBadge.colorClass}`}
+              style={{
+                background: 'rgba(17, 24, 39, 0.86)',
+                backdropFilter: 'blur(8px)',
+              }}
+            >
+              {timeOfDayBadge.icon} {timeOfDayBadge.label}
+            </span>
+
             {focusedDriverName !== playerDriverName && playerDriverName && (
               <button
                 type="button"
@@ -4008,6 +5135,141 @@ export const IsometricRaceCanvas = React.memo(
               >
                 FOCAR VOCÊ
               </button>
+            )}
+          </div>
+
+          {/* POSIÇÃO DO PILOTO DO JOGADOR — SEMPRE VISÍVEL NA TELA */}
+          {playerRow && (
+            <button
+              type="button"
+              onClick={() => setFocusedDriverName(playerRow.driverName)}
+              className="w-full max-w-[235px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition hover:brightness-110 cursor-pointer"
+              style={{
+                background: 'rgba(17, 24, 39, 0.92)',
+                backdropFilter: 'blur(8px)',
+                border: '1.5px solid rgba(230, 255, 85, 0.55)',
+                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)',
+              }}
+              title="Sua posição atual na corrida (clique para centralizar no seu carro)"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="px-2 py-0.5 rounded-lg font-display font-black italic text-sm sm:text-base leading-none text-black bg-[#e6ff55] tabular-nums shrink-0"
+                >
+                  {playerRow.dnf ? 'OUT' : `P${playerRow.pos}`}
+                </span>
+                <span
+                  className="w-1.5 h-5 rounded-full shrink-0"
+                  style={{ background: playerTeamColor }}
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-white truncate">
+                      {getDriverCode(playerRow.driverName)} · VOCÊ
+                    </span>
+                    {playerDelta > 0 && <span className="text-emerald-400 text-[10px] font-bold">▲{playerDelta}</span>}
+                    {playerDelta < 0 && <span className="text-rose-400 text-[10px] font-bold">▼{Math.abs(playerDelta)}</span>}
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-300 tabular-nums block leading-tight">
+                    {playerRow.dnf
+                      ? 'Abandono'
+                      : playerRow.pos === 1
+                      ? `Líder · ${sortedLeaderboard.length} carros`
+                      : `${playerRow.gap} · / ${sortedLeaderboard.length}`}
+                  </span>
+                </div>
+              </div>
+            </button>
+          )}
+
+          {/* Aba de Classificação Retrátil (Sempre visível e clicável — nunca escondida atrás do menu inferior) */}
+          <div
+            className="w-48 sm:w-56 rounded-2xl text-white transition-all duration-200 overflow-hidden"
+            style={{
+              background: 'rgba(17, 24, 39, 0.88)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.32)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setIsLeaderboardOpen((prev) => !prev)}
+              className="w-full flex items-center justify-between px-2.5 py-2 hover:bg-white/10 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span className="text-[10px] font-extrabold tracking-wider text-slate-200 uppercase">
+                  CLASSIFICAÇÃO ({sortedLeaderboard.length})
+                </span>
+              </div>
+              <div className="flex items-center gap-1 text-[9px] text-emerald-400 font-bold">
+                <span>{isLeaderboardOpen ? 'OCULTAR' : 'VER'}</span>
+                {isLeaderboardOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </div>
+            </button>
+
+            {isLeaderboardOpen && (
+              <div className="px-2 pb-2 pt-1 border-t border-white/10">
+                <div className="max-h-36 sm:max-h-52 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 text-xs">
+                  {sortedLeaderboard.map((car) => {
+                    const isFocused = car.driverName === focusedDriverName;
+                    const teamColor =
+                      teamColorMap.get(car.teamId) || (car.isPlayer ? '#ec4899' : '#38bdf8');
+                    const code = getDriverCode(car.driverName);
+                    const tireDotColor = TIRE_RING_COLORS[car.tireCompound] || '#eab308';
+                    const delta = (car.prevPos || car.pos) - car.pos;
+                    return (
+                      <button
+                        key={car.driverName}
+                        type="button"
+                        onClick={() => setFocusedDriverName(car.driverName)}
+                        className={`w-full flex items-center justify-between px-1.5 py-1 rounded-lg transition text-left cursor-pointer ${
+                          isFocused
+                            ? 'bg-white/15 ring-1 ring-amber-400/70'
+                            : 'hover:bg-white/10'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`w-4 text-right text-[11px] font-extrabold tabular-nums ${
+                              car.pos <= 3 ? 'text-amber-300' : 'text-slate-400'
+                            }`}
+                          >
+                            {car.pos}
+                          </span>
+                          <span
+                            className="w-1.5 h-3.5 rounded-full shrink-0"
+                            style={{ background: teamColor }}
+                          />
+                          <span
+                            className={`font-bold text-[11px] tracking-wide truncate ${
+                              car.isPlayer ? 'text-[#e6ff55]' : 'text-slate-100'
+                            }`}
+                          >
+                            {code}
+                            {car.isPlayer ? ' ★' : ''}
+                          </span>
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ background: tireDotColor }}
+                            title={`Pneu ${car.tireCompound}`}
+                          />
+                          {delta > 0 && <span className="text-emerald-400 text-[9px]">▲</span>}
+                          {delta < 0 && <span className="text-rose-400 text-[9px]">▼</span>}
+                        </div>
+                        <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                          {car.dnf ? 'OUT' : car.pos === 1 ? `V${Math.min(currentLap, totalLaps)}` : car.gap}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
           </div>
         </div>
@@ -4034,99 +5296,6 @@ export const IsometricRaceCanvas = React.memo(
               <span className="text-emerald-400">AO VIVO</span>
             </span>
           </div>
-        </div>
-
-        {/* Aba de Classificação Retrátil Clicável (Canto Esquerdo, Acima do Menu Inferior) */}
-        <div
-          className={`pointer-events-auto absolute left-3 sm:left-4 ${
-            fullscreenMode ? 'bottom-20 sm:bottom-24' : 'bottom-3'
-          } z-20 w-48 sm:w-56 rounded-2xl text-white transition-all duration-200 overflow-hidden`}
-          style={{
-            background: 'rgba(17, 24, 39, 0.86)',
-            backdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.28)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setIsLeaderboardOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between px-2.5 py-2 hover:bg-white/5 transition cursor-pointer"
-          >
-            <div className="flex items-center gap-1.5">
-              <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              <span className="text-[10px] font-extrabold tracking-wider text-slate-200 uppercase">
-                CLASSIFICAÇÃO (20)
-              </span>
-            </div>
-            <div className="flex items-center gap-1 text-[9px] text-emerald-400 font-bold">
-              <span>{isLeaderboardOpen ? 'OCULTAR' : 'ABRIR'}</span>
-              {isLeaderboardOpen ? (
-                <ChevronDown className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronUp className="w-3.5 h-3.5" />
-              )}
-            </div>
-          </button>
-
-          {isLeaderboardOpen && (
-            <div className="px-2 pb-2 pt-1 border-t border-white/10">
-              <div className="max-h-40 sm:max-h-52 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 text-xs">
-                {sortedLeaderboard.map((car) => {
-                  const isFocused = car.driverName === focusedDriverName;
-                  const teamColor =
-                    teamColorMap.get(car.teamId) || (car.isPlayer ? '#ec4899' : '#38bdf8');
-                  const code = getDriverCode(car.driverName);
-                  const tireDotColor = TIRE_RING_COLORS[car.tireCompound] || '#eab308';
-                  const delta = (car.prevPos || car.pos) - car.pos;
-                  return (
-                    <button
-                      key={car.driverName}
-                      type="button"
-                      onClick={() => setFocusedDriverName(car.driverName)}
-                      className={`w-full flex items-center justify-between px-1.5 py-1 rounded-lg transition text-left cursor-pointer ${
-                        isFocused
-                          ? 'bg-white/15 ring-1 ring-amber-400/70'
-                          : 'hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className={`w-4 text-right text-[11px] font-extrabold tabular-nums ${
-                            car.pos <= 3 ? 'text-amber-300' : 'text-slate-400'
-                          }`}
-                        >
-                          {car.pos}
-                        </span>
-                        <span
-                          className="w-1.5 h-3.5 rounded-full shrink-0"
-                          style={{ background: teamColor }}
-                        />
-                        <span
-                          className={`font-bold text-[11px] tracking-wide truncate ${
-                            car.isPlayer ? 'text-[#e6ff55]' : 'text-slate-100'
-                          }`}
-                        >
-                          {code}
-                          {car.isPlayer ? ' ★' : ''}
-                        </span>
-                        <span
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ background: tireDotColor }}
-                          title={`Pneu ${car.tireCompound}`}
-                        />
-                        {delta > 0 && <span className="text-emerald-400 text-[9px]">▲</span>}
-                        {delta < 0 && <span className="text-rose-400 text-[9px]">▼</span>}
-                      </div>
-                      <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                        {car.dnf ? 'OUT' : car.pos === 1 ? `V${Math.min(currentLap, totalLaps)}` : car.gap}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     );

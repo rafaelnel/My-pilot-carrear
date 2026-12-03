@@ -133,6 +133,8 @@ export function buildRaceWeatherForecast(
     : 'Médio';
 
   const isStrategic = raceMode === 'estrategico' || raceMode === 'profissional';
+  const hasPitStops = catRules.hasPitStops;
+  const allowDynamicWeather = isStrategic && hasPitStops;
 
   // 1. Define the race's Rain Probability (%) according to the real-world circuit climate
   let rainProbabilityPct = 10;
@@ -192,14 +194,14 @@ export function buildRaceWeatherForecast(
     phase1BaseMm = 0.0;
   }
 
-  // Phase 2 & Phase 3 (Mid-race climate variations in Strategic Mode, calibrated for 7-18 lap races)
+  // Phase 2 & Phase 3 (Mid-race climate variations only in Strategic/Pro races WITH pit stops)
   const shiftLap1 =
-    isStrategic && totalLaps >= 6
+    allowDynamicWeather && totalLaps >= 6
       ? Math.max(3, Math.min(totalLaps - 2, Math.round(totalLaps * (0.34 + lottery.shiftOffset1 * 0.16))))
       : -1;
 
   const shiftLap2 =
-    isStrategic && totalLaps >= 11 && shiftLap1 !== -1
+    allowDynamicWeather && totalLaps >= 11 && shiftLap1 !== -1
       ? Math.max(shiftLap1 + 3, Math.min(totalLaps - 2, Math.round(totalLaps * (0.68 + lottery.shiftOffset2 * 0.14))))
       : -1;
 
@@ -267,8 +269,10 @@ export function buildRaceWeatherForecast(
       baseMm = 0.2;
     }
 
-    // Calculate exact millimeters (mm) for this lap with subtle realistic variation
-    const lapVariation = (((lap * 7 + lottery.lapJitterSeed) % 7) - 3) * 0.1;
+    // Calculate exact millimeters (mm) for this lap; continuous/constant when race has no pit stops
+    const lapVariation = hasPitStops
+      ? (((lap * 7 + lottery.lapJitterSeed) % 7) - 3) * 0.1
+      : 0;
     let rainMm = 0.0;
     if (currentW === 'Chuva Pesada') {
       rainMm = Number(Math.min(9.5, Math.max(4.0, baseMm + lapVariation)).toFixed(1));
@@ -292,6 +296,7 @@ export function buildRaceWeatherForecast(
 
     const isTransitionLap = lap > 1 && currentW !== prevWeather;
     const remainingLaps = totalLaps - lap;
+    const steadyLapOffset = hasPitStops ? lap : 0;
 
     const trackGripPct =
       currentW === 'Chuva Pesada'
@@ -299,11 +304,15 @@ export function buildRaceWeatherForecast(
         : currentW === 'Chuva Leve'
         ? Math.max(66, Math.round(82 - rainMm * 3.2))
         : currentW === 'Nublado'
-        ? 92 + ((lap + seed) % 3)
-        : 97 + ((lap + seed) % 3);
+        ? 92 + ((steadyLapOffset + seed) % 3)
+        : 97 + ((steadyLapOffset + seed) % 3);
 
-    const trackTempC =
-      currentW === 'Chuva Pesada'
+    const timeOfDayTempOffset =
+      track.timeOfDay === 'noite' ? -5 : track.timeOfDay === 'manha' ? -3 : 0;
+
+    const trackTempC = Math.max(
+      14,
+      (currentW === 'Chuva Pesada'
         ? 19 + (seed % 4)
         : currentW === 'Chuva Leve'
         ? 22 + (seed % 4)
@@ -311,14 +320,15 @@ export function buildRaceWeatherForecast(
         ? 27 + (seed % 5)
         : climateType === 'arid_desert'
         ? 39 + (seed % 6)
-        : 33 + (seed % 6);
+        : 33 + (seed % 6)) + timeOfDayTempOffset
+    );
 
     const windKmh =
       currentW === 'Chuva Pesada'
-        ? 30 + ((lap * 2 + seed) % 12)
+        ? 30 + ((steadyLapOffset * 2 + seed) % 12)
         : currentW === 'Chuva Leve'
-        ? 21 + ((lap * 2 + seed) % 9)
-        : 11 + ((lap + seed) % 8);
+        ? 21 + ((steadyLapOffset * 2 + seed) % 9)
+        : 11 + ((steadyLapOffset + seed) % 8);
 
     const recommendedTire: TireCompound =
       rainMm >= 4.0
@@ -392,6 +402,7 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = React.memo(({
   currentLap = 0,
   variant = 'full',
 }) => {
+  const hasPitStops = CATEGORY_RULES[track.category].hasPitStops;
   const forecastData = useMemo(
     () => buildRaceWeatherForecast(track, raceIndex, season, raceMode),
     [track, raceIndex, season, raceMode]
@@ -499,10 +510,20 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = React.memo(({
             </div>
             <div>
               <span className="text-[11px] font-display font-black italic uppercase text-white tracking-wide block leading-none">
-                Radar de Chuva · Próximas 5 Voltas (V.{firstVisibleLap}–V.{lastVisibleLap})
+                {hasPitStops
+                  ? `Radar de Chuva · Próximas 5 Voltas (V.${firstVisibleLap}–V.${lastVisibleLap})`
+                  : `Clima Contínuo · Sem Variação (${forecastData.initialWeather})`}
               </span>
               <span className="text-[10px] font-mono text-[#8e8e9c] tabular-nums">
-                Chance de Chuva: <strong className="text-[#38bdf8]">{forecastData.baseRainChance}%</strong> · Volume Atual: <strong className="text-white">{currentVisibleMm.toFixed(1)} mm</strong>
+                {hasPitStops ? (
+                  <>
+                    Chance de Chuva: <strong className="text-[#38bdf8]">{forecastData.baseRainChance}%</strong> · Volume Atual: <strong className="text-white">{currentVisibleMm.toFixed(1)} mm</strong>
+                  </>
+                ) : (
+                  <>
+                    Corrida sem Pit Stop · Volume Fixo: <strong className="text-white">{currentVisibleMm.toFixed(1)} mm</strong>
+                  </>
+                )}
               </span>
             </div>
           </div>
@@ -562,8 +583,15 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = React.memo(({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h4 className="text-xs sm:text-sm font-display font-black italic uppercase text-white tracking-wide">
-                Radar Meteorológico · Próximas 5 Voltas
+                {hasPitStops
+                  ? 'Radar Meteorológico · Próximas 5 Voltas'
+                  : 'Radar Meteorológico · Clima Contínuo'}
               </h4>
+              {!hasPitStops && (
+                <span className="text-[11px] font-mono text-emerald-300 font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40">
+                  Clima Fixo (Sem Pit Stop)
+                </span>
+              )}
               <span className="text-[11px] font-mono text-[#38bdf8] font-bold tabular-nums px-2.5 py-0.5 rounded-full bg-[#38bdf8]/15 border border-[#38bdf8]/40 shadow-[inset_0_0_8px_rgba(56,189,248,0.2)]">
                 🌧️ Chance de Chuva: {forecastData.baseRainChance}%
               </span>
@@ -572,7 +600,9 @@ export const WeatherRadar: React.FC<WeatherRadarProps> = React.memo(({
               </span>
             </div>
             <p className="text-[11px] font-mono text-[#8e8e9c] truncate mt-0.5">
-              A % define a chance de chuva na corrida · Os milímetros (mm) indicam o volume de água p/ escolha entre Chuva Leve ou Pesada
+              {hasPitStops
+                ? 'A % define a chance de chuva na corrida · Os milímetros (mm) indicam o volume de água p/ escolha entre Chuva Leve ou Pesada'
+                : 'Corrida sem Pit Stop · O clima permanece contínuo e sem variação da largada até a bandeirada'}
             </p>
           </div>
         </div>

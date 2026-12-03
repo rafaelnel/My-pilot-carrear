@@ -4,6 +4,7 @@ import {
   LiveRaceCar,
   MotorsportCategory,
   Team,
+  TimeOfDay,
   TrackFlagState,
   WeatherCondition,
 } from '../types';
@@ -24,6 +25,7 @@ interface LiveRaceTrackPanelProps {
   initialLapProgress: number;
   lapProgressListenerRef: React.MutableRefObject<((progress: number) => void) | null>;
   liveWeather?: WeatherCondition;
+  timeOfDay?: TimeOfDay;
   trackFlagState?: TrackFlagState;
   driverHelmetColor?: string;
   driverHelmetSecondaryColor?: string;
@@ -45,6 +47,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
   initialLapProgress,
   lapProgressListenerRef,
   liveWeather = 'Seco',
+  timeOfDay = 'tarde',
   trackFlagState = 'green',
   driverHelmetColor = '#fde047',
   driverHelmetSecondaryColor,
@@ -190,6 +193,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
               totalLaps={totalLaps}
               initialLapProgress={lastProgressRef.current}
               liveWeather={liveWeather}
+              timeOfDay={timeOfDay}
               trackFlagState={trackFlagState}
               driverHelmetColor={driverHelmetColor}
               driverHelmetSecondaryColor={driverHelmetSecondaryColor}

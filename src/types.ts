@@ -51,6 +51,7 @@ export interface CategoryMechanicsRule {
 }
 
 export type WeatherCondition = 'Seco' | 'Nublado' | 'Chuva' | 'Chuva Leve' | 'Chuva Pesada';
+export type TimeOfDay = 'manha' | 'tarde' | 'noite';
 
 export interface Track {
   id: string;
@@ -61,6 +62,7 @@ export interface Track {
   laps: number;
   realLaps: number;
   weather: WeatherCondition;
+  timeOfDay?: TimeOfDay;
   difficulty: number;
   characteristics: string;
   profileType: 'Alta Velocidade (Retas)' | 'Técnico (Muitas Curvas)' | 'Misto Equilibrado' | 'Travado (Rua)';
@@ -240,9 +242,14 @@ export interface LiveRaceCar {
   tireCompound: TireCompound;
   pitStops: number;
   inPit: boolean;
+  pitPenaltySeconds?: number;
   speedStat: number;
   cornerStat: number;
   defenseStat: number;
+  overtakingStat?: number;
+  consistencyStat?: number;
+  startsStat?: number;
+  currentStyle?: DrivingStyleMode;
   carPerf: number;
   statusTag?: string;       // e.g. '⬆️ +1', '🔧 BOX', '🛡️ DEF'
   dnf?: boolean;
