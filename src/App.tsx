@@ -1637,6 +1637,11 @@ export default function App() {
       ? ['Chuva Pesada', 'Chuva Pesada', 'Chuva Pesada', 'Chuva Leve']
       : [optimalDryCompound, optimalDryCompound, 'Médio', optimalDryCompound === 'Duro' ? 'Médio' : 'Macio'];
 
+    const defaultRefLapSec =
+      driver.category === 'kart' ? 55.0 : driver.category === 'f3' ? 79.0 : driver.category === 'f2' ? 91.0 : 82.0;
+    const raceRefLapSec =
+      qResults[0]?.rawTime && qResults[0].rawTime > 20 ? Number(qResults[0].rawTime.toFixed(3)) : defaultRefLapSec;
+
     const initialCars: LiveRaceCar[] = qResults.map((q, idx) => {
       const stats = getDriverCombatStats(q.driverName, q.teamId);
       const startGap = idx * 0.42;
@@ -1655,6 +1660,9 @@ export default function App() {
         startGridPos: idx + 1,
         isPlayer: q.isPlayer,
         gap: idx === 0 ? 'LÍDER' : `+${startGap.toFixed(1)}s`,
+        gapSeconds: startGap,
+        prevGapSeconds: startGap,
+        referenceLapSeconds: raceRefLapSec,
         cumulativeTime: startGap,
         lastLapTime: q.lapTime,
         bestLapSeconds: 9999,
@@ -1912,10 +1920,18 @@ export default function App() {
         let aiErsAttackCountThisLap = 0;
         const playerCurrentCar = cars.find(c => c.isPlayer);
         const playerPrevTime = playerCurrentCar?.cumulativeTime ?? 0;
+        const prevActiveCars = cars.filter(c => !c.dnf);
+        const prevLeaderTime =
+          prevActiveCars.length > 0
+            ? Math.min(...prevActiveCars.map(c => c.cumulativeTime ?? 0))
+            : 0;
 
         // 1. Update each car's engine reliability, tire wear, pit stops, wrong-tire delays, skids, and lap pace
         cars.forEach(car => {
           car.prevPos = car.pos;
+          car.prevGapSeconds = car.dnf
+            ? (car.prevGapSeconds ?? car.gapSeconds ?? 0)
+            : Math.max(0, Number(((car.cumulativeTime ?? 0) - prevLeaderTime).toFixed(3)));
           car.inPit = false;
 
           // If car already retired (DNF), keep its DNF state and skip lap calculation
@@ -2641,18 +2657,25 @@ export default function App() {
         // 3. Update positions, gaps, and record overtake badges/logs
         if (cars.length === 0) return;
         const leaderTime = cars[0]?.cumulativeTime ?? 0;
+        const fallbackRefLapSec = baseLapSec + 2.0;
         cars.forEach((car, idx) => {
           if (!car) return;
           const newPos = idx + 1;
           const posDiff = car.prevPos - newPos;
           car.pos = newPos;
+          if (!car.referenceLapSeconds || car.referenceLapSeconds <= 10) {
+            car.referenceLapSeconds = fallbackRefLapSec;
+          }
 
           if (car.dnf) {
             car.gap = car.dnfReason === 'Falha no Motor' ? 'OUT (MOTOR)' : 'OUT (ACIDENTE)';
             return;
           }
 
-          car.gap = idx === 0 ? 'LÍDER' : `+${Math.max(0.2, (car.cumulativeTime ?? 0) - leaderTime).toFixed(1)}s`;
+          const exactGapSec =
+            idx === 0 ? 0 : Math.max(0, Number(((car.cumulativeTime ?? 0) - leaderTime).toFixed(3)));
+          car.gapSeconds = exactGapSec;
+          car.gap = idx === 0 ? 'LÍDER' : `+${Math.max(0.2, exactGapSec).toFixed(1)}s`;
 
           if (!car.inPit && posDiff > 0) {
             car.overtakesCount = (car.overtakesCount || 0) + posDiff;
@@ -7092,6 +7115,8 @@ export default function App() {
                 {/* LEFT 6 COLUMNS: GPS DO CIRCUITO GRANDE & TELEMETRIA ENXUTA */}
                 <div className="w-full shrink-0 lg:shrink lg:col-span-6 lg:h-full lg:min-h-0 bg-[#14141c] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 shadow-lg lg:overflow-y-auto custom-scrollbar">
                   <LiveRaceTrackPanel
+                    trackId={currentTrack.id}
+                    trackName={currentTrack.name}
                     svgPath={currentTrack.svgPath}
                     accentColor={currentTeam.color}
                     isRacing={isRacing}

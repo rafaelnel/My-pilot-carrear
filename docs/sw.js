@@ -104,7 +104,7 @@ define(['./workbox-e82df9a2'], (function (workbox) { 'use strict';
     "url": "assets/index-Lf6IGrxe.css",
     "revision": null
   }, {
-    "url": "assets/index-B4ctUJ2M.js",
+    "url": "assets/index-Cv27pysK.js",
     "revision": null
   }, {
     "url": "assets/aistudio/image_f8f07387.png",

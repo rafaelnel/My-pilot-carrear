@@ -207,6 +207,9 @@ export interface LiveRaceCar {
   startGridPos: number;
   isPlayer: boolean;
   gap: string;
+  gapSeconds?: number;
+  prevGapSeconds?: number;
+  referenceLapSeconds?: number;
   cumulativeTime: number;
   lastLapTime: string;
   bestLapSeconds: number;

@@ -152,6 +152,8 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
       <div className="absolute inset-0">
         <IsometricRaceCanvas
           ref={isoCanvasRef}
+          trackId={currentTrack.id}
+          trackName={currentTrack.name}
           svgPath={currentTrack.svgPath}
           isRacing={isRacing}
           racePositions={racePositions}

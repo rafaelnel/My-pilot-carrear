@@ -11,6 +11,8 @@ import { TrackMapVector } from './MotorsportVectors';
 import { IsometricRaceCanvas, IsometricRaceCanvasHandle } from './IsometricRaceCanvas';
 
 interface LiveRaceTrackPanelProps {
+  trackId?: string;
+  trackName?: string;
   svgPath: string;
   accentColor: string;
   isRacing: boolean;
@@ -30,6 +32,8 @@ interface LiveRaceTrackPanelProps {
 }
 
 export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
+  trackId,
+  trackName,
   svgPath,
   accentColor,
   isRacing,
@@ -176,6 +180,8 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
           <div className="w-full flex-1 min-h-[280px] sm:min-h-[340px] flex">
             <IsometricRaceCanvas
               ref={isoCanvasRef}
+              trackId={trackId}
+              trackName={trackName}
               svgPath={svgPath}
               isRacing={isRacing}
               racePositions={racePositions}
