@@ -1069,14 +1069,44 @@ export const TrackMapVector = React.memo(function TrackMapVector({
   let markers: ComputedCarMarker[] = [];
 
   if (hasTelemetryCars) {
-    // Base offset behind P1 (0.0 = right on P1, up to ~0.68 of the circuit for P20)
-    const getPosOffset = (posOneBased: number, isDnf?: boolean, isInPit?: boolean) => {
-      const zeroIdx = Math.max(0, posOneBased - 1);
-      // 20 cars spaced cleanly around the track (~2.6% per slot so dots are clearly separated)
-      let offset = zeroIdx * 0.0265;
-      if (isInPit) offset += 0.035;
-      if (isDnf) offset += 0.06;
-      return Math.min(0.76, offset);
+    const parseGapToSeconds = (gapStr?: string): number | null => {
+      if (!gapStr) return null;
+      const upper = gapStr.trim().toUpperCase();
+      if (upper === 'LÍDER' || upper === 'LIDER') return 0;
+      const match = upper.match(/\+?(\d+(?:\.\d+)?)S/);
+      if (!match) return null;
+      const parsed = parseFloat(match[1]);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+
+    const refLapSec =
+      racePositions.find((c) => typeof c.referenceLapSeconds === 'number' && c.referenceLapSeconds > 15)
+        ?.referenceLapSeconds || 80;
+
+    let activeCumulativeMin = Infinity;
+    for (let i = 0; i < racePositions.length; i++) {
+      const c = racePositions[i];
+      if (!c.dnf && typeof c.cumulativeTime === 'number' && c.cumulativeTime < activeCumulativeMin) {
+        activeCumulativeMin = c.cumulativeTime;
+      }
+    }
+    if (!Number.isFinite(activeCumulativeMin)) activeCumulativeMin = 0;
+
+    const resolveCarGapsSec = (car: LiveRaceCar) => {
+      const parsedGap = parseGapToSeconds(car.gap);
+      const endGap =
+        typeof car.gapSeconds === 'number' && Number.isFinite(car.gapSeconds)
+          ? Math.max(0, car.gapSeconds)
+          : parsedGap !== null
+          ? parsedGap
+          : Math.max(0, (car.cumulativeTime ?? 0) - activeCumulativeMin);
+
+      const startGap =
+        typeof car.prevGapSeconds === 'number' && Number.isFinite(car.prevGapSeconds)
+          ? Math.max(0, car.prevGapSeconds)
+          : endGap;
+
+      return { startGap, endGap };
     };
 
     const temp = racePositions.map((car) => {
@@ -1084,9 +1114,10 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       const prevPos = car.prevPos || car.pos;
       const targetPos = car.pos;
 
-      const startOffset = getPosOffset(prevPos, false, false);
-      const endOffset = getPosOffset(targetPos, car.dnf, car.inPit);
-      const currentOffset = startOffset + (endOffset - startOffset) * smoothOvertakePhase;
+      const { startGap, endGap } = resolveCarGapsSec(car);
+      const startOffset = startGap / refLapSec;
+      const endOffset = endGap / refLapSec;
+      const currentOffset = startOffset + (endOffset - startOffset) * lapProgress;
 
       const gainedPositions = !car.dnf && !car.inPit && prevPos > targetPos;
       const lostPositions = !car.dnf && !car.inPit && prevPos < targetPos;
@@ -1131,7 +1162,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
 
       // Active overtake window: car gained positions this lap and is within the passing zone
       const inPassWindow = gainedPositions && rawPhase > 0.04 && rawPhase < 0.96;
-      const proximityBoost = minRivalDist < 0.032 ? Math.max(0, 1 - minRivalDist / 0.032) : 0;
+      const proximityBoost = minRivalDist < 0.025 ? Math.max(0, 1 - minRivalDist / 0.025) : 0;
       const sineBell = inPassWindow ? Math.sin(rawPhase * Math.PI) : 0;
       const overtakeGlowIntensity = inPassWindow ? Math.min(1, sineBell * 0.75 + proximityBoost * 0.55) : 0;
       const isActivelyOvertaking = overtakeGlowIntensity > 0.15;
@@ -1145,14 +1176,14 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       } else if (isActivelyOvertaking) {
         // Pulls out laterally to the outside racing line to execute the overtake
         lateralShift = (4.8 + proximityBoost * 2.8) * Math.sin(rawPhase * Math.PI);
-      } else if (lostPositions && minRivalDist < 0.026 && rawPhase > 0.1 && rawPhase < 0.9) {
+      } else if (lostPositions && minRivalDist < 0.022 && rawPhase > 0.1 && rawPhase < 0.9) {
         // Car being overtaken yields slightly to the inside line
         lateralShift = -2.4 * Math.sin(rawPhase * Math.PI);
       }
 
-      // Track fraction: P1 is at lapProgress (0.0 -> 1.0 per lap); cars behind trail by currentOffset
+      // Track fraction: P1 is at lapProgress (0.0 -> 1.0 per lap); cars behind trail proportionally in seconds
       const trackFraction = car.dnf
-        ? ((0.18 + (car.startGridPos || 1) * 0.037) % 1)
+        ? (0.18 + (car.startGridPos || 1) * 0.037) % 1
         : lapProgress - currentOffset;
 
       const basePt = getPointAtNormalized(trackFraction);

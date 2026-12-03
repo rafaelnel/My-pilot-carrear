@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { CloudRain, Cloud, Sun } from 'lucide-react';
 import { Track, WeatherCondition, TireCompound, RaceMode } from '../types';
-import { getTireDurabilityDetails } from '../data/gameData';
+import { getTireDurabilityDetails, CATEGORY_RULES } from '../data/gameData';
 
 export interface WeatherForecastLap {
   lap: number;
@@ -99,7 +99,7 @@ function getCircuitClimateProfile(track: Track): CircuitClimateType {
  */
 export function getEffectiveRaceLaps(track: Track, raceMode: RaceMode): number {
   if (raceMode === 'rapido') {
-    return Math.max(6, Math.round(track.laps * 0.65));
+    return Math.max(5, Math.round(track.laps * 0.65));
   }
   return Math.max(5, track.laps);
 }
@@ -122,10 +122,13 @@ export function buildRaceWeatherForecast(
   const seed = (raceIdx * 17 + season * 7 + Math.round(track.difficulty)) % 29;
   const climateType = getCircuitClimateProfile(track);
   const lottery = getOrRollRaceLottery(track.id, season, raceIdx);
-  const durability = getTireDurabilityDetails(track);
-  const optimalDry: TireCompound = durability.Duro.isOptimal
+  const catRules = CATEGORY_RULES[track.category];
+  const durability = getTireDurabilityDetails(track, totalLaps, track.category);
+  const optimalDry: TireCompound = !catRules.hasPitStops
+    ? 'Médio'
+    : durability.Duro.isOptimal && catRules.allowedCompounds.includes('Duro')
     ? 'Duro'
-    : durability.Macio.isOptimal
+    : durability.Macio.isOptimal && catRules.allowedCompounds.includes('Macio')
     ? 'Macio'
     : 'Médio';
 
@@ -189,14 +192,15 @@ export function buildRaceWeatherForecast(
     phase1BaseMm = 0.0;
   }
 
-  // Phase 2 & Phase 3 (Mid-race climate variations in Strategic Mode, also decided by sorteio against rainProbabilityPct %)
-  const shiftLap1 = isStrategic
-    ? Math.max(5, Math.min(totalLaps - 3, Math.round(totalLaps * (0.34 + lottery.shiftOffset1 * 0.16))))
-    : -1;
+  // Phase 2 & Phase 3 (Mid-race climate variations in Strategic Mode, calibrated for 7-18 lap races)
+  const shiftLap1 =
+    isStrategic && totalLaps >= 6
+      ? Math.max(3, Math.min(totalLaps - 2, Math.round(totalLaps * (0.34 + lottery.shiftOffset1 * 0.16))))
+      : -1;
 
   const shiftLap2 =
-    isStrategic && totalLaps >= 14
-      ? Math.max(shiftLap1 + 4, Math.min(totalLaps - 2, Math.round(totalLaps * (0.68 + lottery.shiftOffset2 * 0.14))))
+    isStrategic && totalLaps >= 11 && shiftLap1 !== -1
+      ? Math.max(shiftLap1 + 3, Math.min(totalLaps - 2, Math.round(totalLaps * (0.68 + lottery.shiftOffset2 * 0.14))))
       : -1;
 
   let phase2Weather: WeatherCondition = phase1Weather;
@@ -318,10 +322,12 @@ export function buildRaceWeatherForecast(
 
     const recommendedTire: TireCompound =
       rainMm >= 4.0
-        ? 'Chuva Pesada'
+        ? (catRules.allowedCompounds.includes('Chuva Pesada') ? 'Chuva Pesada' : 'Chuva Leve')
         : rainMm >= 0.5
         ? 'Chuva Leve'
-        : remainingLaps <= Math.max(3, Math.round(totalLaps * 0.36))
+        : !catRules.hasPitStops
+        ? 'Médio'
+        : remainingLaps <= Math.max(3, Math.round(totalLaps * 0.36)) && catRules.allowedCompounds.includes('Macio')
         ? 'Macio'
         : optimalDry;
 

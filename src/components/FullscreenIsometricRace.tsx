@@ -23,6 +23,11 @@ import {
 import { IsometricRaceCanvas, IsometricRaceCanvasHandle } from './IsometricRaceCanvas';
 import { TireVector } from './MotorsportVectors';
 import { WeatherRadar } from './WeatherRadar';
+import {
+  CATEGORY_RULES,
+  getCategoryTireLabel,
+  getCategoryTireShortCode,
+} from '../data/gameData';
 
 interface FullscreenIsometricRaceProps {
   currentTrack: Track;
@@ -79,8 +84,8 @@ const TIRE_OPTIONS: {
   { id: 'Macio', short: 'S', label: 'Macio', color: '#ef4444', rainInfo: 'Seco' },
   { id: 'Médio', short: 'M', label: 'Médio', color: '#facc15', rainInfo: 'Seco' },
   { id: 'Duro', short: 'H', label: 'Duro', color: '#f8fafc', rainInfo: 'Seco' },
-  { id: 'Chuva Leve', short: 'I', label: 'Interm.', color: '#22c55e', rainInfo: '0.5–3.9mm' },
-  { id: 'Chuva Pesada', short: 'W', label: 'Chuva P.', color: '#3b82f6', rainInfo: '≥4.0mm' },
+  { id: 'Chuva Leve', short: 'CL', label: 'Chuva L.', color: '#22c55e', rainInfo: '0.5–3.9mm' },
+  { id: 'Chuva Pesada', short: 'CP', label: 'Chuva P.', color: '#3b82f6', rainInfo: '≥4.0mm' },
 ];
 
 export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRace({
@@ -127,6 +132,11 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   const isoCanvasRef = useRef<IsometricRaceCanvasHandle | null>(null);
   const [isDrawerExpanded, setIsDrawerExpanded] = useState<boolean>(false);
 
+  const catRules = CATEGORY_RULES[category];
+  const allowedTireOptions = TIRE_OPTIONS.filter((t) =>
+    catRules.allowedCompounds.includes(t.id)
+  );
+
   useEffect(() => {
     lapProgressListenerRef.current = (nextProgress: number) => {
       isoCanvasRef.current?.renderProgress(nextProgress);
@@ -138,13 +148,18 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
 
   const currentTireMeta =
     TIRE_OPTIONS.find((t) => t.id === playerRaceCar.tireCompound) || TIRE_OPTIONS[1];
+  const currentTireDisplayLabel = getCategoryTireLabel(playerRaceCar.tireCompound, category);
+  const nextPitTireShort = getCategoryTireShortCode(nextPitTire, category);
 
   const tempBadge =
-    tireTempC < 78
+    tireTempC < 80
       ? { label: `❄️ ${Math.round(tireTempC)}°C`, cls: 'text-sky-300 border-sky-400/40 bg-sky-500/15' }
-      : tireTempC > 110
+      : tireTempC > 108
       ? { label: `🔥 ${Math.round(tireTempC)}°C`, cls: 'text-rose-300 border-rose-400/40 bg-rose-500/15' }
       : { label: `🌡️ ${Math.round(tireTempC)}°C`, cls: 'text-emerald-300 border-emerald-400/40 bg-emerald-500/15' };
+
+  const isScDiscountActive =
+    catRules.hasSafetyCar && raceMode === 'profissional' && trackFlagState !== 'green';
 
   return (
     <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#629b45] select-none">
@@ -172,8 +187,8 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
       </div>
 
       {/* 2. ALERTA DISCRETO NO TOPO CENTRAL APENAS SE HOUVER SAFETY CAR OU RÁDIO */}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-30 flex flex-col items-center gap-1.5 px-4">
-        {raceMode === 'profissional' && trackFlagState !== 'green' && (
+      <div className="pointer-events-none fixed inset-x-0 top-20 sm:top-3 z-30 flex flex-col items-center gap-1.5 px-4">
+        {catRules.hasSafetyCar && raceMode === 'profissional' && trackFlagState !== 'green' && (
           <div
             className={`pointer-events-auto px-3.5 py-1.5 rounded-xl border font-mono text-xs font-bold flex items-center gap-2 shadow-xl ${
               trackFlagState === 'sc'
@@ -220,7 +235,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-[#e6ff55]" />
                 <span className="text-xs font-display font-black italic uppercase text-white">
-                  CONFIGURAÇÕES DE BOX, CLIMA & CÂMERA
+                  {catRules.badgeLabel} · CONFIGURAÇÕES DE CORRIDA & CLIMA
                 </span>
                 <span className="text-[11px] font-mono text-slate-400">
                   · {currentTrack.name} ({liveWeather})
@@ -251,44 +266,66 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-              {/* Seleção do Tipo de Parada (Box Seguro vs Box Rápido) & Auto-ERS */}
+              {/* Seleção do Tipo de Parada (Box Seguro vs Box Rápido) & Auto-ERS conforme Categoria */}
               <div className="md:col-span-5 space-y-2">
-                <div className="text-[10px] font-mono uppercase text-slate-400 font-bold">
-                  Estilo de Parada nos Boxes
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onSetAutoPitMode('conservador')}
-                    className={`py-2 px-2.5 rounded-xl text-[11px] font-mono font-bold cursor-pointer border flex items-center justify-center gap-1.5 transition ${
-                      autoPitMode === 'conservador'
-                        ? 'bg-[#e6ff55]/20 border-[#e6ff55] text-[#e6ff55]'
-                        : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Shield className="w-3.5 h-3.5" />
-                    <span>
-                      Seguro ({raceMode === 'profissional' && trackFlagState !== 'green' ? '1.5s' : '3.0s'})
-                    </span>
-                  </button>
+                {catRules.hasPitStops && catRules.hasPitModeChoice ? (
+                  <>
+                    <div className="text-[10px] font-mono uppercase text-slate-400 font-bold">
+                      Estilo de Parada nos Boxes ({catRules.badgeLabel})
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onSetAutoPitMode('conservador')}
+                        className={`py-2 px-2.5 rounded-xl text-[11px] font-mono font-bold cursor-pointer border flex items-center justify-center gap-1.5 transition ${
+                          autoPitMode === 'conservador'
+                            ? 'bg-[#e6ff55]/20 border-[#e6ff55] text-[#e6ff55]'
+                            : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <Shield className="w-3.5 h-3.5" />
+                        <span>
+                          Seguro ({isScDiscountActive ? '6.8s SC' : '13.5s'})
+                        </span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onSetAutoPitMode('arriscado')}
-                    className={`py-2 px-2.5 rounded-xl text-[11px] font-mono font-bold cursor-pointer border flex items-center justify-center gap-1.5 transition ${
-                      autoPitMode === 'arriscado'
-                        ? 'bg-[#ff5f8f]/20 border-[#ff5f8f] text-[#ff5f8f]'
-                        : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Flame className="w-3.5 h-3.5" />
-                    <span>
-                      Rápido ({raceMode === 'profissional' && trackFlagState !== 'green' ? '0.9s' : '1.8s'})
-                    </span>
-                  </button>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => onSetAutoPitMode('arriscado')}
+                        className={`py-2 px-2.5 rounded-xl text-[11px] font-mono font-bold cursor-pointer border flex items-center justify-center gap-1.5 transition ${
+                          autoPitMode === 'arriscado'
+                            ? 'bg-[#ff5f8f]/20 border-[#ff5f8f] text-[#ff5f8f]'
+                            : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        <Flame className="w-3.5 h-3.5" />
+                        <span>
+                          Rápido ({isScDiscountActive ? '5.9s SC' : '11.8s'})
+                        </span>
+                      </button>
+                    </div>
+                  </>
+                ) : catRules.hasPitStops ? (
+                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] font-mono text-slate-300 space-y-1">
+                    <div className="text-[#e6ff55] font-bold uppercase">
+                      🔧 Pit Stop Padrão {catRules.badgeLabel} (13.5s)
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      Tempo de pit lane + troca de pneus calibrado em ~13.5s. Escolha entre Macio, Médio ou Chuva.
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-[#e6ff55]/10 border border-[#e6ff55]/30 text-[11px] font-mono text-slate-200 space-y-1">
+                    <div className="text-[#e6ff55] font-bold uppercase">
+                      🏁 Corrida Sprint Direta (Sem Pit Stop)
+                    </div>
+                    <div className="text-[10px] text-slate-300">
+                      No Kart os pneus Slick Kart / Chuva Kart são dimensionados para durar toda a bateria até a bandeirada.
+                    </div>
+                  </div>
+                )}
 
-                {raceMode === 'profissional' && (
+                {catRules.hasErs && (
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[10px] font-mono text-slate-400">
                       Engenheiro Auto-ERS:
@@ -335,12 +372,12 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             boxShadow: '0 8px 28px rgba(0, 0, 0, 0.45)',
           }}
         >
-          {/* 1. Pneu Atual & Desgaste */}
+          {/* 1. Pneu Atual & Desgaste (+ Temperatura em F2/F1) */}
           <div className="flex items-center gap-2 pr-2 border-r border-white/10 shrink-0">
             <TireVector compound={playerRaceCar.tireCompound} className="w-8 h-8 shrink-0" />
-            <div className="min-w-[78px]">
+            <div className="min-w-[82px]">
               <div className="flex items-center justify-between gap-1.5 text-[11px] font-mono font-bold">
-                <span style={{ color: currentTireMeta.color }}>{currentTireMeta.label}</span>
+                <span style={{ color: currentTireMeta.color }}>{currentTireDisplayLabel}</span>
                 <span
                   className={`tabular-nums ${
                     playerRaceCar.tireHealth <= 30 ? 'text-[#ff5f8f]' : 'text-[#e6ff55]'
@@ -361,7 +398,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   style={{ width: `${playerRaceCar.tireHealth}%` }}
                 />
               </div>
-              {raceMode === 'profissional' && (
+              {catRules.hasTireTemp && (
                 <span
                   className={`inline-block mt-0.5 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border ${tempBadge.cls}`}
                 >
@@ -371,84 +408,100 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             </div>
           </div>
 
-          {/* 2. Seletor Rápido de Pneu p/ Próximo Box + Botão Chamar Box */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
-              {TIRE_OPTIONS.map((t) => {
-                const isSelected = nextPitTire === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => onSelectNextPitTire(t.id)}
-                    title={`Selecionar pneu ${t.label} (${t.rainInfo}) para o próximo Pit Stop`}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-mono font-extrabold transition cursor-pointer flex items-center gap-1 ${
-                      isSelected
-                        ? 'bg-white/15 text-white ring-1 ring-[#e6ff55]'
-                        : 'text-slate-400 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ background: t.color }}
-                    />
-                    <span>{t.short}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* 2. Seletor Rápido de Pneu p/ Próximo Box + Botão Chamar Box (Oculto no Kart) */}
+          {catRules.hasPitStops ? (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+                {allowedTireOptions.map((t) => {
+                  const isSelected = nextPitTire === t.id;
+                  const shortCode = getCategoryTireShortCode(t.id, category);
+                  const fullLabel = getCategoryTireLabel(t.id, category);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => onSelectNextPitTire(t.id)}
+                      title={`Selecionar pneu ${fullLabel} (${t.rainInfo}) para o próximo Pit Stop`}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-mono font-extrabold transition cursor-pointer flex items-center gap-1 ${
+                        isSelected
+                          ? 'bg-white/15 text-white ring-1 ring-[#e6ff55]'
+                          : 'text-slate-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ background: t.color }}
+                      />
+                      <span>{shortCode}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            <button
-              type="button"
-              onClick={onTriggerManualPitNow}
-              disabled={Boolean(playerRaceCar.dnf)}
-              className={`min-h-[34px] px-3 py-1.5 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition flex items-center gap-1.5 shrink-0 ${
-                playerRaceCar.dnf
-                  ? 'bg-rose-500/20 border-rose-500/40 text-rose-300 cursor-not-allowed'
-                  : forcePitNextLap
-                  ? 'bg-[#ff5f8f] text-black border-white animate-pulse shadow-lg'
-                  : raceMode === 'profissional' && trackFlagState !== 'green'
-                  ? 'bg-amber-400 text-black border-white shadow-md'
-                  : 'bg-[#e6ff55] hover:brightness-110 text-black border-[#e6ff55]'
-              }`}
-            >
-              <Wrench className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {playerRaceCar.dnf
-                  ? 'OUT'
-                  : forcePitNextLap
-                  ? `BOX (${nextPitTire.slice(0, 3).toUpperCase()}) ✕`
-                  : `BOX → ${nextPitTire.slice(0, 3).toUpperCase()}`}
-              </span>
-            </button>
-          </div>
-
-          {/* 3. Ritmo de Pilotagem (Poupar / Normal / Ataque) */}
-          <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
-            {(
-              [
-                { id: 'conservador', label: 'Poupar' },
-                { id: 'equilibrado', label: 'Normal' },
-                { id: 'agressivo', label: 'Ataque' },
-              ] as const
-            ).map((st) => (
               <button
-                key={st.id}
                 type="button"
-                onClick={() => onSetDrivingStyle(st.id)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase cursor-pointer transition ${
-                  drivingStyle === st.id
-                    ? 'bg-[#e6ff55] text-black shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                onClick={onTriggerManualPitNow}
+                disabled={Boolean(playerRaceCar.dnf)}
+                className={`min-h-[34px] px-3 py-1.5 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition flex items-center gap-1.5 shrink-0 ${
+                  playerRaceCar.dnf
+                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-300 cursor-not-allowed'
+                    : forcePitNextLap
+                    ? 'bg-[#ff5f8f] text-black border-white animate-pulse shadow-lg'
+                    : isScDiscountActive
+                    ? 'bg-amber-400 text-black border-white shadow-md'
+                    : 'bg-[#e6ff55] hover:brightness-110 text-black border-[#e6ff55]'
                 }`}
               >
-                {st.label}
+                <Wrench className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {playerRaceCar.dnf
+                    ? 'OUT'
+                    : forcePitNextLap
+                    ? `BOX (${nextPitTireShort}) ✕`
+                    : `BOX → ${nextPitTireShort}`}
+                </span>
               </button>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="px-2.5 py-1 rounded-xl bg-[#e6ff55]/10 border border-[#e6ff55]/30 text-[10px] font-mono font-bold text-[#e6ff55] flex items-center gap-1.5">
+              <span>🏁 SPRINT DIRETA (SEM BOX)</span>
+            </div>
+          )}
 
-          {/* 4. Botão Boost ERS Compacto (Modo Profissional) */}
-          {raceMode === 'profissional' && (
+          {/* 3. Ritmo de Pilotagem (F2: Poupar/Normal; F1: Poupar/Normal/Ataque; Kart/F3: Fixo Equilibrado) */}
+          {catRules.allowedDrivingStyles.length > 0 ? (
+            <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
+              {(
+                [
+                  { id: 'conservador', label: 'Poupar' },
+                  { id: 'equilibrado', label: 'Normal' },
+                  { id: 'agressivo', label: 'Ataque' },
+                ] as const
+              )
+                .filter((st) => catRules.allowedDrivingStyles.includes(st.id))
+                .map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => onSetDrivingStyle(st.id)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase cursor-pointer transition ${
+                      drivingStyle === st.id
+                        ? 'bg-[#e6ff55] text-black shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+            </div>
+          ) : (
+            <div className="px-2.5 py-1 rounded-xl bg-black/40 border border-white/10 text-[10px] font-mono text-slate-300">
+              Ritmo: <strong className="text-white">Equilibrado</strong>
+            </div>
+          )}
+
+          {/* 4. Botão Boost ERS Compacto (Exclusivo F1) */}
+          {catRules.hasErs && (
             <button
               type="button"
               disabled={!ersBoostArmed && ersBattery < 25}
@@ -511,3 +564,4 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
     </div>
   );
 });
+

@@ -23,12 +23,31 @@ export interface Team {
   name: string;
   shortName: string;
   color: string;
+  secondaryColor?: string;
   category: MotorsportCategory;
   carPerformance: number; 
   reliability: number;     
   bonusType: string;
   prestige: number;        
   attributeBonuses?: Partial<DriverAttributes>;
+}
+
+export type DrivingStyleMode = 'conservador' | 'equilibrado' | 'agressivo';
+
+export interface CategoryMechanicsRule {
+  category: MotorsportCategory;
+  label: string;
+  badgeLabel: string;
+  summaryText: string;
+  hasPitStops: boolean;
+  hasPitModeChoice: boolean;
+  hasSafetyCar: boolean;
+  hasTireTemp: boolean;
+  hasErs: boolean;
+  allowedCompounds: TireCompound[];
+  allowedDrivingStyles: DrivingStyleMode[];
+  tireDisplayNames?: Partial<Record<TireCompound, string>>;
+  tireShortCodes?: Partial<Record<TireCompound, string>>;
 }
 
 export type WeatherCondition = 'Seco' | 'Nublado' | 'Chuva' | 'Chuva Leve' | 'Chuva Pesada';
@@ -49,6 +68,8 @@ export interface Track {
   cornerWeight: number;   // 0.1 to 0.6
   defenseWeight: number;  // 0.1 to 0.5
   tireAbrasion: number;   // 0.85 to 1.25 multiplier
+  baseLapSec?: number;    // Tempo base fictício de 1 volta seca (s) por circuito/categoria
+  lapDurationMs?: number; // Duração visual real de 1 volta em 1x (ms) proporcional ao circuito
   svgPath: string;        // SVG path d string in a 300x180 viewBox
 }
 

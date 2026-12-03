@@ -13,7 +13,7 @@ import {
   QualifyingResult, MotorsportCategory, LiveRaceCar, RivalDriver, TireCompound, SeasonHistoryEntry,
   WeatherCondition, SponsorContract, CareerMilestone, SeasonAutosave, GameSettings, RaceMode, TrackFlagState, TireTempState
 } from './types';
-import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, getTeamTireAdvice, getTireDurabilityDetails, getInitialSeasonGoals } from './data/gameData';
+import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES, getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getInitialSeasonGoals } from './data/gameData';
 import { HelmetVector, CategoryCarVector, TrackMapVector, TireVector, ChampionshipTrophyVector, VictoryConfettiParticles } from './components/MotorsportVectors';
 import { LiveRaceTrackPanel } from './components/LiveRaceTrackPanel';
 import { FullscreenIsometricRace } from './components/FullscreenIsometricRace';
@@ -627,35 +627,85 @@ export default function App() {
     }
   }, [driver?.category, selectedSlotIndex]);
 
-  // Reset starting tire and next pit tire to neutral defaults when track changes (recommendation is shown, never auto-selected by weather)
+  // Reset starting tire, next pit tire, and driving style to category-valid defaults when track or category changes
   useEffect(() => {
     if (!driver) return;
+    const catRules = CATEGORY_RULES[driver.category];
     setStartingTire('Médio');
-    setNextPitTire('Duro');
-    nextPitTireRef.current = 'Duro';
+    const defaultNextPit: TireCompound =
+      driver.category === 'kart'
+        ? 'Médio'
+        : driver.category === 'f3'
+        ? 'Macio'
+        : 'Duro';
+    setNextPitTire(defaultNextPit);
+    nextPitTireRef.current = defaultNextPit;
+    if (
+      catRules.allowedDrivingStyles.length === 0 ||
+      !catRules.allowedDrivingStyles.includes(drivingStyleRef.current)
+    ) {
+      setDrivingStyle('equilibrado');
+      drivingStyleRef.current = 'equilibrado';
+    }
   }, [currentRaceIndex, driver?.category, selectedSlotIndex]);
+
+  // Enforces strictly 2 drivers per team (10 teams x 2 drivers = 20 drivers on grid)
+  const normalizeCategoryDriverStandings = (
+    cat: MotorsportCategory,
+    currentDriver: Driver,
+    existingStandings?: DriverStanding[]
+  ): DriverStanding[] => {
+    const catTeams = TEAMS.filter(t => t.category === cat);
+    const validTeamIds = new Set(catTeams.map(t => t.id));
+    const playerTeamId = validTeamIds.has(currentDriver.teamId)
+      ? currentDriver.teamId
+      : catTeams[0]?.id || currentDriver.teamId;
+
+    const rivals = getCategoryRivals(cat);
+    const existingMap = new Map<string, DriverStanding>();
+    (existingStandings || []).forEach(ds => {
+      existingMap.set(ds.driverName, ds);
+    });
+
+    const teamCounts: Record<string, number> = {};
+    catTeams.forEach(t => {
+      teamCounts[t.id] = 0;
+    });
+
+    const result: DriverStanding[] = [];
+    const existingPlayer = existingMap.get(currentDriver.name);
+    result.push({
+      driverName: currentDriver.name,
+      teamId: playerTeamId,
+      points: existingPlayer?.points ?? 0,
+      wins: existingPlayer?.wins ?? 0,
+      podiums: existingPlayer?.podiums ?? 0,
+    });
+    teamCounts[playerTeamId] = 1;
+
+    // Add rival drivers while strictly capping each team at 2 drivers total
+    for (const rd of rivals) {
+      if (rd.name === currentDriver.name) continue;
+      const targetTeamId = validTeamIds.has(rd.teamId) ? rd.teamId : catTeams[0].id;
+      if ((teamCounts[targetTeamId] || 0) < 2) {
+        const prev = existingMap.get(rd.name);
+        result.push({
+          driverName: rd.name,
+          teamId: targetTeamId,
+          points: prev?.points ?? 0,
+          wins: prev?.wins ?? 0,
+          podiums: prev?.podiums ?? 0,
+        });
+        teamCounts[targetTeamId] = (teamCounts[targetTeamId] || 0) + 1;
+      }
+    }
+
+    return result;
+  };
 
   const initCategoryStandings = (cat: MotorsportCategory, currentDriver: Driver) => {
     const catTeams = TEAMS.filter(t => t.category === cat);
-    const rivals = getCategoryRivals(cat);
-    const dStandings: DriverStanding[] = rivals.map(rd => ({
-      driverName: rd.name,
-      teamId: rd.teamId,
-      points: 0,
-      wins: 0,
-      podiums: 0
-    }));
-
-    if (!dStandings.some(d => d.driverName === currentDriver.name)) {
-      dStandings.push({
-        driverName: currentDriver.name,
-        teamId: currentDriver.teamId,
-        points: 0,
-        wins: 0,
-        podiums: 0
-      });
-    }
-
+    const dStandings = normalizeCategoryDriverStandings(cat, currentDriver);
     setDriverStandings(dStandings);
 
     const cStandings: ConstructorStanding[] = catTeams.map(t => ({
@@ -1027,12 +1077,24 @@ export default function App() {
     if (typeof chosen.currentRaceIndex === 'number') setCurrentRaceIndex(chosen.currentRaceIndex);
     if (typeof chosen.trainingPoints === 'number') setTrainingPoints(chosen.trainingPoints);
     if (chosen.savedDriverStandings && chosen.savedDriverStandings.length > 0) {
-      setDriverStandings(chosen.savedDriverStandings);
+      setDriverStandings(
+        normalizeCategoryDriverStandings(chosen.category, chosen, chosen.savedDriverStandings)
+      );
     } else {
       initCategoryStandings(chosen.category, chosen);
     }
+    const catTeams = TEAMS.filter(t => t.category === chosen.category);
     if (chosen.savedConstructorStandings && chosen.savedConstructorStandings.length > 0) {
-      setConstructorStandings(chosen.savedConstructorStandings);
+      const existingCMap = new Map(chosen.savedConstructorStandings.map(c => [c.teamId, c]));
+      setConstructorStandings(
+        catTeams.map(t => ({
+          teamId: t.id,
+          points: existingCMap.get(t.id)?.points ?? 0,
+          wins: existingCMap.get(t.id)?.wins ?? 0,
+        }))
+      );
+    } else {
+      setConstructorStandings(catTeams.map(t => ({ teamId: t.id, points: 0, wins: 0 })));
     }
     setGameState('hub');
   };
@@ -1476,7 +1538,9 @@ export default function App() {
     const track = catTracks[currentRaceIndex] || catTracks[0];
 
     setTimeout(() => {
-      const baseSeconds = driver.category === 'kart' ? 52.0 : driver.category === 'f3' ? 76.0 : driver.category === 'f2' ? 88.0 : 79.0;
+      const catDefaultQualiSec =
+        driver.category === 'kart' ? 51.0 : driver.category === 'f3' ? 91.0 : driver.category === 'f2' ? 84.0 : 77.0;
+      const baseSeconds = track.baseLapSec ? Math.max(30, track.baseLapSec - 1.0) : catDefaultQualiSec;
       const drawnForecast = buildRaceWeatherForecast(track, currentRaceIndex, currentSeason, raceModeRef.current);
       const effectiveWeather = drawnForecast.initialWeather;
       const isLightRain = effectiveWeather === 'Chuva Leve';
@@ -1582,18 +1646,42 @@ export default function App() {
     trackFlagStateRef.current = 'green';
     setScLapsRemaining(0);
     scLapsRemainingRef.current = 0;
+    const catRules = CATEGORY_RULES[driver.category];
+    if (
+      catRules.allowedDrivingStyles.length === 0 ||
+      !catRules.allowedDrivingStyles.includes(drivingStyleRef.current)
+    ) {
+      setDrivingStyle('equilibrado');
+      drivingStyleRef.current = 'equilibrado';
+    }
     setTeamRadioBanner(
-      raceModeRef.current === 'profissional'
+      catRules.hasErs
         ? {
-            text: 'Rádio Engenheiro: Modo Profissional ativo! O ritmo carrega a bateria ERS automaticamente — use ⚡ BOOST ERS ou ligue o 🤖 AUTO para ultrapassar!',
+            text: 'Rádio Engenheiro: Telemetria F1 completa ativa! O ritmo carrega a bateria ERS — use ⚡ BOOST ERS ou ligue o 🤖 AUTO para ultrapassar!',
+            variant: 'info',
+          }
+        : catRules.hasTireTemp
+        ? {
+            text: 'Rádio Engenheiro: Fórmula 2! Monitore a temperatura dos pneus (80°C–108°C) e escolha entre Box Seguro (13.5s) ou Rápido (11.8s).',
+            variant: 'info',
+          }
+        : catRules.hasPitStops
+        ? {
+            text: 'Rádio Engenheiro: Fórmula 3! Pit Stops desbloqueados (13.5s) com compostos Macio, Médio e Chuva.',
             variant: 'info',
           }
         : null
     );
 
+    const catTracks = TRACKS.filter(t => t.category === driver.category);
+    const track = catTracks[currentRaceIndex] || catTracks[0];
+    const catDefaultRaceSec =
+      driver.category === 'kart' ? 52.0 : driver.category === 'f3' ? 92.0 : driver.category === 'f2' ? 85.0 : 78.0;
+    const trackBaseSec = track.baseLapSec ?? catDefaultRaceSec;
+
     let qResults = qualifyingResults;
     if (!qResults || qResults.length === 0) {
-      const baseSeconds = driver.category === 'kart' ? 52.0 : driver.category === 'f3' ? 76.0 : driver.category === 'f2' ? 88.0 : 79.0;
+      const baseSeconds = Math.max(30, trackBaseSec - 1.0);
       qResults = driverStandings.map(ds => {
         const isPlayer = ds.driverName === driver.name;
         const rawTime = Number((baseSeconds + Math.random() * 2.5).toFixed(3));
@@ -1613,8 +1701,6 @@ export default function App() {
     const playerStartIdx = qResults.findIndex(q => q.isPlayer);
     playerGridPositionRef.current = playerStartIdx !== -1 ? playerStartIdx + 1 : 10;
 
-    const catTracks = TRACKS.filter(t => t.category === driver.category);
-    const track = catTracks[currentRaceIndex] || catTracks[0];
     const effectiveTotalLaps = getEffectiveRaceLaps(track, raceModeRef.current);
     const drawnForecast = buildRaceWeatherForecast(track, currentRaceIndex, currentSeason, raceModeRef.current);
     const startWeather = drawnForecast.initialWeather;
@@ -1629,16 +1715,41 @@ export default function App() {
     setTireTempC(initialTemp);
     tireTempCRef.current = initialTemp;
 
-    const details = getTireDurabilityDetails({ ...track, weather: startWeather });
-    const optimalDryCompound: TireCompound = details.Duro.isOptimal ? 'Duro' : details.Macio.isOptimal ? 'Macio' : 'Médio';
-    const aiCompounds: TireCompound[] = isLightRain
-      ? ['Chuva Leve', 'Chuva Leve', 'Chuva Leve', 'Chuva Pesada']
-      : isHeavyRain
-      ? ['Chuva Pesada', 'Chuva Pesada', 'Chuva Pesada', 'Chuva Leve']
-      : [optimalDryCompound, optimalDryCompound, 'Médio', optimalDryCompound === 'Duro' ? 'Médio' : 'Macio'];
+    const details = getTireDurabilityDetails(
+      { ...track, weather: startWeather },
+      effectiveTotalLaps,
+      driver.category
+    );
+    const optimalDryCompound: TireCompound =
+      !catRules.hasPitStops
+        ? 'Médio'
+        : details.Duro.isOptimal && catRules.allowedCompounds.includes('Duro')
+        ? 'Duro'
+        : details.Macio.isOptimal && catRules.allowedCompounds.includes('Macio')
+        ? 'Macio'
+        : 'Médio';
+    const aiCompounds: TireCompound[] =
+      !catRules.hasPitStops
+        ? isLightRain || isHeavyRain
+          ? ['Chuva Leve', 'Chuva Leve']
+          : ['Médio', 'Médio']
+        : driver.category === 'f3'
+        ? isLightRain || isHeavyRain
+          ? ['Chuva Leve', 'Chuva Leve']
+          : [optimalDryCompound, 'Médio', 'Macio', 'Médio']
+        : isLightRain
+        ? ['Chuva Leve', 'Chuva Leve', 'Chuva Leve', 'Chuva Pesada']
+        : isHeavyRain
+        ? ['Chuva Pesada', 'Chuva Pesada', 'Chuva Pesada', 'Chuva Leve']
+        : [optimalDryCompound, optimalDryCompound, 'Médio', optimalDryCompound === 'Duro' ? 'Médio' : 'Macio'];
 
-    const defaultRefLapSec =
-      driver.category === 'kart' ? 55.0 : driver.category === 'f3' ? 79.0 : driver.category === 'f2' ? 91.0 : 82.0;
+    const validatedPlayerStartTire: TireCompound = catRules.allowedCompounds.includes(startingTire)
+      ? startingTire
+      : isLightRain || isHeavyRain
+      ? 'Chuva Leve'
+      : 'Médio';
+
+    const defaultRefLapSec = trackBaseSec + 1.5;
     const raceRefLapSec =
       qResults[0]?.rawTime && qResults[0].rawTime > 20 ? Number(qResults[0].rawTime.toFixed(3)) : defaultRefLapSec;
 
@@ -1669,7 +1780,7 @@ export default function App() {
         bestLapTimeStr: '--',
         overtakesCount: 0,
         tireHealth: 100,
-        tireCompound: q.isPlayer ? startingTire : aiTire,
+        tireCompound: q.isPlayer ? validatedPlayerStartTire : aiTire,
         pitStops: 0,
         inPit: false,
         speedStat: stats.speedStat,
@@ -1701,7 +1812,9 @@ export default function App() {
     let lap = 0;
     let cars = initialGrid.map(c => ({ ...c }));
     const totalLaps = getEffectiveRaceLaps(track, raceModeRef.current);
-    const baseLapSec = driver.category === 'kart' ? 53.0 : driver.category === 'f3' ? 77.0 : driver.category === 'f2' ? 89.0 : 80.0;
+    const fallbackCatBaseLapSec =
+      driver.category === 'kart' ? 52.0 : driver.category === 'f3' ? 92.0 : driver.category === 'f2' ? 85.0 : 78.0;
+    const baseLapSec = track.baseLapSec ?? fallbackCatBaseLapSec;
 
     // Synchronize live race weather schedule with the Paddock Weather Radar forecast
     const radarForecast = buildRaceWeatherForecast(track, currentRaceIndex, currentSeason, raceModeRef.current);
@@ -1711,8 +1824,13 @@ export default function App() {
     setLiveWeather(currentRaceWeather);
     liveWeatherRef.current = currentRaceWeather;
 
-    // Base wear per lap normalized to totalLaps
-    const baseWearUnit = 100 / totalLaps;
+    const catRules = CATEGORY_RULES[driver.category];
+    // Base wear per lap calibrated so:
+    // - Kart (no pit stops): matching compound wears ~48-52% across the full race (finishing at ~48-52% health, never hitting <40% cliff)
+    // - F3/F2/F1: Quick Mode (5-7 laps) doesn't force mandatory stops on Medium/Hard, while 10-18 lap races produce 1-2 natural stops
+    const baseWearUnit = !catRules.hasPitStops
+      ? 48 / Math.max(5, totalLaps)
+      : 100 / Math.max(9.2, totalLaps * 1.06);
     const allRaceEvents: RaceEvent[] = [];
     let proModeHadFlagThisRace = false;
 
@@ -1728,11 +1846,12 @@ export default function App() {
         const remainingLaps = totalLaps - lap;
         const isStrategicMode = raceModeRef.current === 'estrategico' || raceModeRef.current === 'profissional';
         const isProMode = raceModeRef.current === 'profissional';
+        const hasSafetyCarActive = catRules.hasSafetyCar && isProMode;
 
-        // 0. Modo Profissional: Update active Yellow Flag / Safety Car countdown from previous lap
-        let activeFlag: TrackFlagState = isProMode ? trackFlagStateRef.current : 'green';
+        // 0. Safety Car / Yellow Flag countdown (Unlocked in F1 Pro Mode)
+        let activeFlag: TrackFlagState = hasSafetyCarActive ? trackFlagStateRef.current : 'green';
         let wasScRestart = false;
-        if (isProMode && activeFlag !== 'green') {
+        if (hasSafetyCarActive && activeFlag !== 'green') {
           if (scLapsRemainingRef.current > 1) {
             scLapsRemainingRef.current -= 1;
             setScLapsRemaining(scLapsRemainingRef.current);
@@ -1781,32 +1900,35 @@ export default function App() {
         const isRain = isLightRain || isHeavyRain;
         const isCloudy = currentRaceWeather === 'Nublado';
 
-        // 0.5. Modo Profissional: Unified Pace + Tactical 1-Lap ERS Boost + Smart Auto-ERS + Tire Temperature
+        // 0.5. Progressive Category Telemetry: ERS Battery (F1) & Tire Temperature (F2 & F1)
         let playerProWearMult = 1.0;
         let playerProLapBonusSec = 0;
         let playerProCombatBoost = 0;
 
-        if (isProMode) {
-          const pStyle = drivingStyleRef.current;
+        const rawPlayerStyle = drivingStyleRef.current;
+        const effectivePlayerStyle: 'conservador' | 'equilibrado' | 'agressivo' =
+          catRules.allowedDrivingStyles.includes(rawPlayerStyle)
+            ? rawPlayerStyle
+            : 'equilibrado';
+
+        let boostFiredThisLap = false;
+
+        if (catRules.hasErs) {
           const playerSnap = cars.find(c => c.isPlayer);
-          let boostFiredThisLap = false;
 
           if (activeFlag !== 'green') {
-            // Under Safety Car or Yellow Flag, battery regenerates and tire wear drops significantly.
-            // If the player armed Boost, keep it armed for the Green Flag restart!
             ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 18);
             playerProWearMult = activeFlag === 'sc' ? 0.50 : 0.70;
             playerProLapBonusSec = 0;
             setErsBoostActiveThisLap(false);
           } else {
-            // Determine if Auto-ERS should fire based on live race situation
             let autoShouldFire = false;
             if (ersAutoModeRef.current && ersBatteryRef.current >= 25 && playerSnap && !playerSnap.dnf) {
               const carAhead = cars.find(c => !c.dnf && c.pos === playerSnap.pos - 1);
               const carBehind = cars.find(c => !c.dnf && c.pos === playerSnap.pos + 1);
               const gapAhead = carAhead ? Math.max(0, playerSnap.cumulativeTime - carAhead.cumulativeTime) : 99;
               const gapBehind = carBehind ? Math.max(0, carBehind.cumulativeTime - playerSnap.cumulativeTime) : 99;
-              const isColdTires = tireTempCRef.current < 78;
+              const isColdTires = catRules.hasTireTemp && tireTempCRef.current < 78;
               const isFinalSprint = lap >= totalLaps - 2;
               if (gapAhead <= 1.2 || gapBehind <= 0.85 || isColdTires || isFinalSprint) {
                 autoShouldFire = true;
@@ -1816,11 +1938,10 @@ export default function App() {
             if ((ersBoostArmedRef.current || autoShouldFire) && ersBatteryRef.current >= 25) {
               boostFiredThisLap = true;
               ersBatteryRef.current = Math.max(0, ersBatteryRef.current - 25);
-              playerProWearMult = 1.15; // Balanced +15% wear for 1-lap electric push
-              playerProLapBonusSec = -0.65; // Punchy 0.65s electric overtake surge
-              playerProCombatBoost = 6.0; // Strong overtake & defense advantage
+              playerProWearMult = 1.15;
+              playerProLapBonusSec = -0.65;
+              playerProCombatBoost = 6.0;
 
-              // Auto-disarm after firing so player never has to toggle back manually!
               if (ersBoostArmedRef.current) {
                 ersBoostArmedRef.current = false;
                 setErsBoostArmed(false);
@@ -1835,49 +1956,44 @@ export default function App() {
               }
             } else {
               setErsBoostActiveThisLap(false);
-              // Unified passive ERS harvest/balance driven cleanly by Ritmo de Pilotagem
-              if (pStyle === 'conservador') {
-                ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 20);
+              if (effectivePlayerStyle === 'conservador') {
+                ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 22);
                 playerProWearMult = 0.88;
-              } else if (pStyle === 'equilibrado') {
-                ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 6);
+              } else if (effectivePlayerStyle === 'equilibrado') {
+                ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 8);
                 playerProWearMult = 1.0;
               } else {
-                // Ataque (agressivo) uses slight electrical assistance without draining endlessly
-                ersBatteryRef.current = Math.max(0, ersBatteryRef.current - 4);
+                ersBatteryRef.current = Math.max(0, ersBatteryRef.current - 5);
                 playerProWearMult = 1.0;
               }
             }
           }
           setErsBattery(ersBatteryRef.current);
+        }
 
-          // Update Tire Temperature (tireTempC) based on track conditions, Flag, Driving Style & ERS Boost
+        if (catRules.hasTireTemp) {
+          // Tire Temperature active in F2 and F1
           const prevTemp = tireTempCRef.current;
           let nextTemp = prevTemp;
 
           if (activeFlag === 'sc') {
-            // Behind Safety Car, tires lose heat rapidly (-12°C per lap down to 66°C)
             nextTemp = Math.max(66, prevTemp - 12);
           } else if (activeFlag === 'yellow') {
             nextTemp = Math.max(72, prevTemp - 6);
           } else {
             let tempDelta = 0;
-            // Driving style impact on tire heat
-            if (pStyle === 'agressivo') {
+            if (effectivePlayerStyle === 'agressivo') {
               tempDelta += prevTemp < 82 ? 12 : 8;
-            } else if (pStyle === 'conservador') {
+            } else if (effectivePlayerStyle === 'conservador') {
               tempDelta -= 10;
             } else {
-              // Equilibrado naturally gravitates toward 92°C
               tempDelta += prevTemp < 86 ? 7 : prevTemp > 98 ? -6 : 1;
             }
 
-            // 1-lap ERS Boost warms rear tires quickly (super useful after Pit Stop / Safety Car!)
             if (boostFiredThisLap) {
               tempDelta += prevTemp < 82 ? 12 : 7;
             }
 
-            // Rain cools the tread surface
             if (isRain) {
               tempDelta -= isHeavyRain ? 6 : 4;
             }
@@ -1888,23 +2004,19 @@ export default function App() {
           tireTempCRef.current = nextTemp;
           setTireTempC(nextTemp);
 
-          // Apply Tire Temperature performance & wear modifiers
           if (nextTemp < 80) {
-            // ❄️ Cold tires (<80°C): less grip (+0.30s/lap, -15% combat)
             playerProLapBonusSec += 0.30;
             playerProCombatBoost -= 2.2;
           } else if (nextTemp <= 108) {
-            // 🔥 Optimal window (80°C - 108°C): peak grip (-0.15s/lap, +combat)
             playerProLapBonusSec -= 0.15;
             playerProCombatBoost += 1.2;
           } else {
-            // 🌡️ Overheated tires (>108°C): thermal degradation (+25% wear, +0.20s/lap, -combat)
             playerProWearMult *= 1.25;
             playerProLapBonusSec += 0.20;
             playerProCombatBoost -= 1.8;
             if (prevTemp <= 108 && nextTemp > 108) {
               setTeamRadioBanner({
-                text: `🌡️ Rádio Engenheiro: Pneus superaquecendo (${nextTemp}°C)! Mude o Ritmo para Normal ou Poupar para resfriar e recarregar ERS.`,
+                text: `🌡️ Rádio Engenheiro: Pneus superaquecendo (${nextTemp}°C)! Mude o Ritmo para Normal ou Poupar para resfriar.`,
                 variant: 'warning'
               });
               if (gameSettings.soundEnabled) {
@@ -1925,6 +2037,21 @@ export default function App() {
           prevActiveCars.length > 0
             ? Math.min(...prevActiveCars.map(c => c.cumulativeTime ?? 0))
             : 0;
+
+        // Compute pre-lap time gap to the car directly ahead on track (for 1s slipstream/DRS speed & overtake boost)
+        const sortedPrevActive = [...prevActiveCars].sort(
+          (a, b) => (a.cumulativeTime ?? 0) - (b.cumulativeTime ?? 0) || a.pos - b.pos
+        );
+        const preLapGapToAheadMap = new Map<string, number>();
+        for (let i = 1; i < sortedPrevActive.length; i++) {
+          const currCar = sortedPrevActive[i];
+          const aheadCar = sortedPrevActive[i - 1];
+          const gapToAheadSec = Math.max(
+            0,
+            Number(((currCar.cumulativeTime ?? 0) - (aheadCar.cumulativeTime ?? 0)).toFixed(3))
+          );
+          preLapGapToAheadMap.set(currCar.driverName, gapToAheadSec);
+        }
 
         // 1. Update each car's engine reliability, tire wear, pit stops, wrong-tire delays, skids, and lap pace
         cars.forEach(car => {
@@ -1963,10 +2090,12 @@ export default function App() {
           }
 
           const isPlayer = car.isPlayer;
-          // In rain AI drives much more cautiously; only rarely pushes in Attack mode
-          const style = isPlayer
-            ? drivingStyleRef.current
-            : car.pos > 2 && Math.random() < (isRain ? 0.05 : 0.22)
+          // Enforce category allowed driving styles for both player and AI
+          const style: 'conservador' | 'equilibrado' | 'agressivo' = isPlayer
+            ? effectivePlayerStyle
+            : catRules.allowedDrivingStyles.includes('agressivo') &&
+              car.pos > 2 &&
+              Math.random() < (isRain ? 0.05 : 0.22)
             ? 'agressivo'
             : 'equilibrado';
           const wearStyleMult = style === 'agressivo' ? 1.18 : style === 'conservador' ? 0.84 : 1.0;
@@ -1978,28 +2107,45 @@ export default function App() {
             car.aggressiveRainLaps = Math.max(0, (car.aggressiveRainLaps || 0) - 1);
           }
 
-          // Calibrated wear so a full race has 1 to 2 pit stops like an official GP!
+          // Universal wet tire flag for Kart and F3 (where Chuva Leve is the single wet compound for any rain intensity)
+          const hasHeavyWetCompound = catRules.allowedCompounds.includes('Chuva Pesada');
+
+          // Recalibrated wear for 7-18 lap races:
+          // - In Kart (!catRules.hasPitStops), matching tire finishes with ~45-55% health
+          // - In F3/F2/F1, Soft lasts ~45-55% of race, Medium ~70-80%, Hard ~95-100%
           let compoundWearMult = 1.0;
-          if (car.tireCompound === 'Macio') {
-            compoundWearMult = isStrategicMode ? 1.22 : 1.32;
+          if (!catRules.hasPitStops) {
+            if (car.tireCompound === 'Chuva Leve') {
+              compoundWearMult = isRain ? 0.96 : 1.38;
+            } else {
+              compoundWearMult = !isRain ? 0.96 : 1.35;
+            }
+          } else if (car.tireCompound === 'Macio') {
+            compoundWearMult = isStrategicMode ? 1.38 : 1.28;
           } else if (car.tireCompound === 'Médio') {
-            compoundWearMult = isStrategicMode ? 0.94 : 1.02;
+            compoundWearMult = isStrategicMode ? 0.98 : 0.94;
           } else if (car.tireCompound === 'Duro') {
-            compoundWearMult = isStrategicMode ? 0.72 : 0.74;
+            compoundWearMult = isStrategicMode ? 0.72 : 0.70;
           } else if (car.tireCompound === 'Chuva Leve') {
-            compoundWearMult = isLightRain ? 0.92 : isHeavyRain ? 1.12 : 1.75; // Overheats on dry track
+            compoundWearMult = isLightRain
+              ? 0.96
+              : isHeavyRain
+              ? hasHeavyWetCompound
+                ? 1.22
+                : 1.0
+              : 1.75;
           } else if (car.tireCompound === 'Chuva Pesada') {
-            compoundWearMult = isHeavyRain ? 0.88 : isLightRain ? 1.18 : 1.95; // Melts on dry track
+            compoundWearMult = isHeavyRain ? 0.94 : isLightRain ? 1.24 : 1.95;
           }
 
           // Track-dependent abrasion impact on dry tires
-          if (!isRain) {
+          if (!isRain && catRules.hasPitStops) {
             if (track.tireAbrasion >= 1.08) {
-              if (car.tireCompound === 'Macio') compoundWearMult *= 1.16;
+              if (car.tireCompound === 'Macio') compoundWearMult *= 1.14;
               if (car.tireCompound === 'Duro') compoundWearMult *= 0.88;
             } else if (track.tireAbrasion <= 0.98) {
-              if (car.tireCompound === 'Macio') compoundWearMult *= 0.86;
-              if (car.tireCompound === 'Duro') compoundWearMult *= 1.08;
+              if (car.tireCompound === 'Macio') compoundWearMult *= 0.88;
+              if (car.tireCompound === 'Duro') compoundWearMult *= 1.06;
             }
           }
 
@@ -2007,31 +2153,35 @@ export default function App() {
           const isCarOnDryTire = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
           const isCarOnWetTire = car.tireCompound === 'Chuva Leve' || car.tireCompound === 'Chuva Pesada';
           const aiNeedsWeatherPit =
+            catRules.hasPitStops &&
             !isPlayer &&
             isStrategicMode &&
             remainingLaps >= 2 &&
             ((isRain && isCarOnDryTire) ||
               (!isRain && isCarOnWetTire) ||
-              (isHeavyRain && car.tireCompound === 'Chuva Leve' && Math.random() < 0.55)) &&
+              (hasHeavyWetCompound && isHeavyRain && car.tireCompound === 'Chuva Leve' && Math.random() < 0.55)) &&
             Math.random() < 0.86;
 
-          // Smart AI Safety Car / Yellow Flag Pit Window in Pro Mode:
-          // AI cars with <= 58% tire health (and < 2 stops) opportunistically pit to take advantage of the 50% time discount!
+          // Smart AI Safety Car / Yellow Flag Pit Window in F1 Pro Mode:
           const aiSafetyCarOpportunisticPit =
+            catRules.hasPitStops &&
+            hasSafetyCarActive &&
             !isPlayer &&
-            isProMode &&
             activeFlag !== 'green' &&
             remainingLaps >= 3 &&
             car.pitStops < 2 &&
             car.tireHealth <= 58 &&
             Math.random() < 0.78;
 
-          // Automatic Pit Stop Trigger when tire health drops below 25% (and at least 2 laps left)
-          const needsAutoPit = (car.tireHealth <= 25 && remainingLaps >= 2) || aiNeedsWeatherPit || aiSafetyCarOpportunisticPit;
-          const playerForcedPit = isPlayer && forcePitRef.current && remainingLaps >= 1;
+          // Automatic Pit Stop Trigger when tire health drops below 25% (Disabled in Kart!)
+          const needsAutoPit =
+            catRules.hasPitStops &&
+            ((car.tireHealth <= 25 && remainingLaps >= 2) || aiNeedsWeatherPit || aiSafetyCarOpportunisticPit);
+          const playerForcedPit =
+            catRules.hasPitStops && isPlayer && forcePitRef.current && remainingLaps >= 1;
 
-          // Modo Profissional: 50% Pit Stop time reduction during Safety Car / Yellow Flag!
-          const scPitDiscountMult = isProMode && activeFlag !== 'green' ? 0.5 : 1.0;
+          // 50% Pit Stop time reduction during Safety Car / Yellow Flag!
+          const scPitDiscountMult = hasSafetyCarActive && activeFlag !== 'green' ? 0.5 : 1.0;
 
           let pitPenaltySeconds = 0;
 
@@ -2047,52 +2197,58 @@ export default function App() {
               startLineAudio.playPitStopWheelGun(gameSettings.soundVolume);
             }
 
-            // Fresh tires exit the pit box cold (68°C) in Modo Profissional!
-            if (isProMode) {
+            // Fresh tires exit the pit box cold (68°C) when category has Tire Temperature (F2 & F1)!
+            if (catRules.hasTireTemp) {
               tireTempCRef.current = 68;
               setTireTempC(68);
               car.tireTempC = 68;
               setTeamRadioBanner({
-                text: `❄️ Rádio Box: Pneus ${nextPitTireRef.current} novos instalados (68°C Frios)! Use Ataque ou ERS na saída do box para aquecer rápido!`,
+                text: `❄️ Rádio Box: Pneus ${getCategoryTireLabel(nextPitTireRef.current, driver.category)} novos instalados (68°C Frios)!`,
                 variant: 'box'
               });
             }
 
-            // Player equips the exact tire compound selected in the live Pit Wall (nextPitTireRef.current)
-            const nextCompound: TireCompound = nextPitTireRef.current;
-            const shortCode = getTireShortCode(nextCompound);
+            const rawNextCompound: TireCompound = nextPitTireRef.current;
+            const nextCompound: TireCompound = catRules.allowedCompounds.includes(rawNextCompound)
+              ? rawNextCompound
+              : isRain
+              ? 'Chuva Leve'
+              : 'Médio';
+            const shortCode = getCategoryTireShortCode(nextCompound, driver.category);
             const scTag = scPitDiscountMult < 1 ? ' [JANELA SC -50%]' : '';
 
-            if (autoPitModeRef.current === 'conservador') {
-              pitPenaltySeconds = Number((3.0 * scPitDiscountMult).toFixed(1));
+            // Realistic Pit Stop Time (12s-14s total pit lane + tire change):
+            // - Safe Pit (or F3 standard pit): 13.5s (6.8s under SC)
+            // - Risky Pit (F2/F1): 75% chance of 11.8s (5.9s SC) / 25% chance of 16.0s error (8.0s SC)
+            if (!catRules.hasPitModeChoice || autoPitModeRef.current === 'conservador') {
+              pitPenaltySeconds = Number((13.5 * scPitDiscountMult).toFixed(1));
               car.tireHealth = 100;
               car.tireCompound = nextCompound;
               car.statusTag = `🔧 BOX ${shortCode} (${pitPenaltySeconds}s)`;
               lapEvents.push({
                 lap,
-                description: `🔧 Pit Stop Seguro (${pitPenaltySeconds}s)${scTag}: ${car.driverName} colocou pneus ${nextCompound} novos!`,
+                description: `🔧 Pit Stop Seguro (${pitPenaltySeconds}s)${scTag}: ${car.driverName} colocou pneus ${getCategoryTireLabel(nextCompound, driver.category)} novos!`,
                 type: 'pit'
               });
             } else {
-              // Risky Automatic Pit Stop: 75% chance of fast 1.8s stop, 25% chance of 5.0s wheel gun delay
               if (Math.random() < 0.75) {
-                pitPenaltySeconds = Number((1.8 * scPitDiscountMult).toFixed(1));
+                pitPenaltySeconds = Number((11.8 * scPitDiscountMult).toFixed(1));
                 car.tireHealth = 100;
                 car.tireCompound = nextCompound;
                 car.statusTag = `⚡ BOX ${shortCode} (${pitPenaltySeconds}s)`;
                 lapEvents.push({
                   lap,
-                  description: `⚡ Box Relâmpago (${pitPenaltySeconds}s)${scTag}! ${car.driverName} voltou de pneus ${nextCompound}!`,
+                  description: `⚡ Box Rápido (${pitPenaltySeconds}s)${scTag}! ${car.driverName} voltou de pneus ${getCategoryTireLabel(nextCompound, driver.category)}!`,
                   type: 'pit'
                 });
               } else {
-                pitPenaltySeconds = Number((5.0 * scPitDiscountMult).toFixed(1));
+                pitPenaltySeconds = Number((16.0 * scPitDiscountMult).toFixed(1));
                 car.tireHealth = 100;
                 car.tireCompound = nextCompound;
                 car.statusTag = `⚠️ ERRO BOX (${pitPenaltySeconds}s)`;
                 lapEvents.push({
                   lap,
-                  description: `⚠️ Porca travada no Box Arriscado! ${car.driverName} perdeu ${pitPenaltySeconds}s na troca para ${nextCompound}.`,
+                  description: `⚠️ Porca travada no Box Arriscado! ${car.driverName} perdeu ${pitPenaltySeconds}s na troca para ${getCategoryTireLabel(nextCompound, driver.category)}.`,
                   type: 'incident'
                 });
               }
@@ -2100,16 +2256,24 @@ export default function App() {
           } else if (!isPlayer && needsAutoPit) {
             car.pitStops += 1;
             car.inPit = true;
-            pitPenaltySeconds = Number(((2.3 + Math.random() * 1.1) * scPitDiscountMult).toFixed(1));
+            pitPenaltySeconds = Number(((12.2 + Math.random() * 1.6) * scPitDiscountMult).toFixed(1));
             car.tireHealth = 100;
             if (isLightRain) {
               car.tireCompound = 'Chuva Leve';
             } else if (isHeavyRain) {
-              car.tireCompound = 'Chuva Pesada';
+              car.tireCompound = hasHeavyWetCompound ? 'Chuva Pesada' : 'Chuva Leve';
+            } else if (!catRules.allowedCompounds.includes('Duro')) {
+              // F3 dry pit choice: Macio or Médio
+              car.tireCompound = remainingLaps <= totalLaps * 0.45 ? 'Macio' : 'Médio';
             } else {
-              car.tireCompound = remainingLaps <= totalLaps * 0.42 ? 'Macio' : (car.tireCompound === 'Macio' ? 'Duro' : 'Médio');
+              car.tireCompound =
+                remainingLaps <= totalLaps * 0.42
+                  ? 'Macio'
+                  : car.tireCompound === 'Macio'
+                  ? 'Duro'
+                  : 'Médio';
             }
-            const isScWindowStop = isProMode && activeFlag !== 'green';
+            const isScWindowStop = hasSafetyCarActive && activeFlag !== 'green';
             car.statusTag = isScWindowStop ? `🔧 BOX SC (${pitPenaltySeconds}s)` : `🔧 BOX (${pitPenaltySeconds}s)`;
             if (isScWindowStop && car.pos <= 8) {
               aiScPitCountThisLap += 1;
@@ -2118,25 +2282,27 @@ export default function App() {
               lapEvents.push({
                 lap,
                 description: isScWindowStop
-                  ? `🚨 JANELA SC: ${car.driverName} (P${car.pos}) aproveitou o Safety Car e trocou para pneus ${car.tireCompound} perdendo apenas ${pitPenaltySeconds}s!`
-                  : `🔧 ${car.driverName} (P${car.pos}) fez parada no box para pneus ${car.tireCompound} (${pitPenaltySeconds}s).`,
+                  ? `🚨 JANELA SC: ${car.driverName} (P${car.pos}) aproveitou o Safety Car e trocou para pneus ${getCategoryTireLabel(car.tireCompound, driver.category)} perdendo apenas ${pitPenaltySeconds}s!`
+                  : `🔧 ${car.driverName} (P${car.pos}) fez parada no box para pneus ${getCategoryTireLabel(car.tireCompound, driver.category)} (${pitPenaltySeconds}s).`,
                 type: 'pit'
               });
             }
           } else {
-            // Normal tire wear on track (with Modo Profissional ERS & Flag wear multiplier!)
+            // Normal tire wear on track
             const jitter = 0.93 + Math.random() * 0.14;
-            const proWearFactor = isProMode
-              ? isPlayer
-                ? playerProWearMult
-                : activeFlag === 'sc'
-                ? 0.50
-                : activeFlag === 'yellow'
-                ? 0.70
-                : 1.0
-              : 1.0;
+            const proWearFactor =
+              catRules.hasErs || catRules.hasTireTemp
+                ? isPlayer
+                  ? playerProWearMult
+                  : activeFlag === 'sc'
+                  ? 0.50
+                  : activeFlag === 'yellow'
+                  ? 0.70
+                  : 1.0
+                : 1.0;
             const wearAmount = baseWearUnit * track.tireAbrasion * wearStyleMult * compoundWearMult * proWearFactor * jitter;
-            car.tireHealth = Math.max(5, Math.round(car.tireHealth - wearAmount));
+            const minFloor = !catRules.hasPitStops ? 42 : 5;
+            car.tireHealth = Math.max(minFloor, Math.round(car.tireHealth - wearAmount));
           }
 
           if (isPlayer) {
@@ -2155,10 +2321,11 @@ export default function App() {
 
           const styleBonus = style === 'agressivo' ? 2.2 : style === 'conservador' ? -1.5 : 0;
 
-          // Smart AI Late-Race & Post-SC Restart ERS Push in Modo Profissional
+          // Smart AI Late-Race & Post-SC Restart ERS Push in F1
           let aiProErsLapBonusSec = 0;
           const isCloseToPlayer = Math.abs((car.cumulativeTime ?? 0) - playerPrevTime) <= 1.6;
           const aiUsesErsAttack =
+            catRules.hasErs &&
             !isPlayer &&
             isProMode &&
             activeFlag === 'green' &&
@@ -2175,17 +2342,18 @@ export default function App() {
             }
           }
 
-          // Tire compound speed & wet weather matching physics
+          // Real Compound Pace Deltas:
+          // Since lapDelta multiplies by 0.065, 1.0s/lap = 15.38 bonus units:
+          // - In Dry: Macio is ~0.55s–0.70s/lap faster than Médio (+8.5 to +10.8 units),
+          //   and Médio is ~0.40s–0.50s/lap faster than Duro (+6.2 to +7.7 units).
           let compoundSpeedBonus = 0;
           const isDryCompound = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
-          const isWetCompound = car.tireCompound === 'Chuva Leve' || car.tireCompound === 'Chuva Pesada';
 
-          // Wrong tire time delay (retardo no tempo por pneu errado)
           let wrongTireDelay = 0;
 
           if (isLightRain) {
             if (car.tireCompound === 'Chuva Leve') {
-              compoundSpeedBonus = 4.2;
+              compoundSpeedBonus = 4.6;
             } else if (car.tireCompound === 'Chuva Pesada') {
               compoundSpeedBonus = 1.2;
               wrongTireDelay = isStrategicMode ? 1.8 : 1.0;
@@ -2194,7 +2362,8 @@ export default function App() {
               wrongTireDelay = isStrategicMode ? 4.4 : 2.8;
             }
           } else if (isHeavyRain) {
-            if (car.tireCompound === 'Chuva Pesada') {
+            if (car.tireCompound === 'Chuva Pesada' || (!hasHeavyWetCompound && car.tireCompound === 'Chuva Leve')) {
+              // In Kart & F3, Chuva Leve is the universal wet tire even in heavy rain
               compoundSpeedBonus = 4.8;
             } else if (car.tireCompound === 'Chuva Leve') {
               compoundSpeedBonus = 0.6;
@@ -2204,16 +2373,17 @@ export default function App() {
               wrongTireDelay = isStrategicMode ? 6.8 : 4.2;
             }
           } else {
-            // Dry / Cloudy track
+            // Dry / Cloudy track:
+            // Duro: -3.2 (avg) | Médio: +3.8 (+7.0 units = 0.45s/lap faster than Duro) | Macio: +13.2 (+9.4 units = 0.61s/lap faster than Médio)
             if (car.tireCompound === 'Macio') {
-              compoundSpeedBonus = track.tireAbrasion <= 0.98 ? 4.3 : track.tireAbrasion >= 1.08 ? 1.8 : 3.2;
+              compoundSpeedBonus = track.tireAbrasion <= 0.98 ? 14.5 : track.tireAbrasion >= 1.08 ? 12.2 : 13.2;
             } else if (car.tireCompound === 'Médio') {
-              compoundSpeedBonus = 1.6;
+              compoundSpeedBonus = 3.8;
             } else if (car.tireCompound === 'Duro') {
-              compoundSpeedBonus = track.tireAbrasion >= 1.08 ? 1.5 : track.tireAbrasion <= 0.98 ? -1.0 : 0.2;
+              compoundSpeedBonus = track.tireAbrasion >= 1.08 ? -2.4 : track.tireAbrasion <= 0.98 ? -4.0 : -3.2;
             } else {
               // Using rain tires on dry asphalt: slow and overheats
-              compoundSpeedBonus = -4.2;
+              compoundSpeedBonus = -4.5;
               wrongTireDelay = isStrategicMode ? 3.8 : 2.2;
             }
           }
@@ -2224,13 +2394,13 @@ export default function App() {
           const wetControlBonus = isRain ? ((car.cornerStat - 60) * 0.09) : 0;
           const weatherGripLoss = isHeavyRain ? 5.0 : isLightRain ? 3.2 : isCloudy ? 0.4 : 0;
 
-          // Fast mode standard rain spin (Strategic Mode skids and collisions are resolved right after base lap times so < 1.0s car gaps are exact)
+          // Fast mode standard rain spin
           let spinPenalty = 0;
           if (!car.inPit && !isStrategicMode && isRain) {
             let spinChance = Math.max(0.012, (85 - car.cornerStat) * 0.003);
             if (isDryCompound) {
               spinChance *= isHeavyRain ? 3.2 : 2.4;
-            } else if (isHeavyRain && car.tireCompound === 'Chuva Leve') {
+            } else if (hasHeavyWetCompound && isHeavyRain && car.tireCompound === 'Chuva Leve') {
               spinChance *= 1.45;
             } else {
               spinChance *= 0.65;
@@ -2252,6 +2422,22 @@ export default function App() {
             }
           }
 
+          // Brief slipstream / DRS speed boost when trailing another car within ~1s (<= 1.35s)
+          const preLapGapToAhead = preLapGapToAheadMap.get(car.driverName) ?? 99;
+          const isInSlipstreamWindow =
+            activeFlag === 'green' &&
+            !car.inPit &&
+            car.prevPos > 1 &&
+            preLapGapToAhead > 0 &&
+            preLapGapToAhead <= 1.35;
+          const slipstreamLapBonusSec = isInSlipstreamWindow
+            ? -(0.38 + track.straightWeight * 0.45 + Math.max(0, 1.35 - preLapGapToAhead) * 0.14)
+            : 0;
+
+          if (isInSlipstreamWindow && !car.statusTag) {
+            car.statusTag = catRules.category === 'f1' ? '🚀 DRS / VÁCUO' : '💨 VÁCUO';
+          }
+
           const lapDelta =
             Math.max(0, (135 - (trackSkill + styleBonus + compoundSpeedBonus + wetControlBonus)) * 0.065) +
             tireWearPenalty +
@@ -2259,7 +2445,8 @@ export default function App() {
             spinPenalty +
             wrongTireDelay +
             weatherGripLoss +
-            (isPlayer && isProMode ? playerProLapBonusSec : aiProErsLapBonusSec) +
+            slipstreamLapBonusSec +
+            (isPlayer && (catRules.hasErs || catRules.hasTireTemp) ? playerProLapBonusSec : aiProErsLapBonusSec) +
             (Math.random() * 0.38);
           const lapSeconds = Number(Math.max(baseLapSec * 0.85, baseLapSec + lapDelta).toFixed(3));
           car.cumulativeTime = Number(((car.cumulativeTime || 0) + lapSeconds).toFixed(3));
@@ -2404,9 +2591,10 @@ export default function App() {
             const isWetCompound = car.tireCompound === 'Chuva Leve' || car.tireCompound === 'Chuva Pesada';
             const isSlickInRain = isRain && isDryCompound;
             const isWetInDry = !isRain && isWetCompound;
+            const hasHeavyWet = catRules.allowedCompounds.includes('Chuva Pesada');
             const isMismatchedWet =
               (isLightRain && car.tireCompound === 'Chuva Pesada') ||
-              (isHeavyRain && car.tireCompound === 'Chuva Leve');
+              (hasHeavyWet && isHeavyRain && car.tireCompound === 'Chuva Leve');
 
             let skidChance = 0;
 
@@ -2526,9 +2714,11 @@ export default function App() {
 
             const leaderTime = leader.cumulativeTime ?? 0;
             const attackerTime = attacker.cumulativeTime ?? 0;
+            const preLapGapSec = preLapGapToAheadMap.get(attacker.driverName) ?? 99;
+            const wasInOneSecondSlipstream = preLapGapSec > 0 && preLapGapSec <= 1.35;
 
-            // Attacker caught up to leader on track and is attempting an overtake
-            if (attackerTime < leaderTime) {
+            // Attacker caught up to leader on track (or lunged from within the 1s slipstream window)
+            if (attackerTime < leaderTime || (wasInOneSecondSlipstream && attackerTime <= leaderTime + 0.22)) {
               battledThisLap.add(attacker.driverName);
 
               const aiLatePushBoost = isProMode && (remainingLaps <= 1 || wasScRestart) ? 3.2 : 0;
@@ -2543,11 +2733,17 @@ export default function App() {
                   : aiLatePushBoost
                 : 0;
 
+              // Brief slipstream / DRS overtake power boost when attacking from <= ~1s behind
+              const slipstreamOvertakeBoost = wasInOneSecondSlipstream
+                ? 6.8 + track.straightWeight * 4.5
+                : 3.6;
+
               const attackPower =
                 attacker.speedStat * track.straightWeight +
                 attacker.cornerStat * track.cornerWeight +
                 attacker.carPerf * 0.3 +
                 (attacker.tireHealth - leader.tireHealth) * 0.22 +
+                slipstreamOvertakeBoost +
                 attackerErsBoost;
 
               // A quantidade de ultrapassagem reduz na chuva (maior dificuldade de visão/spray e linha única molhada)
@@ -2569,7 +2765,14 @@ export default function App() {
                   leader.statusTag = leader.statusTag || '🛡️ DEF';
                 }
               } else {
-                // Overtake executes! Realistic wheel-to-wheel collision chance in Modo Estratégico / Profissional
+                // Overtake executes! Ensure the passing car pulls cleanly ahead with its brief speed burst
+                if ((attacker.cumulativeTime ?? 0) >= leaderTime - 0.18) {
+                  attacker.cumulativeTime = Number(
+                    (leaderTime - (0.20 + Math.random() * 0.18)).toFixed(3)
+                  );
+                }
+
+                // Realistic wheel-to-wheel collision chance in Modo Estratégico / Profissional
                 if (isStrategicMode) {
                   const overtakeAccidentRisk = isRain ? 0.016 : 0.008;
                   if (Math.random() < overtakeAccidentRisk) {
@@ -2581,9 +2784,9 @@ export default function App() {
           }
         }
 
-        // 2.5. Modo Profissional: Trigger Safety Car or Yellow Flag when an incident/DNF occurs (or mid-race track incident)
+        // 2.5. Safety Car or Yellow Flag trigger (F1 Pro Mode)
         if (
-          isProMode &&
+          hasSafetyCarActive &&
           activeFlag === 'green' &&
           remainingLaps >= 2 &&
           lap >= 2 &&
@@ -2596,7 +2799,7 @@ export default function App() {
           if (triggerSafetyCar) {
             activeFlag = 'sc';
             trackFlagStateRef.current = 'sc';
-            scLapsRemainingRef.current = Math.min(2, remainingLaps);
+            scLapsRemainingRef.current = totalLaps <= 9 ? 1 : Math.min(2, remainingLaps);
             setTrackFlagState('sc');
             setScLapsRemaining(scLapsRemainingRef.current);
 
@@ -2769,15 +2972,16 @@ export default function App() {
           return;
         }
 
-        // Duration for P1 to complete 1 full circuit around the GPS track:
-        // 1x = 10s (10000ms), 2x = 5s (5000ms), 3x = 3.33s (3333ms)
+        // Duration for P1 to complete 1 full lap around the circuit (~30s average at 1x, scaled per track length):
+        // Short tracks ~25.5s-27.5s, medium ~30s, long (Spa) ~35.5s | 2x = half, 3x = one-third
+        const baseLapDurationMs = track.lapDurationMs ?? 30000;
         const getLapDurationMs = () => {
           const pCar = cars.find(c => c.isPlayer);
           if (pCar?.dnf || skipToFinishRef.current) {
             return 80;
           }
           const speedMultiplier = simSpeedRef.current || 1;
-          return Math.round(10000 / speedMultiplier);
+          return Math.round(baseLapDurationMs / speedMultiplier);
         };
 
         let currentProgress = 0;
@@ -3435,14 +3639,32 @@ export default function App() {
     if (!driver) return;
     const found = TEAMS.find(t => t.id === teamId && t.category === driver.category);
     if (!found) return;
+    const oldTeamId = driver.teamId;
     const updatedDriver: Driver = {
       ...driver,
       teamId: found.id
     };
     updateActiveDriver(() => updatedDriver);
-    setDriverStandings(prev =>
-      prev.map(ds => (ds.driverName === driver.name ? { ...ds, teamId: found.id } : ds))
-    );
+    setDriverStandings(prev => {
+      if (oldTeamId === found.id) return prev;
+      // Swap seats with one AI driver from the target team so every team keeps strictly 2 drivers!
+      let swappedRivalName: string | null = null;
+      const targetTeamRivals = prev.filter(
+        ds => ds.teamId === found.id && ds.driverName !== driver.name
+      );
+      if (targetTeamRivals.length >= 2) {
+        swappedRivalName = targetTeamRivals[targetTeamRivals.length - 1].driverName;
+      }
+      return prev.map(ds => {
+        if (ds.driverName === driver.name) {
+          return { ...ds, teamId: found.id };
+        }
+        if (swappedRivalName && ds.driverName === swappedRivalName) {
+          return { ...ds, teamId: oldTeamId };
+        }
+        return ds;
+      });
+    });
     setIsChoosingTeamModalOpen(false);
     triggerSaveToast(`🏎️ Contrato assinado com a ${found.name}! Bônus: ${found.bonusType}`);
   };
@@ -6084,7 +6306,12 @@ export default function App() {
 
                   {(() => {
                     const rf = getTrackRainChance(currentTrack);
-                    const tireAdvice = getTeamTireAdvice({ ...currentTrack, weather: rf.initialWeather });
+                    const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
+                    const tireAdvice = getTeamTireAdvice(
+                      { ...currentTrack, weather: rf.initialWeather },
+                      effLaps,
+                      driver.category
+                    );
                     return (
                       <div className="bg-[#14141c] border border-white/5 rounded-xl p-2.5 flex items-center gap-3">
                         <div className="p-1.5 bg-[#070709] rounded-xl border border-white/10 shrink-0">
@@ -6093,10 +6320,10 @@ export default function App() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
                             <span className="text-[10px] font-display font-black italic uppercase text-[#e6ff55]">
-                              ENGENHEIRO CHEFE
+                              ENGENHEIRO CHEFE ({CATEGORY_RULES[driver.category].badgeLabel})
                             </span>
                             <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold ${tireAdvice.badgeStyle}`}>
-                              Ideal: {tireAdvice.recommendedTire}
+                              Ideal: {getCategoryTireLabel(tireAdvice.recommendedTire, driver.category)}
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-300 leading-snug">
@@ -6125,84 +6352,88 @@ export default function App() {
                 </div>
               </div>
 
-              {/* MIDDLE ROW: ESCOLHA DE PNEUS, 1º PIT STOP, RITMO E POSTURA DE BOX */}
+              {/* MIDDLE ROW: ESCOLHA DE PNEUS, 1º PIT STOP, RITMO E POSTURA DE BOX (PROGRESSIVO POR CATEGORIA) */}
               <div className="bg-[#070709] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-lg shrink-0">
                 {(() => {
+                  const catRules = CATEGORY_RULES[driver.category];
                   const rf = getTrackRainChance(currentTrack);
-                  const tireDurability = getTireDurabilityDetails({ ...currentTrack, weather: rf.initialWeather });
-                  const isRainyDay =
-                    rf.initialWeather === 'Chuva Leve' ||
-                    rf.initialWeather === 'Chuva Pesada' ||
-                    rf.initialWeather === 'Chuva';
+                  const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
+                  const tireDurability = getTireDurabilityDetails(
+                    { ...currentTrack, weather: rf.initialWeather },
+                    effLaps,
+                    driver.category
+                  );
 
-                  const allTires: {
-                    id: TireCompound;
-                    badge: string;
-                    color: string;
-                    stripeText: string;
-                    title: string;
-                    info: typeof tireDurability.Macio;
-                  }[] = [
-                    {
-                      id: 'Macio',
-                      badge: 'S',
-                      color: 'border-red-500 text-red-400 bg-red-500/10',
-                      stripeText: '0.0 mm · Tira Vermelha',
-                      title: 'Macio',
-                      info: tireDurability.Macio
-                    },
-                    {
-                      id: 'Médio',
-                      badge: 'M',
-                      color: 'border-[#e6ff55] text-[#e6ff55] bg-[#e6ff55]/10',
-                      stripeText: '0.0 mm · Tira Amarela',
-                      title: 'Médio',
-                      info: tireDurability.Médio
-                    },
-                    {
-                      id: 'Duro',
-                      badge: 'H',
-                      color: 'border-slate-200 text-white bg-slate-200/10',
-                      stripeText: '0.0 mm · Tira Branca',
-                      title: 'Duro',
-                      info: tireDurability.Duro
-                    },
-                    {
-                      id: 'Chuva Leve',
-                      badge: 'CL',
-                      color: 'border-emerald-400 text-emerald-300 bg-emerald-500/15',
-                      stripeText: '0.5–3.9 mm · Verde',
-                      title: 'Chuva Leve',
-                      info: tireDurability['Chuva Leve']
-                    },
-                    {
-                      id: 'Chuva Pesada',
-                      badge: 'CP',
-                      color: 'border-blue-400 text-blue-300 bg-blue-500/15',
-                      stripeText: '≥ 4.0 mm · Azul',
-                      title: 'Chuva Pesada',
-                      info: tireDurability['Chuva Pesada']
-                    }
-                  ];
+                  const allTires = (
+                    [
+                      {
+                        id: 'Macio' as TireCompound,
+                        badge: getCategoryTireShortCode('Macio', driver.category),
+                        color: 'border-red-500 text-red-400 bg-red-500/10',
+                        stripeText: '0.0 mm · Tira Vermelha',
+                        title: getCategoryTireLabel('Macio', driver.category),
+                        info: tireDurability.Macio
+                      },
+                      {
+                        id: 'Médio' as TireCompound,
+                        badge: getCategoryTireShortCode('Médio', driver.category),
+                        color: 'border-[#e6ff55] text-[#e6ff55] bg-[#e6ff55]/10',
+                        stripeText:
+                          driver.category === 'kart'
+                            ? '0.0 mm · Composto Único Seco'
+                            : '0.0 mm · Tira Amarela',
+                        title: getCategoryTireLabel('Médio', driver.category),
+                        info: tireDurability.Médio
+                      },
+                      {
+                        id: 'Duro' as TireCompound,
+                        badge: getCategoryTireShortCode('Duro', driver.category),
+                        color: 'border-slate-200 text-white bg-slate-200/10',
+                        stripeText: '0.0 mm · Tira Branca',
+                        title: getCategoryTireLabel('Duro', driver.category),
+                        info: tireDurability.Duro
+                      },
+                      {
+                        id: 'Chuva Leve' as TireCompound,
+                        badge: getCategoryTireShortCode('Chuva Leve', driver.category),
+                        color: 'border-emerald-400 text-emerald-300 bg-emerald-500/15',
+                        stripeText:
+                          driver.category === 'kart' || driver.category === 'f3'
+                            ? '≥ 0.5 mm · Pneu de Chuva Oficial'
+                            : '0.5–3.9 mm · Verde',
+                        title: getCategoryTireLabel('Chuva Leve', driver.category),
+                        info: tireDurability['Chuva Leve']
+                      },
+                      {
+                        id: 'Chuva Pesada' as TireCompound,
+                        badge: getCategoryTireShortCode('Chuva Pesada', driver.category),
+                        color: 'border-blue-400 text-blue-300 bg-blue-500/15',
+                        stripeText: '≥ 4.0 mm · Azul',
+                        title: getCategoryTireLabel('Chuva Pesada', driver.category),
+                        info: tireDurability['Chuva Pesada']
+                      }
+                    ]
+                  ).filter(t => catRules.allowedCompounds.includes(t.id));
+
+                  const gridColsCls =
+                    allTires.length === 2
+                      ? 'grid-cols-2'
+                      : allTires.length === 3
+                      ? 'grid-cols-3'
+                      : 'grid-cols-2 sm:grid-cols-5';
 
                   return (
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="text-xs font-display font-black italic uppercase text-white tracking-wider">
-                          1. PNEU DE LARGADA (COMPOSTOS OFICIAIS COM TIRA DE COR)
+                          1. PNEU DE LARGADA ({catRules.badgeLabel} · {allTires.length} COMPOSTOS LIBERADOS)
                         </span>
                         <span className="text-[11px] font-mono text-[#e6ff55]">
-                          {raceMode === 'profissional'
-                            ? '👑 Modo Profissional · ERS, Safety Car & Temp. de Pneu'
-                            : raceMode === 'estrategico'
-                            ? 'Modo Estratégico · Clima Dinâmico'
-                            : isRainyDay
-                            ? '🌧️ Modo Rápido · Pneus de Chuva Ativos!'
-                            : 'Modo Rápido (-35% Voltas)'}
+                          {catRules.summaryText}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <div className={`grid ${gridColsCls} gap-2`}>
                         {allTires.map(t => {
                           const isSelected = startingTire === t.id;
                           const isOpt = t.info.isOptimal;
@@ -6243,7 +6474,9 @@ export default function App() {
                                   {t.stripeText}
                                 </div>
                                 <div className="text-[10px] font-mono text-slate-300 font-bold mt-0.5">
-                                  ~{t.info.minLaps}-{t.info.maxLaps}v
+                                  {!catRules.hasPitStops
+                                    ? `Dura toda a prova (${effLaps}v)`
+                                    : `~${t.info.minLaps}-${t.info.maxLaps}v`}
                                 </div>
                               </div>
                             </button>
@@ -6251,80 +6484,113 @@ export default function App() {
                         })}
                       </div>
 
-                      {/* 1st Pit Stop Tire Selector + Driving Style + Pit Posture in one compact row */}
+                      {/* Progressive Category Controls Row: Pit Stop Tire + Driving Style + Pit Posture */}
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-                        <div className="lg:col-span-5 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
-                          <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
-                            PNEU PROGRAMADO P/ 1º PIT STOP
-                          </span>
-                          <div className="flex flex-wrap items-center gap-1">
-                            {allTires.map(t => (
-                              <button
-                                key={`modal-next-${t.id}`}
-                                type="button"
-                                onClick={() => handleSelectNextPitTire(t.id)}
-                                className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer transition-all flex items-center gap-1 ${
-                                  nextPitTire === t.id
-                                    ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow'
-                                    : 'bg-[#070709] text-slate-300 border-white/10 hover:border-white/30'
-                                }`}
-                              >
-                                <TireVector compound={t.id} className="w-3.5 h-3.5" showLabelBadge={false} />
-                                <span>{t.title}</span>
-                              </button>
-                            ))}
+                        {catRules.hasPitStops ? (
+                          <div className="lg:col-span-5 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
+                            <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
+                              PNEU PROGRAMADO P/ 1º PIT STOP
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1">
+                              {allTires.map(t => (
+                                <button
+                                  key={`modal-next-${t.id}`}
+                                  type="button"
+                                  onClick={() => handleSelectNextPitTire(t.id)}
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer transition-all flex items-center gap-1 ${
+                                    nextPitTire === t.id
+                                      ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow'
+                                      : 'bg-[#070709] text-slate-300 border-white/10 hover:border-white/30'
+                                  }`}
+                                >
+                                  <TireVector compound={t.id} className="w-3.5 h-3.5" showLabelBadge={false} />
+                                  <span>{t.title}</span>
+                                </button>
+                              ))}
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="lg:col-span-5 bg-[#14141c] p-2.5 rounded-xl border border-[#e6ff55]/30 flex flex-col justify-center gap-1">
+                            <span className="text-[10px] font-display font-black italic uppercase text-[#e6ff55]">
+                              🏁 CORRIDA SPRINT DIRETA (SEM PIT STOP NO KART)
+                            </span>
+                            <span className="text-[11px] font-mono text-slate-300">
+                              Pneus calibrados para completar a bateria até a bandeirada (~45%–55% saúde final).
+                            </span>
+                          </div>
+                        )}
 
                         <div className="lg:col-span-4 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
                           <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
                             2. RITMO INICIAL DE PILOTAGEM
                           </span>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            {([
-                              { id: 'conservador', label: 'Poupar' },
-                              { id: 'equilibrado', label: 'Normal' },
-                              { id: 'agressivo', label: 'Ataque' }
-                            ] as const).map(st => (
-                              <button
-                                key={st.id}
-                                type="button"
-                                onClick={() => setDrivingStyle(st.id)}
-                                className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
-                                  drivingStyle === st.id
-                                    ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
-                                    : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
-                                }`}
-                              >
-                                {st.label}
-                              </button>
-                            ))}
-                          </div>
+                          {catRules.allowedDrivingStyles.length > 0 ? (
+                            <div
+                              className={`grid ${
+                                catRules.allowedDrivingStyles.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                              } gap-1.5`}
+                            >
+                              {([
+                                { id: 'conservador', label: 'Poupar' },
+                                { id: 'equilibrado', label: 'Normal' },
+                                { id: 'agressivo', label: 'Ataque' }
+                              ] as const)
+                                .filter(st => catRules.allowedDrivingStyles.includes(st.id))
+                                .map(st => (
+                                  <button
+                                    key={st.id}
+                                    type="button"
+                                    onClick={() => setDrivingStyle(st.id)}
+                                    className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
+                                      drivingStyle === st.id
+                                        ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
+                                        : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
+                                    }`}
+                                  >
+                                    {st.label}
+                                  </button>
+                                ))}
+                            </div>
+                          ) : (
+                            <div className="text-[11px] font-mono text-slate-400">
+                              Ritmo Equilibrado Fixo ({catRules.badgeLabel}) · Controle de ritmo desbloqueia na F2.
+                            </div>
+                          )}
                         </div>
 
                         <div className="lg:col-span-3 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
                           <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
                             3. POSTURA NO PIT STOP
                           </span>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {([
-                              { id: 'conservador', label: 'Seguro (3.0s)' },
-                              { id: 'arriscado', label: 'Rápido (1.8s)' }
-                            ] as const).map(pm => (
-                              <button
-                                key={pm.id}
-                                type="button"
-                                onClick={() => setAutoPitMode(pm.id)}
-                                className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
-                                  autoPitMode === pm.id
-                                    ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
-                                    : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
-                                }`}
-                              >
-                                {pm.label}
-                              </button>
-                            ))}
-                          </div>
+                          {catRules.hasPitStops && catRules.hasPitModeChoice ? (
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {([
+                                { id: 'conservador', label: 'Seguro (13.5s)' },
+                                { id: 'arriscado', label: 'Rápido (11.8s)' }
+                              ] as const).map(pm => (
+                                <button
+                                  key={pm.id}
+                                  type="button"
+                                  onClick={() => setAutoPitMode(pm.id)}
+                                  className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
+                                    autoPitMode === pm.id
+                                      ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
+                                      : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
+                                  }`}
+                                >
+                                  {pm.label}
+                                </button>
+                              ))}
+                            </div>
+                          ) : catRules.hasPitStops ? (
+                            <div className="text-[11px] font-mono text-slate-300">
+                              🔧 Parada Padrão F3: <strong className="text-[#e6ff55]">13.5s</strong> (Pit Lane + Troca)
+                            </div>
+                          ) : (
+                            <div className="text-[11px] font-mono text-slate-400">
+                              Sem paradas de box na categoria Kart.
+                            </div>
+                          )}
                         </div>
                       </div>
                     </>
@@ -6342,7 +6608,14 @@ export default function App() {
                 className="w-full min-h-[52px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-3 rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 relative z-20"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                <span>APROVAR E IR PARA CLASSIFICAÇÃO (LARGADA: {startingTire.toUpperCase()} · 1º BOX: {nextPitTire.toUpperCase()})</span>
+                <span>
+                  APROVAR E IR PARA CLASSIFICAÇÃO (LARGADA:{' '}
+                  {getCategoryTireLabel(startingTire, driver.category).toUpperCase()}
+                  {CATEGORY_RULES[driver.category].hasPitStops
+                    ? ` · 1º BOX: ${getCategoryTireLabel(nextPitTire, driver.category).toUpperCase()}`
+                    : ' · SPRINT DIRETA'}
+                  )
+                </span>
               </button>
             </div>
           </motion.div>
@@ -7237,284 +7510,374 @@ export default function App() {
                   </div>
 
                   {/* Current Tire Health Bar with Tire Illustration */}
-                  <div className="bg-[#070709] p-3 rounded-2xl border border-white/5 flex items-center gap-3">
-                    <TireVector compound={playerRaceCar.tireCompound} className="w-12 h-12 shrink-0" />
-                    <div className="flex-1 space-y-1.5 min-w-0">
-                      <div className="flex items-center justify-between text-xs font-mono gap-1.5">
-                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                          <span className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${getTireBadgeStyle(playerRaceCar.tireCompound)}`}>
-                            Pneu Atual: {playerRaceCar.tireCompound} ({getTireStripeLabel(playerRaceCar.tireCompound)})
-                          </span>
-                          {raceMode === 'profissional' && (
-                            <>
-                              <span
-                                className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${getTireTempStatus(tireTempC).badgeClass}`}
-                                title={getTireTempStatus(tireTempC).detail}
-                              >
-                                {getTireTempStatus(tireTempC).label}
-                              </span>
-                              {ersBoostActiveThisLap && (
-                                <span className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-amber-400/20 text-amber-300 border-amber-400/50">
-                                  ⚡ BOOST ERS ATIVO
+                  {(() => {
+                    const catRules = CATEGORY_RULES[driver.category];
+                    const isScDiscount =
+                      catRules.hasSafetyCar && raceMode === 'profissional' && trackFlagState !== 'green';
+                    const allowedLiveTires = ([
+                      {
+                        id: 'Macio' as TireCompound,
+                        label: getCategoryTireLabel('Macio', driver.category),
+                        stripe: '0.0 mm',
+                        code: getCategoryTireShortCode('Macio', driver.category),
+                        style: 'border-red-500/50 text-red-400',
+                      },
+                      {
+                        id: 'Médio' as TireCompound,
+                        label: getCategoryTireLabel('Médio', driver.category),
+                        stripe: '0.0 mm',
+                        code: getCategoryTireShortCode('Médio', driver.category),
+                        style: 'border-[#e6ff55]/50 text-[#e6ff55]',
+                      },
+                      {
+                        id: 'Duro' as TireCompound,
+                        label: getCategoryTireLabel('Duro', driver.category),
+                        stripe: '0.0 mm',
+                        code: getCategoryTireShortCode('Duro', driver.category),
+                        style: 'border-slate-300/50 text-white',
+                      },
+                      {
+                        id: 'Chuva Leve' as TireCompound,
+                        label: getCategoryTireLabel('Chuva Leve', driver.category),
+                        stripe:
+                          driver.category === 'kart' || driver.category === 'f3'
+                            ? '≥ 0.5 mm'
+                            : '0.5–3.9 mm',
+                        code: getCategoryTireShortCode('Chuva Leve', driver.category),
+                        style: 'border-emerald-400/50 text-emerald-300',
+                      },
+                      {
+                        id: 'Chuva Pesada' as TireCompound,
+                        label: getCategoryTireLabel('Chuva Pesada', driver.category),
+                        stripe: '≥ 4.0 mm',
+                        code: getCategoryTireShortCode('Chuva Pesada', driver.category),
+                        style: 'border-blue-400/50 text-blue-300',
+                      },
+                    ] as const).filter(t => catRules.allowedCompounds.includes(t.id));
+
+                    const tireGridCols =
+                      allowedLiveTires.length === 2
+                        ? 'grid-cols-2'
+                        : allowedLiveTires.length === 3
+                        ? 'grid-cols-3'
+                        : 'grid-cols-5';
+
+                    return (
+                      <>
+                        <div className="bg-[#070709] p-3 rounded-2xl border border-white/5 flex items-center gap-3">
+                          <TireVector compound={playerRaceCar.tireCompound} className="w-12 h-12 shrink-0" />
+                          <div className="flex-1 space-y-1.5 min-w-0">
+                            <div className="flex items-center justify-between text-xs font-mono gap-1.5">
+                              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                <span className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${getTireBadgeStyle(playerRaceCar.tireCompound)}`}>
+                                  Pneu Atual: {getCategoryTireLabel(playerRaceCar.tireCompound, driver.category)} ({getTireStripeLabel(playerRaceCar.tireCompound)})
                                 </span>
-                              )}
-                            </>
-                          )}
-                        </div>
-                        <span className={`text-sm sm:text-base font-bold shrink-0 tabular-nums ${playerRaceCar.tireHealth <= 30 ? 'text-[#ff5f8f]' : 'text-[#e6ff55]'}`}>
-                          {playerRaceCar.tireHealth}%
-                        </span>
-                      </div>
-                      <div className="w-full h-2.5 bg-[#14141c] rounded-full overflow-hidden border border-white/5">
-                        <div 
-                          className={`h-full transition-all duration-300 ${
-                            playerRaceCar.tireHealth > 55 ? 'bg-[#e6ff55]' : playerRaceCar.tireHealth > 30 ? 'bg-amber-400' : 'bg-[#ff5f8f]'
-                          }`}
-                          style={{ width: `${playerRaceCar.tireHealth}%` }}
-                        />
-                      </div>
-                      {raceMode === 'profissional' && (
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[#8e8e9c]">
-                          <span>{getTireTempStatus(tireTempC).detail}</span>
-                          <span>Janela Ideal: 80°C–108°C</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* RITMO UNIFICADO + BOOST ERS TÁTICO (ZERO REPETIÇÃO!) */}
-                  <div className="bg-[#070709] p-3 rounded-2xl border border-white/10 space-y-2.5">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-white font-display font-black italic uppercase text-xs flex items-center gap-1.5">
-                        <Flame className="w-3.5 h-3.5 text-[#e6ff55]" />
-                        <span>RITMO DE PILOTAGEM {raceMode === 'profissional' ? '& CARGA ERS' : '(MOTOR & PNEUS)'}</span>
-                      </span>
-                      {raceMode === 'profissional' && (
-                        <span className="text-[10px] font-mono text-[#8e8e9c] tabular-nums">
-                          {trackFlagState !== 'green'
-                            ? 'Recarga SC: +18%/v'
-                            : drivingStyle === 'conservador'
-                            ? 'Recarga: +20%/v'
-                            : drivingStyle === 'equilibrado'
-                            ? 'Recarga: +6%/v'
-                            : 'Uso híbrido: -4%/v'}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2">
-                      {([
-                        {
-                          id: 'conservador',
-                          label: 'Poupar',
-                          subPro: '-16% Pneu · +20% ERS',
-                          subStd: '-16% Desgaste',
-                        },
-                        {
-                          id: 'equilibrado',
-                          label: 'Normal',
-                          subPro: 'Equilibrado · +6% ERS',
-                          subStd: 'Ritmo Constante',
-                        },
-                        {
-                          id: 'agressivo',
-                          label: 'Ataque',
-                          subPro: 'Rápido · Aquece Pneu',
-                          subStd: '+18% Desgaste',
-                        },
-                      ] as const).map(st => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => setDrivingStyle(st.id)}
-                          className={`min-h-[46px] px-2 py-1.5 rounded-xl text-center cursor-pointer border transition-all flex flex-col items-center justify-center ${
-                            drivingStyle === st.id
-                              ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
-                              : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                          }`}
-                        >
-                          <span className="text-xs font-display font-black italic uppercase leading-tight">
-                            {st.label}
-                          </span>
-                          <span className="text-[9px] font-mono leading-tight opacity-80">
-                            {raceMode === 'profissional' ? st.subPro : st.subStd}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* BOTÃO TÁTICO DE ULTRAPASSAGEM ERS (1 CLIQUE OU AUTO-ERS - EXCLUSIVO MODO PRO) */}
-                    {raceMode === 'profissional' && (
-                      <div className="pt-2 border-t border-white/10 space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span className="text-amber-300 font-display font-black italic uppercase text-[11px] flex items-center gap-1 shrink-0">
-                              <Zap className="w-3.5 h-3.5 text-amber-400" />
-                              <span>ERS</span>
-                            </span>
-                            <div className="flex-1 h-2 bg-[#14141c] rounded-full overflow-hidden border border-white/10">
+                                {catRules.hasTireTemp && (
+                                  <span
+                                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${getTireTempStatus(tireTempC).badgeClass}`}
+                                    title={getTireTempStatus(tireTempC).detail}
+                                  >
+                                    {getTireTempStatus(tireTempC).label}
+                                  </span>
+                                )}
+                                {catRules.hasErs && ersBoostActiveThisLap && (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-amber-400/20 text-amber-300 border-amber-400/50">
+                                    ⚡ BOOST ERS ATIVO
+                                  </span>
+                                )}
+                              </div>
+                              <span className={`text-sm sm:text-base font-bold shrink-0 tabular-nums ${playerRaceCar.tireHealth <= 30 ? 'text-[#ff5f8f]' : 'text-[#e6ff55]'}`}>
+                                {playerRaceCar.tireHealth}%
+                              </span>
+                            </div>
+                            <div className="w-full h-2.5 bg-[#14141c] rounded-full overflow-hidden border border-white/5">
                               <div
                                 className={`h-full transition-all duration-300 ${
-                                  ersBoostActiveThisLap || ersBoostArmed
-                                    ? 'bg-gradient-to-r from-amber-400 to-[#ff5f8f]'
-                                    : ersBattery >= 25
-                                    ? 'bg-emerald-400'
-                                    : 'bg-[#ff5f8f]'
+                                  playerRaceCar.tireHealth > 55 ? 'bg-[#e6ff55]' : playerRaceCar.tireHealth > 30 ? 'bg-amber-400' : 'bg-[#ff5f8f]'
                                 }`}
-                                style={{ width: `${ersBattery}%` }}
+                                style={{ width: `${playerRaceCar.tireHealth}%` }}
                               />
                             </div>
+                            {catRules.hasTireTemp && (
+                              <div className="flex items-center justify-between text-[10px] font-mono text-[#8e8e9c]">
+                                <span>{getTireTempStatus(tireTempC).detail}</span>
+                                <span>Janela Ideal: 80°C–108°C</span>
+                              </div>
+                            )}
                           </div>
-                          <span className={`text-xs font-bold tabular-nums shrink-0 ${ersBattery >= 25 ? 'text-amber-300' : 'text-[#ff5f8f]'}`}>
-                            {ersBattery}%
-                          </span>
                         </div>
 
-                        <div className="flex items-stretch gap-2">
-                          <button
-                            type="button"
-                            disabled={!ersBoostArmed && ersBattery < 25}
-                            onClick={handleToggleErsBoost}
-                            className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border font-display font-black italic uppercase text-xs transition-all flex items-center justify-center gap-2 ${
-                              !ersBoostArmed && ersBattery < 25
-                                ? 'bg-[#14141c] border-white/5 text-[#8e8e9c]/40 cursor-not-allowed'
-                                : ersBoostArmed
-                                ? 'bg-amber-400 text-black border-white shadow-lg shadow-amber-400/25 cursor-pointer'
-                                : 'bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border-amber-400/50 cursor-pointer'
-                            }`}
-                          >
-                            <Zap className="w-4 h-4 fill-current shrink-0" />
-                            <span className="truncate">
-                              {ersBoostArmed
-                                ? 'BOOST ARMADO (-25% NA PRÓX. VOLTA) · CANCELAR'
-                                : ersBattery < 25
-                                ? 'CARREGANDO ERS (MÍN. 25%)'
-                                : 'USAR BOOST ERS (-25% · 1 VOLTA DE ULTRAPASSAGEM)'}
+                        {/* RITMO UNIFICADO + BOOST ERS TÁTICO (PROGRESSIVO POR CATEGORIA) */}
+                        <div className="bg-[#070709] p-3 rounded-2xl border border-white/10 space-y-2.5">
+                          <div className="flex items-center justify-between text-xs font-mono">
+                            <span className="text-white font-display font-black italic uppercase text-xs flex items-center gap-1.5">
+                              <Flame className="w-3.5 h-3.5 text-[#e6ff55]" />
+                              <span>
+                                RITMO DE PILOTAGEM{' '}
+                                {catRules.hasErs
+                                  ? '& CARGA ERS (F1)'
+                                  : catRules.allowedDrivingStyles.length > 0
+                                  ? `(${catRules.badgeLabel})`
+                                  : `(${catRules.badgeLabel} · EQUILIBRADO FIXO)`}
+                              </span>
                             </span>
-                          </button>
+                            {catRules.hasErs && (
+                              <span className="text-[10px] font-mono text-[#8e8e9c] tabular-nums">
+                                {trackFlagState !== 'green'
+                                  ? 'Recarga SC: +18%/v'
+                                  : drivingStyle === 'conservador'
+                                  ? 'Recarga: +22%/v'
+                                  : drivingStyle === 'equilibrado'
+                                  ? 'Recarga: +8%/v'
+                                  : 'Uso híbrido: -5%/v'}
+                              </span>
+                            )}
+                          </div>
 
-                          <button
-                            type="button"
-                            onClick={handleToggleErsAuto}
-                            title="Quando ligado, o engenheiro dispara o Boost ERS automaticamente em duelos (<1.2s), pneus frios ou nas 3 voltas finais."
-                            className={`min-h-[44px] px-3 py-2 rounded-xl border font-mono text-[11px] font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 ${
-                              ersAutoMode
-                                ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md shadow-[#38bdf8]/20'
-                                : 'bg-[#14141c] text-[#8e8e9c] hover:text-white border-white/10'
-                            }`}
-                          >
-                            <span>🤖 AUTO</span>
-                            <span>{ersAutoMode ? 'ON' : 'OFF'}</span>
-                          </button>
+                          {catRules.allowedDrivingStyles.length > 0 ? (
+                            <div
+                              className={`grid ${
+                                catRules.allowedDrivingStyles.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                              } gap-2`}
+                            >
+                              {([
+                                {
+                                  id: 'conservador',
+                                  label: 'Poupar',
+                                  subPro: '-16% Pneu · +22%/v ERS',
+                                  subStd: '-16% Desgaste · Esfria Pneu',
+                                },
+                                {
+                                  id: 'equilibrado',
+                                  label: 'Normal',
+                                  subPro: 'Equilibrado · +8%/v ERS',
+                                  subStd: 'Ritmo Constante (92°C)',
+                                },
+                                {
+                                  id: 'agressivo',
+                                  label: 'Ataque',
+                                  subPro: 'Rápido · -5%/v ERS · Aquece',
+                                  subStd: '+18% Desgaste · Ataque Máx.',
+                                },
+                              ] as const)
+                                .filter(st => catRules.allowedDrivingStyles.includes(st.id))
+                                .map(st => (
+                                  <button
+                                    key={st.id}
+                                    type="button"
+                                    onClick={() => setDrivingStyle(st.id)}
+                                    className={`min-h-[46px] px-2 py-1.5 rounded-xl text-center cursor-pointer border transition-all flex flex-col items-center justify-center ${
+                                      drivingStyle === st.id
+                                        ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
+                                        : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
+                                    }`}
+                                  >
+                                    <span className="text-xs font-display font-black italic uppercase leading-tight">
+                                      {st.label}
+                                    </span>
+                                    <span className="text-[9px] font-mono leading-tight opacity-80">
+                                      {catRules.hasErs ? st.subPro : st.subStd}
+                                    </span>
+                                  </button>
+                                ))}
+                            </div>
+                          ) : (
+                            <div className="p-2.5 rounded-xl bg-[#14141c] border border-white/10 text-[11px] font-mono text-slate-300 flex items-center justify-between">
+                              <span>Modo Equilibrado Fixo ({catRules.badgeLabel})</span>
+                              <span className="text-[#8e8e9c] text-[10px]">
+                                Controle manual de ritmo desbloqueia na Fórmula 2
+                              </span>
+                            </div>
+                          )}
+
+                          {/* BOTÃO TÁTICO DE ULTRAPASSAGEM ERS (EXCLUSIVO F1) */}
+                          {catRules.hasErs && (
+                            <div className="pt-2 border-t border-white/10 space-y-2">
+                              <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <span className="text-amber-300 font-display font-black italic uppercase text-[11px] flex items-center gap-1 shrink-0">
+                                    <Zap className="w-3.5 h-3.5 text-amber-400" />
+                                    <span>ERS</span>
+                                  </span>
+                                  <div className="flex-1 h-2 bg-[#14141c] rounded-full overflow-hidden border border-white/10">
+                                    <div
+                                      className={`h-full transition-all duration-300 ${
+                                        ersBoostActiveThisLap || ersBoostArmed
+                                          ? 'bg-gradient-to-r from-amber-400 to-[#ff5f8f]'
+                                          : ersBattery >= 25
+                                          ? 'bg-emerald-400'
+                                          : 'bg-[#ff5f8f]'
+                                      }`}
+                                      style={{ width: `${ersBattery}%` }}
+                                    />
+                                  </div>
+                                </div>
+                                <span className={`text-xs font-bold tabular-nums shrink-0 ${ersBattery >= 25 ? 'text-amber-300' : 'text-[#ff5f8f]'}`}>
+                                  {ersBattery}%
+                                </span>
+                              </div>
+
+                              <div className="flex items-stretch gap-2">
+                                <button
+                                  type="button"
+                                  disabled={!ersBoostArmed && ersBattery < 25}
+                                  onClick={handleToggleErsBoost}
+                                  className={`flex-1 min-h-[44px] px-3 py-2 rounded-xl border font-display font-black italic uppercase text-xs transition-all flex items-center justify-center gap-2 ${
+                                    !ersBoostArmed && ersBattery < 25
+                                      ? 'bg-[#14141c] border-white/5 text-[#8e8e9c]/40 cursor-not-allowed'
+                                      : ersBoostArmed
+                                      ? 'bg-amber-400 text-black border-white shadow-lg shadow-amber-400/25 cursor-pointer'
+                                      : 'bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border-amber-400/50 cursor-pointer'
+                                  }`}
+                                >
+                                  <Zap className="w-4 h-4 fill-current shrink-0" />
+                                  <span className="truncate">
+                                    {ersBoostArmed
+                                      ? 'BOOST ARMADO (-25% NA PRÓX. VOLTA) · CANCELAR'
+                                      : ersBattery < 25
+                                      ? 'CARREGANDO ERS (MÍN. 25%)'
+                                      : 'USAR BOOST ERS (-25% · 1 VOLTA DE ULTRAPASSAGEM)'}
+                                  </span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={handleToggleErsAuto}
+                                  title="Quando ligado, o engenheiro dispara o Boost ERS automaticamente em duelos (<1.2s), pneus frios ou nas 3 voltas finais."
+                                  className={`min-h-[44px] px-3 py-2 rounded-xl border font-mono text-[11px] font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 ${
+                                    ersAutoMode
+                                      ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md shadow-[#38bdf8]/20'
+                                      : 'bg-[#14141c] text-[#8e8e9c] hover:text-white border-white/10'
+                                  }`}
+                                >
+                                  <span>🤖 AUTO</span>
+                                  <span>{ersAutoMode ? 'ON' : 'OFF'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    )}
-                  </div>
 
-                  {/* LIVE IN-RACE NEXT PIT STOP TIRE SELECTOR WITH TIRE DRAWINGS & COLORED STRIPES */}
-                  <div className="bg-[#070709] p-3 rounded-2xl border border-white/10 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-white font-display font-black italic uppercase text-xs">
-                        SELECIONAR PNEU PARA O PRÓXIMO PIT STOP:
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${getTireBadgeStyle(nextPitTire)}`}>
-                        <span>Próx. Box: {nextPitTire}</span>
-                      </span>
-                    </div>
+                        {/* LIVE IN-RACE NEXT PIT STOP TIRE SELECTOR & BOX CALL (F3, F2, F1) OR DIRECT SPRINT (KART) */}
+                        {catRules.hasPitStops ? (
+                          <>
+                            <div className="bg-[#070709] p-3 rounded-2xl border border-white/10 space-y-2">
+                              <div className="flex items-center justify-between text-xs font-mono">
+                                <span className="text-white font-display font-black italic uppercase text-xs">
+                                  SELECIONAR PNEU PARA O PRÓXIMO PIT STOP ({catRules.badgeLabel}):
+                                </span>
+                                <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${getTireBadgeStyle(nextPitTire)}`}>
+                                  <span>Próx. Box: {getCategoryTireLabel(nextPitTire, driver.category)}</span>
+                                </span>
+                              </div>
 
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {([
-                        { id: 'Macio' as TireCompound, label: 'Macio', stripe: '0.0 mm', code: 'S', style: 'border-red-500/50 text-red-400' },
-                        { id: 'Médio' as TireCompound, label: 'Médio', stripe: '0.0 mm', code: 'M', style: 'border-[#e6ff55]/50 text-[#e6ff55]' },
-                        { id: 'Duro' as TireCompound, label: 'Duro', stripe: '0.0 mm', code: 'H', style: 'border-slate-300/50 text-white' },
-                        { id: 'Chuva Leve' as TireCompound, label: 'Chuva L.', stripe: '0.5–3.9 mm', code: 'CL', style: 'border-emerald-400/50 text-emerald-300' },
-                        { id: 'Chuva Pesada' as TireCompound, label: 'Chuva P.', stripe: '≥ 4.0 mm', code: 'CP', style: 'border-blue-400/50 text-blue-300' },
-                      ]).map(t => {
-                        const isSelectedNext = nextPitTire === t.id;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => handleSelectNextPitTire(t.id)}
-                            className={`min-h-[84px] p-1.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-between gap-0.5 ${
-                              isSelectedNext
-                                ? 'bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/40 text-white shadow-md scale-[1.02]'
-                                : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white hover:bg-[#191924]'
-                            }`}
-                          >
-                            <TireVector compound={t.id} className="w-10 h-10" />
-                            <span className="text-[10px] font-display font-black italic uppercase leading-tight truncate max-w-full">
-                              {t.label}
-                            </span>
-                            <span className={`text-[8px] font-mono font-bold px-1 rounded border ${t.style}`}>
-                              {t.stripe}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                              <div className={`grid ${tireGridCols} gap-1.5`}>
+                                {allowedLiveTires.map(t => {
+                                  const isSelectedNext = nextPitTire === t.id;
+                                  return (
+                                    <button
+                                      key={t.id}
+                                      type="button"
+                                      onClick={() => handleSelectNextPitTire(t.id)}
+                                      className={`min-h-[84px] p-1.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-between gap-0.5 ${
+                                        isSelectedNext
+                                          ? 'bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/40 text-white shadow-md scale-[1.02]'
+                                          : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white hover:bg-[#191924]'
+                                      }`}
+                                    >
+                                      <TireVector compound={t.id} className="w-10 h-10" />
+                                      <span className="text-[10px] font-display font-black italic uppercase leading-tight truncate max-w-full">
+                                        {t.label}
+                                      </span>
+                                      <span className={`text-[8px] font-mono font-bold px-1 rounded border ${t.style}`}>
+                                        {t.stripe}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
 
-                  {/* Pit Stop Mode & Manual Pit Call */}
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAutoPitMode('conservador')}
-                        className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-mono font-bold cursor-pointer border flex items-center justify-center gap-2 transition-all ${
-                          autoPitMode === 'conservador'
-                            ? 'bg-[#e6ff55]/20 border-[#e6ff55] text-[#e6ff55]'
-                            : 'bg-[#191924] border-white/10 text-[#8e8e9c] hover:text-white'
-                        }`}
-                      >
-                        <Shield className="w-3.5 h-3.5" />
-                        <span>
-                          Box Seguro ({raceMode === 'profissional' && trackFlagState !== 'green' ? '1.5s SC' : '3.0s'})
-                        </span>
-                      </button>
+                            <div className="space-y-2">
+                              {catRules.hasPitModeChoice ? (
+                                <div className="grid grid-cols-2 gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setAutoPitMode('conservador')}
+                                    className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-mono font-bold cursor-pointer border flex items-center justify-center gap-2 transition-all ${
+                                      autoPitMode === 'conservador'
+                                        ? 'bg-[#e6ff55]/20 border-[#e6ff55] text-[#e6ff55]'
+                                        : 'bg-[#191924] border-white/10 text-[#8e8e9c] hover:text-white'
+                                    }`}
+                                  >
+                                    <Shield className="w-3.5 h-3.5" />
+                                    <span>
+                                      Box Seguro ({isScDiscount ? '6.8s SC' : '13.5s'})
+                                    </span>
+                                  </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setAutoPitMode('arriscado')}
-                        className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-mono font-bold cursor-pointer border flex items-center justify-center gap-2 transition-all ${
-                          autoPitMode === 'arriscado'
-                            ? 'bg-[#ff5f8f]/20 border-[#ff5f8f] text-[#ff5f8f]'
-                            : 'bg-[#191924] border-white/10 text-[#8e8e9c] hover:text-white'
-                        }`}
-                      >
-                        <Flame className="w-3.5 h-3.5" />
-                        <span>
-                          Box Rápido ({raceMode === 'profissional' && trackFlagState !== 'green' ? '0.9s SC' : '1.8s'})
-                        </span>
-                      </button>
-                    </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAutoPitMode('arriscado')}
+                                    className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-mono font-bold cursor-pointer border flex items-center justify-center gap-2 transition-all ${
+                                      autoPitMode === 'arriscado'
+                                        ? 'bg-[#ff5f8f]/20 border-[#ff5f8f] text-[#ff5f8f]'
+                                        : 'bg-[#191924] border-white/10 text-[#8e8e9c] hover:text-white'
+                                    }`}
+                                  >
+                                    <Flame className="w-3.5 h-3.5" />
+                                    <span>
+                                      Box Rápido ({isScDiscount ? '5.9s SC' : '11.8s'})
+                                    </span>
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="p-2.5 rounded-xl bg-[#070709] border border-white/10 text-xs font-mono text-slate-300 flex items-center justify-between">
+                                  <span>🔧 Pit Stop Padrão {catRules.badgeLabel}</span>
+                                  <strong className="text-[#e6ff55]">13.5s (Pit Lane + Troca)</strong>
+                                </div>
+                              )}
 
-                    <button
-                      type="button"
-                      onClick={triggerManualPitNow}
-                      disabled={Boolean(playerRaceCar.dnf)}
-                      className={`w-full min-h-[48px] py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-display font-black italic uppercase cursor-pointer border transition-all flex items-center justify-center gap-2 ${
-                        playerRaceCar.dnf
-                          ? 'bg-[#ff5f8f]/20 border-[#ff5f8f]/50 text-[#ff5f8f] cursor-not-allowed'
-                          : forcePitNextLap
-                          ? 'bg-[#ff5f8f] border-white text-black animate-pulse shadow-lg shadow-[#ff5f8f]/30'
-                          : raceMode === 'profissional' && trackFlagState !== 'green'
-                          ? 'bg-amber-400 hover:brightness-110 text-black border-white shadow-lg shadow-amber-400/25'
-                          : 'bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black border-[#e6ff55]/50 text-[#e6ff55]'
-                      }`}
-                    >
-                      <Wrench className="w-4 h-4" />
-                      <span>
-                        {playerRaceCar.dnf
-                          ? `FORA DA PROVA (${playerRaceCar.dnfReason?.toUpperCase() || 'ABANDONO'})`
-                          : forcePitNextLap
-                          ? `BOX AGENDADO P/ PRÓX. VOLTA → ${nextPitTire.toUpperCase()} (CANCELAR)`
-                          : raceMode === 'profissional' && trackFlagState !== 'green'
-                          ? `🚨 JANELA SAFETY CAR (-50% TEMPO) → BOX P/ ${nextPitTire.toUpperCase()}`
-                          : `CHAMAR BOX NA PRÓX. VOLTA (COLOCAR ${nextPitTire.toUpperCase()})`}
-                      </span>
-                    </button>
-                  </div>
+                              <button
+                                type="button"
+                                onClick={triggerManualPitNow}
+                                disabled={Boolean(playerRaceCar.dnf)}
+                                className={`w-full min-h-[48px] py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-display font-black italic uppercase cursor-pointer border transition-all flex items-center justify-center gap-2 ${
+                                  playerRaceCar.dnf
+                                    ? 'bg-[#ff5f8f]/20 border-[#ff5f8f]/50 text-[#ff5f8f] cursor-not-allowed'
+                                    : forcePitNextLap
+                                    ? 'bg-[#ff5f8f] border-white text-black animate-pulse shadow-lg shadow-[#ff5f8f]/30'
+                                    : isScDiscount
+                                    ? 'bg-amber-400 hover:brightness-110 text-black border-white shadow-lg shadow-amber-400/25'
+                                    : 'bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black border-[#e6ff55]/50 text-[#e6ff55]'
+                                }`}
+                              >
+                                <Wrench className="w-4 h-4" />
+                                <span>
+                                  {playerRaceCar.dnf
+                                    ? `FORA DA PROVA (${playerRaceCar.dnfReason?.toUpperCase() || 'ABANDONO'})`
+                                    : forcePitNextLap
+                                    ? `BOX AGENDADO P/ PRÓX. VOLTA → ${getCategoryTireLabel(nextPitTire, driver.category).toUpperCase()} (CANCELAR)`
+                                    : isScDiscount
+                                    ? `🚨 JANELA SAFETY CAR (-50% TEMPO) → BOX P/ ${getCategoryTireLabel(nextPitTire, driver.category).toUpperCase()}`
+                                    : `CHAMAR BOX NA PRÓX. VOLTA (COLOCAR ${getCategoryTireLabel(nextPitTire, driver.category).toUpperCase()})`}
+                                </span>
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="bg-[#070709] p-3.5 rounded-2xl border border-[#e6ff55]/30 space-y-1">
+                            <div className="text-xs font-display font-black italic uppercase text-[#e6ff55]">
+                              🏁 CORRIDA SPRINT DIRETA (KARTING · SEM PIT STOP)
+                            </div>
+                            <p className="text-[11px] font-mono text-slate-300 leading-snug">
+                              No Kart não há parada nos boxes. Os compostos Slick Kart e Chuva Kart são dimensionados para durar toda a corrida mantendo entre 42% e 55% de aderência até a bandeirada.
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             ) : (

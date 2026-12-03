@@ -1,5 +1,5 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Trophy } from 'lucide-react';
+import { Camera, ChevronDown, ChevronUp, Trophy } from 'lucide-react';
 import {
   LiveRaceCar,
   MotorsportCategory,
@@ -38,7 +38,6 @@ interface IsometricRaceCanvasProps {
 // ============================================================================
 const ISO_COS = 0.8660254;
 const ISO_SIN = 0.5;
-const TRACK_HALF_WIDTH = 46;
 const NUM_SPLINE_SAMPLES = 1080;
 const SPRITE_ANGLES = 240;
 const SPRITE_SIZE = 128;
@@ -47,9 +46,95 @@ const CAR_RENDER_SCALE = 0.56;
 const ZOOM_PRESETS = [0.85, 1.15, 1.48] as const;
 const ZOOM_LABELS = ['AMPLO', 'MÉDIO', 'PERTO'] as const;
 
-const CAR_SAFE_LEN = 26;
-const CAR_SAFE_WID = 13.8;
-const MAX_LANE_OFFSET = TRACK_HALF_WIDTH - 9;
+interface CategoryScaleConfig {
+  trackHalfWidth: number;
+  maxLaneOffset: number;
+  carSafeLen: number;
+  carSafeWid: number;
+}
+
+function getCategoryScaleConfig(category: MotorsportCategory): CategoryScaleConfig {
+  if (category === 'kart') {
+    return {
+      trackHalfWidth: 37,
+      maxLaneOffset: 29,
+      carSafeLen: 21.0,
+      carSafeWid: 12.2,
+    };
+  }
+  if (category === 'f3') {
+    return {
+      trackHalfWidth: 45,
+      maxLaneOffset: 36,
+      carSafeLen: 24.5,
+      carSafeWid: 13.0,
+    };
+  }
+  if (category === 'f2') {
+    return {
+      trackHalfWidth: 46,
+      maxLaneOffset: 37,
+      carSafeLen: 26.0,
+      carSafeWid: 13.6,
+    };
+  }
+  return {
+    trackHalfWidth: 48,
+    maxLaneOffset: 39,
+    carSafeLen: 28.0,
+    carSafeWid: 14.4,
+  };
+}
+
+function getTargetTrackLength(circuitKey: string, category: MotorsportCategory): number {
+  if (category === 'kart') {
+    const kartLengths: Record<string, number> = {
+      lonato: 3650,
+      zuera: 3900,
+      kristianstad: 3750,
+      genk: 3950,
+      interlagos_kart: 4100,
+    };
+    return kartLengths[circuitKey] ?? 3850;
+  }
+  if (category === 'f3') {
+    const f3Lengths: Record<string, number> = {
+      monaco: 5000,
+      interlagos: 5200,
+      bahrain: 5350,
+      silverstone: 5550,
+      monza: 5500,
+    };
+    return f3Lengths[circuitKey] ?? 5250;
+  }
+  if (category === 'f2') {
+    const f2Lengths: Record<string, number> = {
+      monaco: 5200,
+      canada: 5300,
+      interlagos: 5400,
+      bahrain: 5550,
+      austin: 5600,
+      monza: 5650,
+      silverstone: 5700,
+      spa: 5800,
+    };
+    return f2Lengths[circuitKey] ?? 5500;
+  }
+  const f1Lengths: Record<string, number> = {
+    monaco: 5850,
+    canada: 5950,
+    interlagos: 6150,
+    abudhabi: 6350,
+    singapore: 6400,
+    bahrain: 6400,
+    austin: 6450,
+    suzuka: 6650,
+    monza: 6700,
+    silverstone: 6800,
+    spa: 7200,
+  };
+  return f1Lengths[circuitKey] ?? 6400;
+}
 
 type CircuitTheme = 'grass' | 'desert' | 'street';
 
@@ -104,16 +189,53 @@ function hashString(str: string): number {
 
 function getTeamLiveryPalette(primary: string, teamId: string): { secondary: string; accent: string } {
   const id = teamId.toLowerCase();
-  if (id.includes('redbull')) return { secondary: '#111827', accent: '#facc15' };
+  // F1 (10 teams)
+  if (id.includes('redbull')) return { secondary: '#0b1120', accent: '#facc15' };
   if (id.includes('ferrari')) return { secondary: '#111827', accent: '#facc15' };
-  if (id.includes('mclaren')) return { secondary: '#1e293b', accent: '#38bdf8' };
-  if (id.includes('mercedes')) return { secondary: '#1f2937', accent: '#5eead4' };
-  if (id.includes('aston')) return { secondary: '#111827', accent: '#bef264' };
-  if (id.includes('alpine')) return { secondary: '#ec4899', accent: '#f472b6' };
+  if (id.includes('mclaren')) return { secondary: '#0f172a', accent: '#38bdf8' };
+  if (id.includes('mercedes')) return { secondary: '#090d16', accent: '#2dd4bf' };
+  if (id.includes('aston')) return { secondary: '#052e16', accent: '#bef264' };
+  if (id.includes('alpine')) return { secondary: '#db2777', accent: '#38bdf8' };
   if (id.includes('vcarb')) return { secondary: '#f8fafc', accent: '#ef4444' };
-  if (id.includes('williams')) return { secondary: '#0f172a', accent: '#60a5fa' };
+  if (id.includes('williams')) return { secondary: '#0c1938', accent: '#38bdf8' };
   if (id.includes('haas')) return { secondary: '#111827', accent: '#ef4444' };
-  if (id.includes('sauber')) return { secondary: '#111827', accent: '#bef264' };
+  if (id.includes('sauber')) return { secondary: '#090d16', accent: '#4ade80' };
+
+  // F2 (10 teams)
+  if (id === 'prema-f2') return { secondary: '#f8fafc', accent: '#16a34a' };
+  if (id === 'art-f2') return { secondary: '#111827', accent: '#ef4444' };
+  if (id === 'dams-f2') return { secondary: '#1e3a8a', accent: '#38bdf8' };
+  if (id === 'mp-f2') return { secondary: '#1e293b', accent: '#fb923c' };
+  if (id === 'campos-f2') return { secondary: '#111827', accent: '#dc2626' };
+  if (id === 'invicta-f2') return { secondary: '#111827', accent: '#fde047' };
+  if (id === 'hitech-f2') return { secondary: '#0f172a', accent: '#ef4444' };
+  if (id === 'rodin-f2') return { secondary: '#090d16', accent: '#22d3ee' };
+  if (id === 'trident-f2') return { secondary: '#1e3a8a', accent: '#facc15' };
+  if (id === 'var-f2') return { secondary: '#111827', accent: '#fb923c' };
+
+  // F3 (10 teams)
+  if (id === 'prema-f3') return { secondary: '#f8fafc', accent: '#22c55e' };
+  if (id === 'trident-f3') return { secondary: '#0f172a', accent: '#ef4444' };
+  if (id === 'art-f3') return { secondary: '#1f2937', accent: '#dc2626' };
+  if (id === 'campos-f3') return { secondary: '#1e293b', accent: '#ef4444' };
+  if (id === 'hitech-f3') return { secondary: '#1e3a8a', accent: '#f8fafc' };
+  if (id === 'mp-f3') return { secondary: '#0f172a', accent: '#fdba74' };
+  if (id === 'var-f3') return { secondary: '#111827', accent: '#f97316' };
+  if (id === 'rodin-f3') return { secondary: '#111827', accent: '#f43f5e' };
+  if (id === 'aix-f3') return { secondary: '#111827', accent: '#a3e635' };
+  if (id === 'jenzer-f3') return { secondary: '#eff6ff', accent: '#ef4444' };
+
+  // Kart (10 teams)
+  if (id.includes('tonykart')) return { secondary: '#f8fafc', accent: '#dc2626' };
+  if (id.includes('birel')) return { secondary: '#f8fafc', accent: '#111827' };
+  if (id.includes('crg')) return { secondary: '#111827', accent: '#f97316' };
+  if (id.includes('kosmic')) return { secondary: '#ec4899', accent: '#f8fafc' };
+  if (id.includes('kartrepublic')) return { secondary: '#111827', accent: '#ef4444' };
+  if (id.includes('parolin')) return { secondary: '#f8fafc', accent: '#16a34a' };
+  if (id.includes('exprit')) return { secondary: '#f97316', accent: '#f8fafc' };
+  if (id.includes('sodi')) return { secondary: '#0f172a', accent: '#3b82f6' };
+  if (id.includes('intrepid')) return { secondary: '#111827', accent: '#facc15' };
+  if (id.includes('maranello')) return { secondary: '#facc15', accent: '#111827' };
 
   const hex = primary.replace('#', '');
   if (hex.length !== 6) return { secondary: '#111827', accent: '#facc15' };
@@ -163,10 +285,10 @@ function parseGapToSeconds(gapStr?: string): number | null {
 }
 
 function getDefaultReferenceLapSeconds(category: MotorsportCategory): number {
-  if (category === 'kart') return 55.0;
-  if (category === 'f3') return 79.0;
-  if (category === 'f2') return 91.0;
-  return 82.0;
+  if (category === 'kart') return 52.0;
+  if (category === 'f3') return 92.0;
+  if (category === 'f2') return 85.0;
+  return 78.0;
 }
 
 // ============================================================================
@@ -508,7 +630,12 @@ interface BuiltTrackData {
   circuitKey: string;
   theme: CircuitTheme;
   samples: TrackSample[];
+  cumTime: number[];
   totalTrackLength: number;
+  trackHalfWidth: number;
+  maxLaneOffset: number;
+  carSafeLen: number;
+  carSafeWid: number;
   finishLineIdx: number;
   finishLineT: number;
   pitSide: 1 | -1;
@@ -597,6 +724,47 @@ function buildTrackDataForCircuit(
     controlPoints = CIRCUIT_WAYPOINTS.interlagos;
   }
 
+  const { trackHalfWidth, maxLaneOffset, carSafeLen, carSafeWid } = getCategoryScaleConfig(category);
+  const targetTrackLength = getTargetTrackLength(circuitKey, category);
+
+  // 0. Normalize waypoint scale around centroid so every circuit hits its category/circuit target perimeter
+  {
+    const nRaw = controlPoints.length;
+    const probeCount = 240;
+    let rawPerim = 0;
+    let prevPt: { x: number; y: number } | null = null;
+    let firstPt: { x: number; y: number } | null = null;
+    let sumX = 0;
+    let sumY = 0;
+    for (let i = 0; i < probeCount; i++) {
+      const u = (i / probeCount) * nRaw;
+      const seg = Math.floor(u) % nRaw;
+      const localT = u - Math.floor(u);
+      const pt = catmullRom(
+        controlPoints[(seg - 1 + nRaw) % nRaw],
+        controlPoints[seg],
+        controlPoints[(seg + 1) % nRaw],
+        controlPoints[(seg + 2) % nRaw],
+        localT
+      );
+      sumX += pt.x;
+      sumY += pt.y;
+      if (!firstPt) firstPt = pt;
+      if (prevPt) rawPerim += Math.hypot(pt.x - prevPt.x, pt.y - prevPt.y);
+      prevPt = pt;
+    }
+    if (prevPt && firstPt) {
+      rawPerim += Math.hypot(firstPt.x - prevPt.x, firstPt.y - prevPt.y);
+    }
+    const rawCx = sumX / probeCount;
+    const rawCy = sumY / probeCount;
+    const scaleFactor = targetTrackLength / Math.max(200, rawPerim);
+    controlPoints = controlPoints.map((pt) => ({
+      x: (pt.x - rawCx) * scaleFactor,
+      y: (pt.y - rawCy) * scaleFactor,
+    }));
+  }
+
   const samples: TrackSample[] = [];
   const n = controlPoints.length;
 
@@ -632,7 +800,6 @@ function buildTrackDataForCircuit(
     maxX = -Infinity,
     minY = Infinity,
     maxY = -Infinity;
-  let signedArea2 = 0;
 
   for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
     const prev = samples[(i - 1 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
@@ -656,14 +823,11 @@ function buildTrackDataForCircuit(
     if (curr.x > maxX) maxX = curr.x;
     if (curr.y < minY) minY = curr.y;
     if (curr.y > maxY) maxY = curr.y;
-
-    signedArea2 += curr.x * next.y - next.x * curr.y;
   }
   const totalTrackLength =
     accumDist + Math.hypot(samples[0].x - samples[NUM_SPLINE_SAMPLES - 1].x, samples[0].y - samples[NUM_SPLINE_SAMPLES - 1].y);
 
-  // Shoe-lace orientation: if signedArea2 < 0 (CCW in screen coords), left normal (nx, ny) points OUTWARD
-  // Specifically, test midpoint of main straight against polygon centroid to be 100% certain:
+  // Test midpoint of main straight against polygon centroid to guarantee outward/inward normal orientation
   const centerX = (minX + maxX) * 0.5;
   const centerY = (minY + maxY) * 0.5;
   const straightTest = samples[40];
@@ -678,7 +842,10 @@ function buildTrackDataForCircuit(
     samples[i].curvature = prev.tx * next.ty - prev.ty * next.tx;
   }
 
-  // 4. Ideal Racing Line (Out -> Apex -> Out, 16-pass circular smoothing)
+  // 4. Ideal Racing Line (Out -> Apex -> Out, scaled to trackHalfWidth, 16-pass circular smoothing)
+  const apexLat = trackHalfWidth * 0.65;
+  const entryExitLat = trackHalfWidth * 0.58;
+  const idealClamp = trackHalfWidth * 0.7;
   const rawIdeal = new Array<number>(NUM_SPLINE_SAMPLES).fill(0);
   for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
     const currC = samples[i].curvature;
@@ -688,21 +855,21 @@ function buildTrackDataForCircuit(
     let target = 0;
     if (Math.abs(currC) > 0.14) {
       const apexStrength = Math.min(1, (Math.abs(currC) - 0.1) / 0.45);
-      target += Math.sign(currC) * 30 * apexStrength;
+      target += Math.sign(currC) * apexLat * apexStrength;
     }
     if (Math.abs(aheadC) > 0.18) {
       const entryStrength =
         Math.min(1, (Math.abs(aheadC) - 0.16) / 0.45) *
         (1 - Math.min(1, Math.abs(currC) / 0.35));
-      target -= Math.sign(aheadC) * 27 * entryStrength;
+      target -= Math.sign(aheadC) * entryExitLat * entryStrength;
     }
     if (Math.abs(behindC) > 0.18) {
       const exitStrength =
         Math.min(1, (Math.abs(behindC) - 0.16) / 0.45) *
         (1 - Math.min(1, Math.abs(currC) / 0.35));
-      target -= Math.sign(behindC) * 27 * exitStrength;
+      target -= Math.sign(behindC) * entryExitLat * exitStrength;
     }
-    rawIdeal[i] = Math.max(-32, Math.min(32, target));
+    rawIdeal[i] = Math.max(-idealClamp, Math.min(idealClamp, target));
   }
 
   let smoothed = rawIdeal;
@@ -721,15 +888,17 @@ function buildTrackDataForCircuit(
     samples[i].idealLane = smoothed[i];
   }
 
-  // 5. Corner grip & reverse braking speed profile
+  // 5. Scale-invariant Corner Grip + Reverse Braking + Forward Acceleration Speed Profile
+  // Calibrated so open/fast corners keep >= 70% of MAX_TRACK_SPEED and tight hairpins keep >= 30% of MAX_TRACK_SPEED
   const racePts = samples.map((s) => ({
     x: s.x + s.nx * s.idealLane,
     y: s.y + s.ny * s.idealLane,
   }));
   const vGrip = new Array<number>(NUM_SPLINE_SAMPLES);
-  const MAX_TRACK_SPEED = 254;
-  const MIN_CORNER_SPEED = 174;
-  const MAX_LAT_ACCEL = 278;
+  const MAX_TRACK_SPEED = 285;
+  const OPEN_CORNER_MIN_SPEED = MAX_TRACK_SPEED * 0.72; // >= 70% of max speed in open/medium curves
+  const TIGHT_CORNER_MIN_SPEED = MAX_TRACK_SPEED * 0.33; // >= 30% of max speed in tightest hairpins
+  const scaleNorm = 3200 / Math.max(1000, totalTrackLength);
 
   for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
     const pPrev = racePts[(i - 10 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
@@ -743,21 +912,52 @@ function buildTrackDataForCircuit(
     const l2 = Math.hypot(v2x, v2y) || 1;
     const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (l1 * l2)));
     const angle = Math.acos(dot);
-    const kappa = angle / Math.max(1, (l1 + l2) * 0.5);
-    const limitV = kappa > 0.0005 ? Math.sqrt(MAX_LAT_ACCEL / kappa) : MAX_TRACK_SPEED;
-    vGrip[i] = Math.max(MIN_CORNER_SPEED, Math.min(MAX_TRACK_SPEED, limitV));
+
+    // Combine local racing-line deflection angle and sample curvature for scale-invariant severity
+    const absCurv = Math.max(Math.abs(samples[i].curvature), angle * 0.85);
+
+    let targetV = MAX_TRACK_SPEED;
+    if (absCurv <= 0.08) {
+      // Straight or flat-out kink: 100% speed
+      targetV = MAX_TRACK_SPEED;
+    } else if (absCurv <= 0.36) {
+      // Open / medium-speed corners: smooth interpolation between 100% and 72% (>= 70% of max speed)
+      const u = (absCurv - 0.08) / (0.36 - 0.08);
+      const smoothU = u * u * (3 - 2 * u);
+      targetV = MAX_TRACK_SPEED - smoothU * (MAX_TRACK_SPEED - OPEN_CORNER_MIN_SPEED);
+    } else {
+      // Tight corners / chicanes / hairpins: smooth interpolation from 72% down to 33% (>= 30% of max speed)
+      const u = Math.min(1, (absCurv - 0.36) / (0.78 - 0.36));
+      const smoothU = u * u * (3 - 2 * u);
+      targetV = OPEN_CORNER_MIN_SPEED - smoothU * (OPEN_CORNER_MIN_SPEED - TIGHT_CORNER_MIN_SPEED);
+    }
+
+    vGrip[i] = Math.max(TIGHT_CORNER_MIN_SPEED, Math.min(MAX_TRACK_SPEED, targetV));
   }
 
   const vProfile = vGrip.slice();
-  const MAX_BRAKE_DECEL = 240;
-  const avgDs = totalTrackLength / NUM_SPLINE_SAMPLES;
-  for (let pass = 0; pass < 2; pass++) {
+  const MAX_BRAKE_DECEL = 310;
+  const MAX_ACCEL = 215;
+  const normDs = (totalTrackLength / NUM_SPLINE_SAMPLES) * scaleNorm;
+
+  // Reverse braking pass (slow down progressively before corner entry)
+  for (let pass = 0; pass < 3; pass++) {
     for (let i = NUM_SPLINE_SAMPLES - 1; i >= 0; i--) {
       const nextIdx = (i + 1) % NUM_SPLINE_SAMPLES;
       const maxApproachV = Math.sqrt(
-        vProfile[nextIdx] * vProfile[nextIdx] + 2 * MAX_BRAKE_DECEL * avgDs
+        vProfile[nextIdx] * vProfile[nextIdx] + 2 * MAX_BRAKE_DECEL * normDs
       );
       if (vProfile[i] > maxApproachV) vProfile[i] = maxApproachV;
+    }
+  }
+  // Forward acceleration pass (accelerate smoothly out of corners onto straights)
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
+      const prevIdx = (i - 1 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+      const maxExitV = Math.sqrt(
+        vProfile[prevIdx] * vProfile[prevIdx] + 2 * MAX_ACCEL * normDs
+      );
+      if (vProfile[i] > maxExitV) vProfile[i] = maxExitV;
     }
   }
   for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
@@ -765,8 +965,30 @@ function buildTrackDataForCircuit(
     for (let k = -4; k <= 4; k++) {
       sum += vProfile[(i + k + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
     }
-    samples[i].idealSpeed = sum / 9;
+    samples[i].idealSpeed = Math.max(TIGHT_CORNER_MIN_SPEED, Math.min(MAX_TRACK_SPEED, sum / 9));
   }
+
+  // Finish line anchor (also used as t=0 anchor for cumTime)
+  const finishLineIdx = 38;
+  const finishLineT = finishLineIdx / NUM_SPLINE_SAMPLES;
+
+  // 5b. Precompute normalized cumulative time table (dt = segmentLength / idealSpeed)
+  const cumTime = new Array<number>(NUM_SPLINE_SAMPLES + 1);
+  cumTime[0] = 0;
+  let accumTime = 0;
+  for (let step = 0; step < NUM_SPLINE_SAMPLES; step++) {
+    const idx0 = (finishLineIdx + step) % NUM_SPLINE_SAMPLES;
+    const idx1 = (idx0 + 1) % NUM_SPLINE_SAMPLES;
+    const segLen = Math.hypot(samples[idx1].x - samples[idx0].x, samples[idx1].y - samples[idx0].y);
+    const segSpeed = Math.max(50, (samples[idx0].idealSpeed + samples[idx1].idealSpeed) * 0.5);
+    accumTime += segLen / segSpeed;
+    cumTime[step + 1] = accumTime;
+  }
+  const totalNormTime = Math.max(1e-6, accumTime);
+  for (let step = 1; step < NUM_SPLINE_SAMPLES; step++) {
+    cumTime[step] /= totalNormTime;
+  }
+  cumTime[NUM_SPLINE_SAMPLES] = 1;
 
   // Helper to ensure props never overlap another part of the track
   const getMinDistToTrackCenter = (wx: number, wy: number) => {
@@ -806,9 +1028,9 @@ function buildTrackDataForCircuit(
       if (len > 16) {
         // Only add gravel if the outer runoff has room away from other corners
         const midS = samples[Math.floor((cornerStart + i) * 0.5) % NUM_SPLINE_SAMPLES];
-        const testX = midS.x + midS.nx * -cornerSign * (TRACK_HALF_WIDTH + 26);
-        const testY = midS.y + midS.ny * -cornerSign * (TRACK_HALF_WIDTH + 26);
-        if (theme !== 'street' && getMinDistToTrackCenter(testX, testY) > TRACK_HALF_WIDTH + 14) {
+        const testX = midS.x + midS.nx * -cornerSign * (trackHalfWidth + 26);
+        const testY = midS.y + midS.ny * -cornerSign * (trackHalfWidth + 26);
+        if (theme !== 'street' && getMinDistToTrackCenter(testX, testY) > trackHalfWidth + 14) {
           gravelZones.push({ start: cornerStart, end: i, side: -cornerSign });
         }
         brakingZones.push({
@@ -822,17 +1044,15 @@ function buildTrackDataForCircuit(
 
   // 7. Build Circuit-Specific 3D Track Props (Gantry, Pit Lane/Wall/Garages, Tower, Jumbotron, Grandstands, Barriers, Trees, Skyline)
   const props: TrackProp[] = [];
-  const finishLineIdx = 38;
-  const finishLineT = finishLineIdx / NUM_SPLINE_SAMPLES;
 
   // Determine Pit Side: prefer inwardSide along main straight if clear, else outwardSide
   const checkPitClearance = (side: 1 | -1) => {
     let ok = 0;
     for (let idx = 8; idx <= 88; idx += 16) {
       const s = samples[idx % NUM_SPLINE_SAMPLES];
-      const wx = s.x + s.nx * side * (TRACK_HALF_WIDTH + 54);
-      const wy = s.y + s.ny * side * (TRACK_HALF_WIDTH + 54);
-      if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 34) ok++;
+      const wx = s.x + s.nx * side * (trackHalfWidth + 54);
+      const wy = s.y + s.ny * side * (trackHalfWidth + 54);
+      if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 34) ok++;
     }
     return ok;
   };
@@ -858,9 +1078,9 @@ function buildTrackDataForCircuit(
   // 7.2 Pit Wall & Engineers along Main Straight
   for (let idx = pitStartIdx + 6; idx <= pitEndIdx - 8; idx += 16) {
     const s = samples[idx % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (TRACK_HALF_WIDTH + 9);
-    const wy = s.y + s.ny * pitSide * (TRACK_HALF_WIDTH + 9);
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 5) {
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 9);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 9);
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 5) {
       props.push({
         type: 'pit_wall',
         wx,
@@ -882,9 +1102,9 @@ function buildTrackDataForCircuit(
   let gIdx = 0;
   for (let idx = pitStartIdx + 8; idx <= pitEndIdx - 12; idx += 22) {
     const s = samples[idx % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (TRACK_HALF_WIDTH + 54);
-    const wy = s.y + s.ny * pitSide * (TRACK_HALF_WIDTH + 54);
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 34) {
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 54);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 54);
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 34) {
       props.push({
         type: 'pit_garage',
         wx,
@@ -904,9 +1124,9 @@ function buildTrackDataForCircuit(
   const towerCandidates = [finishLineIdx + 28, finishLineIdx + 55, finishLineIdx - 24];
   for (const tIdx of towerCandidates) {
     const s = samples[(tIdx + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (TRACK_HALF_WIDTH + 30);
-    const wy = s.y + s.ny * pitSide * (TRACK_HALF_WIDTH + 30);
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 20) {
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 30);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 30);
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 20) {
       props.push({ type: 'scoring_tower', wx, wy });
       break;
     }
@@ -915,9 +1135,9 @@ function buildTrackDataForCircuit(
   // 7.5 Jumbotron Screen along Sector 1/2
   for (let probe = 150; probe < 420; probe += 28) {
     const s = samples[probe % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * outwardSide * (TRACK_HALF_WIDTH + 48);
-    const wy = s.y + s.ny * outwardSide * (TRACK_HALF_WIDTH + 48);
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 34) {
+    const wx = s.x + s.nx * outwardSide * (trackHalfWidth + 48);
+    const wy = s.y + s.ny * outwardSide * (trackHalfWidth + 48);
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 34) {
       props.push({ type: 'jumbotron', wx, wy, tx: s.tx, ty: s.ty });
       break;
     }
@@ -926,9 +1146,9 @@ function buildTrackDataForCircuit(
   // 7.6 Team Motorhomes behind Pit Garages
   for (let k = 0; k < 4; k++) {
     const s = samples[(pitStartIdx + 12 + k * 20) % NUM_SPLINE_SAMPLES];
-    const wx = s.x + s.nx * pitSide * (TRACK_HALF_WIDTH + 102);
-    const wy = s.y + s.ny * pitSide * (TRACK_HALF_WIDTH + 102);
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 56) {
+    const wx = s.x + s.nx * pitSide * (trackHalfWidth + 102);
+    const wy = s.y + s.ny * pitSide * (trackHalfWidth + 102);
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 56) {
       props.push({
         type: 'motorhome',
         wx,
@@ -946,10 +1166,10 @@ function buildTrackDataForCircuit(
 
   const tryPlaceGrandstand = (idx: number, side: 1 | -1, roofColor: string) => {
     const s = samples[(idx + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
-    const dist = TRACK_HALF_WIDTH + 44;
+    const dist = trackHalfWidth + 44;
     const wx = s.x + s.nx * side * dist;
     const wy = s.y + s.ny * side * dist;
-    if (getMinDistToTrackCenter(wx, wy) <= TRACK_HALF_WIDTH + 30) return false;
+    if (getMinDistToTrackCenter(wx, wy) <= trackHalfWidth + 30) return false;
     // Ensure it doesn't overlap another grandstand
     for (const prev of placedStandCoords) {
       if (Math.hypot(prev.wx - wx, prev.wy - wy) < 58) return false;
@@ -995,10 +1215,10 @@ function buildTrackDataForCircuit(
     const step = 7;
     for (let idx = gz.start; idx <= gz.end; idx += step) {
       const s = samples[idx % NUM_SPLINE_SAMPLES];
-      const dist = TRACK_HALF_WIDTH + 34;
+      const dist = trackHalfWidth + 34;
       const wx = s.x + s.nx * gz.side * dist;
       const wy = s.y + s.ny * gz.side * dist;
-      if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 20) {
+      if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 20) {
         props.push({
           type: Math.floor(idx / step) % 3 === 0 ? 'tecpro' : 'tire_barrier',
           wx,
@@ -1017,10 +1237,10 @@ function buildTrackDataForCircuit(
     const inPitWindow = idx >= pitStartIdx - 4 && idx <= pitEndIdx + 6;
     for (const side of [-1, 1] as const) {
       if (side === pitSide && inPitWindow) continue;
-      const dist = TRACK_HALF_WIDTH + (theme === 'street' ? 10 : 14);
+      const dist = trackHalfWidth + (theme === 'street' ? 10 : 14);
       const wx = s.x + s.nx * side * dist;
       const wy = s.y + s.ny * side * dist;
-      if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 7) {
+      if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 7) {
         const isFence = theme === 'street' ? idx % 14 === 0 : idx % 28 === 0;
         props.push({
           type: isFence ? 'catch_fence' : 'concrete_wall',
@@ -1040,22 +1260,28 @@ function buildTrackDataForCircuit(
     for (let k = 0; k < 3; k++) {
       const idx = (bz.start + k * 9) % NUM_SPLINE_SAMPLES;
       const s = samples[idx];
-      const wx = s.x + s.nx * outwardSide * (TRACK_HALF_WIDTH + 10);
-      const wy = s.y + s.ny * outwardSide * (TRACK_HALF_WIDTH + 10);
-      if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 5) {
+      const wx = s.x + s.nx * outwardSide * (trackHalfWidth + 10);
+      const wy = s.y + s.ny * outwardSide * (trackHalfWidth + 10);
+      if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 5) {
         props.push({ type: 'brake_board', wx, wy, label: labels[k] });
       }
     }
   }
 
-  // 7.11 Trees around circuit perimeter (skip dense trees on desert/street circuits)
-  const treeCount = theme === 'desert' ? 18 : theme === 'street' ? 32 : 90;
+  // 7.11 Trees around circuit perimeter (radius scaled dynamically to track bounds)
+  const trackRadiusScale = Math.max(1, Math.max(maxX - minX, maxY - minY) / 1100);
+  const treeCount =
+    theme === 'desert'
+      ? Math.round(18 * trackRadiusScale)
+      : theme === 'street'
+      ? Math.round(32 * trackRadiusScale)
+      : Math.round(95 * trackRadiusScale);
   for (let k = 0; k < treeCount; k++) {
     const angle = (k * 137.508 * Math.PI) / 180;
-    const radius = 340 + ((k * 73) % 540);
-    const wx = centerX + Math.cos(angle) * radius * 1.25;
-    const wy = centerY + Math.sin(angle) * radius * 0.95;
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 76) {
+    const radius = (320 + ((k * 73) % 560)) * trackRadiusScale;
+    const wx = centerX + Math.cos(angle) * radius * 1.15;
+    const wy = centerY + Math.sin(angle) * radius * 0.92;
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 76) {
       let overlapsStand = false;
       for (const st of placedStandCoords) {
         if (Math.hypot(st.wx - wx, st.wy - wy) < 48) {
@@ -1077,11 +1303,11 @@ function buildTrackDataForCircuit(
   }
 
   // 7.12 Distant City Skyline Buildings
-  const cityCount = theme === 'street' ? 22 : 14;
+  const cityCount = theme === 'street' ? 26 : 16;
   for (let k = 0; k < cityCount; k++) {
     const wx = minX - 240 + k * ((maxX - minX + 480) / cityCount);
     const wy = minY - (theme === 'street' ? 230 : 340) - (k % 3) * 48;
-    if (getMinDistToTrackCenter(wx, wy) > TRACK_HALF_WIDTH + 90) {
+    if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 90) {
       props.push({
         type: 'city_building',
         wx,
@@ -1098,7 +1324,12 @@ function buildTrackDataForCircuit(
     circuitKey,
     theme,
     samples,
+    cumTime,
     totalTrackLength,
+    trackHalfWidth,
+    maxLaneOffset,
+    carSafeLen,
+    carSafeWid,
     finishLineIdx,
     finishLineT,
     pitSide,
@@ -1110,6 +1341,39 @@ function buildTrackDataForCircuit(
     props,
     bounds: { minX, maxX, minY, maxY },
   };
+}
+
+function timeFractionToSplineT(
+  cumTime: number[],
+  finishLineIdx: number,
+  timeFrac: number
+): number {
+  const u = ((timeFrac % 1) + 1) % 1;
+  let lo = 0;
+  let hi = NUM_SPLINE_SAMPLES;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumTime[mid] <= u) lo = mid;
+    else hi = mid;
+  }
+  const t0 = cumTime[lo];
+  const t1 = cumTime[lo + 1];
+  const frac = t1 > t0 ? (u - t0) / (t1 - t0) : 0;
+  const stepF = lo + frac;
+  return ((((finishLineIdx + stepF) / NUM_SPLINE_SAMPLES) % 1) + 1) % 1;
+}
+
+function splineTToTimeFraction(
+  cumTime: number[],
+  finishLineIdx: number,
+  t: number
+): number {
+  const stepF =
+    (((t * NUM_SPLINE_SAMPLES - finishLineIdx) % NUM_SPLINE_SAMPLES) + NUM_SPLINE_SAMPLES) %
+    NUM_SPLINE_SAMPLES;
+  const i0 = Math.floor(stepF) % NUM_SPLINE_SAMPLES;
+  const frac = stepF - Math.floor(stepF);
+  return cumTime[i0] + (cumTime[i0 + 1] - cumTime[i0]) * frac;
 }
 
 function getSampleAtT(samples: TrackSample[], t: number): TrackSample {
@@ -1873,6 +2137,14 @@ export const IsometricRaceCanvas = React.memo(
       }
     }, [cameraTarget, playerDriverName]);
 
+    useEffect(() => {
+      if (!playerDriverName) return;
+      const exists = racePositions.some((c) => c.driverName === focusedDriverName);
+      if (!focusedDriverName || !exists) {
+        setFocusedDriverName(playerDriverName);
+      }
+    }, [playerDriverName, racePositions, focusedDriverName]);
+
     const teamColorMap = useMemo(() => {
       const map = new Map<string, string>();
       for (let i = 0; i < teams.length; i++) {
@@ -2020,7 +2292,12 @@ export const IsometricRaceCanvas = React.memo(
       const td = trackDataRef.current;
       const {
         samples,
+        cumTime,
         totalTrackLength,
+        trackHalfWidth,
+        maxLaneOffset,
+        carSafeLen,
+        carSafeWid,
         finishLineIdx,
         finishLineT,
         pitSide,
@@ -2050,8 +2327,8 @@ export const IsometricRaceCanvas = React.memo(
       const isHeavyRain = weather === 'Chuva Pesada' || weather === 'Chuva';
 
       // =========================================================================
-      // STEP 1: UPDATE CARS WITH REALISTIC TIME-PROPORTIONAL TRACK DISTANCES
-      //   (1 full lap = referenceLapSeconds; a 10s gap on a 60s lap = 10/60 of track!)
+      // STEP 1: UPDATE CARS WITH REALISTIC TIME-PROPORTIONAL DISTANCES & ORGANIC SPEED PROFILE
+      //   (1 full lap = referenceLapSeconds; cumTime maps linear lapProgress to brake/accel spline t)
       // =========================================================================
       const refLapSec =
         liveCars.find((c) => typeof c.referenceLapSeconds === 'number' && c.referenceLapSeconds > 15)
@@ -2092,11 +2369,14 @@ export const IsometricRaceCanvas = React.memo(
         const existing = statesMap.get(car.driverName);
         if (car.dnf) {
           const frozenOffset = existing
-            ? Math.max(0, (((finishLineT + lapProgress - existing.t) % 1) + 1) % 1)
-            : ((car.prevGapSeconds ?? car.gapSeconds ?? car.pos * 0.5) / refLapSec);
+            ? Math.max(
+                0,
+                (((lapProgress - splineTToTimeFraction(cumTime, finishLineIdx, existing.t)) % 1) + 1) % 1
+              )
+            : (car.prevGapSeconds ?? car.gapSeconds ?? car.pos * 0.5) / refLapSec;
           const frozenT = existing
             ? existing.t
-            : (((finishLineT - frozenOffset) % 1) + 1) % 1;
+            : timeFractionToSplineT(cumTime, finishLineIdx, -frozenOffset);
           return {
             car,
             startOffset: frozenOffset,
@@ -2109,8 +2389,17 @@ export const IsometricRaceCanvas = React.memo(
         const { startGap, endGap } = resolveCarGapsSec(car);
         const startOffset = startGap / refLapSec;
         const endOffset = endGap / refLapSec;
-        const currentOffset = startOffset + (endOffset - startOffset) * lapProgress;
-        const t = (((finishLineT + lapProgress - currentOffset) % 1) + 1) % 1;
+        const isOvertakingOrGaining =
+          flagState !== 'sc' &&
+          !car.inPit &&
+          (endOffset < startOffset || (car.prevPos || car.pos) > car.pos);
+        // Brief slipstream acceleration burst during the lap when closing in / overtaking from behind
+        const effProgress = isOvertakingOrGaining
+          ? Math.min(1, lapProgress + Math.sin(lapProgress * Math.PI) * 0.18)
+          : lapProgress;
+        const currentOffset = startOffset + (endOffset - startOffset) * effProgress;
+        const timeFrac = (((lapProgress - currentOffset) % 1) + 1) % 1;
+        const t = timeFractionToSplineT(cumTime, finishLineIdx, timeFrac);
         return { car, startOffset, endOffset, currentOffset, t };
       });
 
@@ -2124,14 +2413,15 @@ export const IsometricRaceCanvas = React.memo(
       // Under Safety Car, keep non-pit cars in a clean single-file train behind the SC
       // instead of bunching 4-wide when intervals drop to 0.25s (< 1 visual car length)
       if (flagState === 'sc') {
-        const minScSpacingT = (CAR_SAFE_LEN * 1.18) / Math.max(1, totalTrackLength);
+        const minScSpacingTime = (carSafeLen * 1.55) / Math.max(1, totalTrackLength);
         let prevOffset = -Infinity;
         for (let i = 0; i < sortedByOffset.length; i++) {
           const entry = sortedByOffset[i];
           if (entry.car.dnf || entry.car.inPit) continue;
-          if (prevOffset > -Infinity && entry.currentOffset < prevOffset + minScSpacingT) {
-            entry.currentOffset = prevOffset + minScSpacingT;
-            entry.t = (((finishLineT + lapProgress - entry.currentOffset) % 1) + 1) % 1;
+          if (prevOffset > -Infinity && entry.currentOffset < prevOffset + minScSpacingTime) {
+            entry.currentOffset = prevOffset + minScSpacingTime;
+            const scCarTimeFrac = (((lapProgress - entry.currentOffset) % 1) + 1) % 1;
+            entry.t = timeFractionToSplineT(cumTime, finishLineIdx, scCarTimeFrac);
           }
           prevOffset = entry.currentOffset;
         }
@@ -2139,6 +2429,7 @@ export const IsometricRaceCanvas = React.memo(
 
       const pitStartT = pitStartIdx / NUM_SPLINE_SAMPLES;
       const pitEndT = pitEndIdx / NUM_SPLINE_SAMPLES;
+      const gridLatOffset = Math.round(trackHalfWidth * 0.28);
 
       for (let i = 0; i < preCars.length; i++) {
         const { car, startOffset, endOffset, t } = preCars[i];
@@ -2155,7 +2446,7 @@ export const IsometricRaceCanvas = React.memo(
 
         let st = statesMap.get(car.driverName);
         if (!st) {
-          const gridLane = car.pos % 2 === 0 ? 13 : -13;
+          const gridLane = car.pos % 2 === 0 ? gridLatOffset : -gridLatOffset;
           st = {
             driverName: car.driverName,
             code: getDriverCode(car.driverName),
@@ -2207,7 +2498,7 @@ export const IsometricRaceCanvas = React.memo(
 
         // Single-file ideal Out -> Apex -> Out racing line; only pull side-by-side when actually battling
         let desiredLane = lookAheadSample.idealLane;
-        let maxLaneClamp = MAX_LANE_OFFSET;
+        let maxLaneClamp = maxLaneOffset;
 
         const inPitLaneWindow =
           car.inPit &&
@@ -2215,15 +2506,16 @@ export const IsometricRaceCanvas = React.memo(
           t <= Math.min(1, pitEndT + 0.015);
 
         if (inPitLaneWindow) {
-          desiredLane = pitSide * (TRACK_HALF_WIDTH + 24);
-          maxLaneClamp = TRACK_HALF_WIDTH + 28;
+          desiredLane = pitSide * (trackHalfWidth + 24);
+          maxLaneClamp = trackHalfWidth + 28;
         } else if (car.inPit) {
-          desiredLane = pitSide * (TRACK_HALF_WIDTH - 10);
+          desiredLane = pitSide * (trackHalfWidth - 10);
         } else if (car.dnf) {
-          desiredLane = (h % 2 === 0 ? -1 : 1) * (TRACK_HALF_WIDTH - 4);
+          desiredLane = (h % 2 === 0 ? -1 : 1) * (trackHalfWidth - 4);
         } else {
-          // Maintain safe lateral margin & pull alongside when closing in on a car directly ahead
+          // Maintain safe lateral margin & pull alongside when within ~1s behind a car ahead
           const closingRate = startOffset - endOffset; // positive means gaining time on leader
+          const oneSecTrackDist = totalTrackLength / Math.max(20, refLapSec);
           for (let j = 0; j < preCars.length; j++) {
             if (i === j || preCars[j].car.dnf) continue;
             const otherSt = statesMap.get(preCars[j].car.driverName);
@@ -2231,26 +2523,29 @@ export const IsometricRaceCanvas = React.memo(
             const longDist = signedTrackDelta(t, preCars[j].t) * totalTrackLength;
             const latDiff = st.laneOffset - otherLane;
             const latDist = Math.abs(latDiff);
+            const isClosingOrOvertaking =
+              closingRate > preCars[j].startOffset - preCars[j].endOffset - 0.002 ||
+              (car.prevPos || car.pos) > car.pos;
 
             if (
               flagState !== 'sc' &&
-              longDist > 0 &&
-              longDist < CAR_SAFE_LEN * 2.35 &&
-              latDist < CAR_SAFE_WID + 4.5 &&
-              closingRate > preCars[j].startOffset - preCars[j].endOffset + 0.0005
+              longDist > -carSafeLen * 0.85 &&
+              longDist < Math.max(carSafeLen * 3.4, oneSecTrackDist * 0.85) &&
+              latDist < carSafeWid + 6.0 &&
+              isClosingOrOvertaking
             ) {
               const passSide = otherLane > 0 ? -1 : 1;
-              desiredLane = otherLane + passSide * (CAR_SAFE_WID + 4.5);
-            } else if (Math.abs(longDist) < CAR_SAFE_LEN + 6 && latDist < CAR_SAFE_WID + 2.2) {
+              desiredLane = otherLane + passSide * (carSafeWid + 5.5);
+            } else if (Math.abs(longDist) < carSafeLen + 8 && latDist < carSafeWid + 3.0) {
               const pushDir = latDiff >= 0 ? 1 : -1;
-              desiredLane = otherLane + pushDir * (CAR_SAFE_WID + 2.5);
+              desiredLane = otherLane + pushDir * (carSafeWid + 3.2);
             }
           }
         }
 
         st.targetLane = Math.max(-maxLaneClamp, Math.min(maxLaneClamp, desiredLane));
 
-        // 2nd-Order Spring-Damper Lateral Motion (exact values from user HTML)
+        // 2nd-Order Spring-Damper Lateral Motion
         const springK = 22.0;
         const dampingC = 8.8;
         const laneAcc = (st.targetLane - st.laneOffset) * springK - st.laneVel * dampingC;
@@ -2278,11 +2573,11 @@ export const IsometricRaceCanvas = React.memo(
             const absLong = Math.abs(dLong);
             const dLat = b.laneOffset - a.laneOffset;
             const absLat = Math.abs(dLat);
-            if (absLong < CAR_SAFE_LEN && absLat < CAR_SAFE_WID) {
-              const push = (CAR_SAFE_WID - absLat) * 0.55;
+            if (absLong < carSafeLen && absLat < carSafeWid) {
+              const push = (carSafeWid - absLat) * 0.55;
               const dir = dLat >= 0 ? 1 : -1;
-              a.laneOffset = Math.max(-MAX_LANE_OFFSET, Math.min(MAX_LANE_OFFSET, a.laneOffset - dir * push));
-              b.laneOffset = Math.max(-MAX_LANE_OFFSET, Math.min(MAX_LANE_OFFSET, b.laneOffset + dir * push));
+              a.laneOffset = Math.max(-maxLaneOffset, Math.min(maxLaneOffset, a.laneOffset - dir * push));
+              b.laneOffset = Math.max(-maxLaneOffset, Math.min(maxLaneOffset, b.laneOffset + dir * push));
             }
           }
         }
@@ -2352,7 +2647,7 @@ export const IsometricRaceCanvas = React.memo(
       const rankedActive = [...activeList].sort((a, b) => a.pos - b.pos);
 
       // =========================================================================
-      // STEP 2: 2ND-ORDER SPRING-DAMPER CAMERA TRACKING WITH LOOK-AHEAD
+      // STEP 2: STRICT SCREEN-CENTER LOCK ON FOCUSED / MAIN PLAYER CAR
       // =========================================================================
       const focusName = focusedDriverRef.current;
       const focusedCar =
@@ -2361,36 +2656,12 @@ export const IsometricRaceCanvas = React.memo(
         activeList[0];
 
       if (focusedCar) {
-        const lookAhead = 28;
-        const targetIso = worldToIso(
-          focusedCar.wx + Math.cos(focusedCar.yaw) * lookAhead,
-          focusedCar.wy + Math.sin(focusedCar.yaw) * lookAhead,
-          0
-        );
-        if (!meta.camInitialized) {
-          meta.camIsoX = targetIso.x;
-          meta.camIsoY = targetIso.y;
-          meta.camVelX = 0;
-          meta.camVelY = 0;
-          meta.camInitialized = true;
-        } else {
-          const jumpDist = Math.hypot(targetIso.x - meta.camIsoX, targetIso.y - meta.camIsoY);
-          if (jumpDist > 420) {
-            meta.camIsoX = targetIso.x;
-            meta.camIsoY = targetIso.y;
-            meta.camVelX = 0;
-            meta.camVelY = 0;
-          } else {
-            const camK = 14.0;
-            const camC = 7.4;
-            const ax = (targetIso.x - meta.camIsoX) * camK - meta.camVelX * camC;
-            const ay = (targetIso.y - meta.camIsoY) * camK - meta.camVelY * camC;
-            meta.camVelX += ax * dt;
-            meta.camVelY += ay * dt;
-            meta.camIsoX += meta.camVelX * dt;
-            meta.camIsoY += meta.camVelY * dt;
-          }
-        }
+        const targetIso = worldToIso(focusedCar.wx, focusedCar.wy, 0);
+        meta.camIsoX = targetIso.x;
+        meta.camIsoY = targetIso.y;
+        meta.camVelX = 0;
+        meta.camVelY = 0;
+        meta.camInitialized = true;
       }
 
       const zoom = ZOOM_PRESETS[zoomIdxRef.current] || 1.15;
@@ -2435,17 +2706,18 @@ export const IsometricRaceCanvas = React.memo(
       ctx.fillRect(0, 0, viewW, viewH);
 
       const tile = 90;
-      const startX = -1260;
-      const endX = 1260;
-      const startY = -1170;
-      const endY = 990;
+      const tilePad = 630;
+      const startX = Math.floor((bounds.minX - tilePad) / tile) * tile;
+      const endX = Math.ceil((bounds.maxX + tilePad) / tile) * tile;
+      const startY = Math.floor((bounds.minY - tilePad) / tile) * tile;
+      const endY = Math.ceil((bounds.maxY + tilePad) / tile) * tile;
 
       ctx.fillStyle = tileBg;
       for (let gx = startX; gx < endX; gx += tile) {
         for (let gy = startY; gy < endY; gy += tile) {
-          const ix = Math.floor((gx - startX) / tile);
-          const iy = Math.floor((gy - startY) / tile);
-          if ((ix + iy) % 2 !== 0) continue;
+          const ix = Math.floor(gx / tile);
+          const iy = Math.floor(gy / tile);
+          if (((ix + iy) & 1) !== 0) continue;
 
           const p0 = toScreen(gx, gy);
           if (p0.x < -220 || p0.x > viewW + 220 || p0.y < -180 || p0.y > viewH + 180) continue;
@@ -2495,8 +2767,8 @@ export const IsometricRaceCanvas = React.memo(
       // 4.1 Gravel Traps
       for (const gz of gravelZones) {
         ctx.beginPath();
-        const innerDist = TRACK_HALF_WIDTH + 3;
-        const outerDist = TRACK_HALF_WIDTH + 33;
+        const innerDist = trackHalfWidth + 3;
+        const outerDist = trackHalfWidth + 33;
         for (let idx = gz.start; idx <= gz.end; idx += 2) {
           const s = samples[idx % NUM_SPLINE_SAMPLES];
           const p = toScreen(
@@ -2527,8 +2799,8 @@ export const IsometricRaceCanvas = React.memo(
       for (let idx = pitStartIdx; idx <= pitEndIdx; idx += 3) {
         const s = samples[idx % NUM_SPLINE_SAMPLES];
         const p = toScreen(
-          s.x + s.nx * pitSide * (TRACK_HALF_WIDTH + 12),
-          s.y + s.ny * pitSide * (TRACK_HALF_WIDTH + 12)
+          s.x + s.nx * pitSide * (trackHalfWidth + 12),
+          s.y + s.ny * pitSide * (trackHalfWidth + 12)
         );
         if (idx === pitStartIdx) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
@@ -2536,8 +2808,8 @@ export const IsometricRaceCanvas = React.memo(
       for (let idx = pitEndIdx; idx >= pitStartIdx; idx -= 3) {
         const s = samples[idx % NUM_SPLINE_SAMPLES];
         const p = toScreen(
-          s.x + s.nx * pitSide * (TRACK_HALF_WIDTH + 38),
-          s.y + s.ny * pitSide * (TRACK_HALF_WIDTH + 38)
+          s.x + s.nx * pitSide * (trackHalfWidth + 38),
+          s.y + s.ny * pitSide * (trackHalfWidth + 38)
         );
         ctx.lineTo(p.x, p.y);
       }
@@ -2550,20 +2822,20 @@ export const IsometricRaceCanvas = React.memo(
         const s0 = samples[idx % NUM_SPLINE_SAMPLES];
         const s1 = samples[(idx + 12) % NUM_SPLINE_SAMPLES];
         const p0 = toScreen(
-          s0.x + s0.nx * pitSide * (TRACK_HALF_WIDTH + 24),
-          s0.y + s0.ny * pitSide * (TRACK_HALF_WIDTH + 24)
+          s0.x + s0.nx * pitSide * (trackHalfWidth + 24),
+          s0.y + s0.ny * pitSide * (trackHalfWidth + 24)
         );
         const p1 = toScreen(
-          s1.x + s1.nx * pitSide * (TRACK_HALF_WIDTH + 24),
-          s1.y + s1.ny * pitSide * (TRACK_HALF_WIDTH + 24)
+          s1.x + s1.nx * pitSide * (trackHalfWidth + 24),
+          s1.y + s1.ny * pitSide * (trackHalfWidth + 24)
         );
         const p2 = toScreen(
-          s1.x + s1.nx * pitSide * (TRACK_HALF_WIDTH + 36),
-          s1.y + s1.ny * pitSide * (TRACK_HALF_WIDTH + 36)
+          s1.x + s1.nx * pitSide * (trackHalfWidth + 36),
+          s1.y + s1.ny * pitSide * (trackHalfWidth + 36)
         );
         const p3 = toScreen(
-          s0.x + s0.nx * pitSide * (TRACK_HALF_WIDTH + 36),
-          s0.y + s0.ny * pitSide * (TRACK_HALF_WIDTH + 36)
+          s0.x + s0.nx * pitSide * (trackHalfWidth + 36),
+          s0.y + s0.ny * pitSide * (trackHalfWidth + 36)
         );
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
         ctx.lineWidth = Math.max(1, 1.3 * zoom);
@@ -2581,8 +2853,8 @@ export const IsometricRaceCanvas = React.memo(
       for (let i = 0; i <= NUM_SPLINE_SAMPLES; i += 3) {
         const s = samples[i % NUM_SPLINE_SAMPLES];
         const p = toScreen(
-          s.x + s.nx * (TRACK_HALF_WIDTH + 4.5),
-          s.y + s.ny * (TRACK_HALF_WIDTH + 4.5)
+          s.x + s.nx * (trackHalfWidth + 4.5),
+          s.y + s.ny * (trackHalfWidth + 4.5)
         );
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
@@ -2590,8 +2862,8 @@ export const IsometricRaceCanvas = React.memo(
       for (let i = NUM_SPLINE_SAMPLES; i >= 0; i -= 3) {
         const s = samples[i % NUM_SPLINE_SAMPLES];
         const p = toScreen(
-          s.x - s.nx * (TRACK_HALF_WIDTH + 4.5),
-          s.y - s.ny * (TRACK_HALF_WIDTH + 4.5)
+          s.x - s.nx * (trackHalfWidth + 4.5),
+          s.y - s.ny * (trackHalfWidth + 4.5)
         );
         ctx.lineTo(p.x, p.y);
       }
@@ -2603,13 +2875,13 @@ export const IsometricRaceCanvas = React.memo(
       ctx.beginPath();
       for (let i = 0; i <= NUM_SPLINE_SAMPLES; i += 3) {
         const s = samples[i % NUM_SPLINE_SAMPLES];
-        const p = toScreen(s.x + s.nx * TRACK_HALF_WIDTH, s.y + s.ny * TRACK_HALF_WIDTH);
+        const p = toScreen(s.x + s.nx * trackHalfWidth, s.y + s.ny * trackHalfWidth);
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
       for (let i = NUM_SPLINE_SAMPLES; i >= 0; i -= 3) {
         const s = samples[i % NUM_SPLINE_SAMPLES];
-        const p = toScreen(s.x - s.nx * TRACK_HALF_WIDTH, s.y - s.ny * TRACK_HALF_WIDTH);
+        const p = toScreen(s.x - s.nx * trackHalfWidth, s.y - s.ny * trackHalfWidth);
         ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
@@ -2653,8 +2925,8 @@ export const IsometricRaceCanvas = React.memo(
         for (let i = 0; i <= NUM_SPLINE_SAMPLES; i += 3) {
           const s = samples[i % NUM_SPLINE_SAMPLES];
           const p = toScreen(
-            s.x + s.nx * side * (TRACK_HALF_WIDTH - 2.2),
-            s.y + s.ny * side * (TRACK_HALF_WIDTH - 2.2)
+            s.x + s.nx * side * (trackHalfWidth - 2.2),
+            s.y + s.ny * side * (trackHalfWidth - 2.2)
           );
           if (i === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
@@ -2667,8 +2939,8 @@ export const IsometricRaceCanvas = React.memo(
         const seg = kerbSegments[k];
         const s0 = samples[seg.idx % NUM_SPLINE_SAMPLES];
         const s1 = samples[(seg.idx + 3) % NUM_SPLINE_SAMPLES];
-        const inD = TRACK_HALF_WIDTH - 1.5;
-        const outD = TRACK_HALF_WIDTH + 5.2;
+        const inD = trackHalfWidth - 1.5;
+        const outD = trackHalfWidth + 5.2;
 
         const p0 = toScreen(s0.x + s0.nx * seg.side * inD, s0.y + s0.ny * seg.side * inD);
         const p1 = toScreen(s1.x + s1.nx * seg.side * inD, s1.y + s1.ny * seg.side * inD);
@@ -2688,10 +2960,11 @@ export const IsometricRaceCanvas = React.memo(
       // 4.9 Starting Grid White Brackets
       ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
       ctx.lineWidth = Math.max(1, 1.8 * zoom);
+      const gridStepDist = Math.max(20, carSafeLen * 0.92);
       for (let g = 0; g < 12; g++) {
-        const gt = finishLineT - 0.008 - (g * 22) / totalTrackLength;
+        const gt = finishLineT - 0.008 - (g * gridStepDist) / totalTrackLength;
         const s = getSampleAtT(samples, gt);
-        const lat = g % 2 === 0 ? -13 : 13;
+        const lat = g % 2 === 0 ? -gridLatOffset : gridLatOffset;
         const bx = s.x + s.nx * lat;
         const by = s.y + s.ny * lat;
 
@@ -2711,11 +2984,11 @@ export const IsometricRaceCanvas = React.memo(
       const fin = samples[finishLineIdx];
       const cols = 10;
       const rows = 2;
-      const cellW = (TRACK_HALF_WIDTH * 2 - 6) / cols;
+      const cellW = (trackHalfWidth * 2 - 6) / cols;
       const cellL = 4.5;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const lat0 = -(TRACK_HALF_WIDTH - 3) + c * cellW;
+          const lat0 = -(trackHalfWidth - 3) + c * cellW;
           const lat1 = lat0 + cellW;
           const lon0 = (r - 1) * cellL;
           const lon1 = lon0 + cellL;
@@ -3032,7 +3305,7 @@ export const IsometricRaceCanvas = React.memo(
           ctx.lineWidth = 1;
           ctx.stroke();
         } else if (prop.type === 'gantry') {
-          const dist = TRACK_HALF_WIDTH + 9;
+          const dist = trackHalfWidth + 9;
           const pL0 = toScreen(prop.wx - prop.nx * dist, prop.wy - prop.ny * dist, 0);
           const pL1 = toScreen(prop.wx - prop.nx * dist, prop.wy - prop.ny * dist, 38);
           const pR0 = toScreen(prop.wx + prop.nx * dist, prop.wy + prop.ny * dist, 0);
@@ -3324,7 +3597,7 @@ export const IsometricRaceCanvas = React.memo(
       }
 
       if (flagState === 'sc') {
-        const scT = (((finishLineT + lapProgress + 0.016) % 1) + 1) % 1;
+        const scT = timeFractionToSplineT(cumTime, finishLineIdx, lapProgress + 0.016);
         const scSample = getSampleAtT(samples, scT);
         const scState: SimCarState = {
           driverName: 'SAFETY CAR',
@@ -3446,8 +3719,10 @@ export const IsometricRaceCanvas = React.memo(
       const hAng = meta.raceTime * 0.22;
       const hCenterX = (bounds.minX + bounds.maxX) * 0.5;
       const hCenterY = (bounds.minY + bounds.maxY) * 0.5;
-      const hWx = hCenterX + Math.cos(hAng) * 420;
-      const hWy = hCenterY + Math.sin(hAng) * 280;
+      const hRadX = Math.max(380, (bounds.maxX - bounds.minX) * 0.42);
+      const hRadY = Math.max(260, (bounds.maxY - bounds.minY) * 0.42);
+      const hWx = hCenterX + Math.cos(hAng) * hRadX;
+      const hWy = hCenterY + Math.sin(hAng) * hRadY;
       const hShad = toScreen(hWx + 30, hWy + 30, 0);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
       ctx.beginPath();
@@ -3668,43 +3943,73 @@ export const IsometricRaceCanvas = React.memo(
           aria-label="Simulador de corrida isométrico 2.5D ao vivo"
         />
 
-        {/* Controles Discretos no Canto Superior Esquerdo (Categoria, Circuito, Zoom e Foco) */}
-        <div className="absolute left-3 top-3 sm:left-4 sm:top-4 z-20 flex items-center gap-1.5 flex-wrap">
-          <span
-            className="px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-[#e6ff55]"
+        {/* Controles no Canto Superior Esquerdo (Modo de Câmera com 3 Tipos + Categoria/Circuito + Foco) */}
+        <div className="pointer-events-auto absolute left-2.5 top-2.5 sm:left-4 sm:top-4 z-20 flex flex-col items-start gap-1.5 max-w-[calc(100%-150px)] sm:max-w-none">
+          {/* Seletor de Modo de Câmera com os 3 tipos de câmera (AMPLO / MÉDIO / PERTO) */}
+          <div
+            className="p-1 rounded-xl flex items-center gap-1 flex-wrap"
             style={{
-              background: 'rgba(17, 24, 39, 0.86)',
+              background: 'rgba(17, 24, 39, 0.90)',
               backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.28)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.32)',
             }}
           >
-            {categoryBadgeLabel} {trackName ? `· ${trackName}` : ''}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setZoomIdx((prev) => (prev + 1) % ZOOM_PRESETS.length)}
-            className="px-3 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-sky-400 hover:bg-slate-800 active:scale-95 transition cursor-pointer"
-            style={{
-              background: 'rgba(17, 24, 39, 0.86)',
-              backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.28)',
-            }}
-          >
-            ZOOM: {ZOOM_LABELS[zoomIdx]}
-          </button>
-
-          {focusedDriverName !== playerDriverName && playerDriverName && (
             <button
               type="button"
-              onClick={() => setFocusedDriverName(playerDriverName)}
-              className="px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-black bg-amber-400 hover:bg-amber-300 transition cursor-pointer shadow-lg"
+              onClick={() => setZoomIdx((prev) => (prev + 1) % ZOOM_PRESETS.length)}
+              className="px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer"
+              title="Alternar modo de câmera"
             >
-              FOCAR VOCÊ
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>CÂMERA:</span>
             </button>
-          )}
+
+            <div className="flex items-center gap-1">
+              {ZOOM_LABELS.map((label, idx) => {
+                const isActive = zoomIdx === idx;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setZoomIdx(idx)}
+                    className={`px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#e6ff55] text-black shadow-sm'
+                        : 'bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Linha de Categoria/Circuito e Botão de Retorno ao Piloto Principal */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span
+              className="px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-[#e6ff55] truncate max-w-full"
+              style={{
+                background: 'rgba(17, 24, 39, 0.86)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                boxShadow: '0 10px 25px rgba(0, 0, 0, 0.28)',
+              }}
+            >
+              {categoryBadgeLabel} {trackName ? `· ${trackName}` : ''}
+            </span>
+
+            {focusedDriverName !== playerDriverName && playerDriverName && (
+              <button
+                type="button"
+                onClick={() => setFocusedDriverName(playerDriverName)}
+                className="px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-black bg-amber-400 hover:bg-amber-300 transition cursor-pointer shadow-lg"
+              >
+                FOCAR VOCÊ
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Minimapa Canvas (Canto Superior Direito - Estilo do Simulador HTML) */}
