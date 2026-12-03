@@ -33,6 +33,8 @@ interface IsometricRaceCanvasProps {
   category?: MotorsportCategory;
   cameraTarget?: 'player' | 'leader';
   fullscreenMode?: boolean;
+  startLineStage?: 'none' | 'grid_intro' | 'lights_count' | 'lights_out';
+  redLightsCount?: number;
 }
 
 // ============================================================================
@@ -983,15 +985,15 @@ function buildTrackDataForCircuit(
   }
 
   // 5. Scale-invariant Corner Grip + Reverse Braking + Forward Acceleration Speed Profile
-  // Calibrated so open/fast corners keep >= 70% of MAX_TRACK_SPEED and tight hairpins keep >= 30% of MAX_TRACK_SPEED
+  // Calibrated so cars brake much less in corners: open/medium curves keep >= 86% of MAX_TRACK_SPEED and tight corners keep >= 62% of MAX_TRACK_SPEED
   const racePts = samples.map((s) => ({
     x: s.x + s.nx * s.idealLane,
     y: s.y + s.ny * s.idealLane,
   }));
   const vGrip = new Array<number>(NUM_SPLINE_SAMPLES);
   const MAX_TRACK_SPEED = 285;
-  const OPEN_CORNER_MIN_SPEED = MAX_TRACK_SPEED * 0.72; // >= 70% of max speed in open/medium curves
-  const TIGHT_CORNER_MIN_SPEED = MAX_TRACK_SPEED * 0.33; // >= 30% of max speed in tightest hairpins
+  const OPEN_CORNER_MIN_SPEED = MAX_TRACK_SPEED * 0.86; // >= 86% of max speed in open/medium curves
+  const TIGHT_CORNER_MIN_SPEED = MAX_TRACK_SPEED * 0.62; // >= 62% of max speed in tightest corners
   const scaleNorm = 3200 / Math.max(1000, totalTrackLength);
 
   for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
@@ -1011,17 +1013,17 @@ function buildTrackDataForCircuit(
     const absCurv = Math.max(Math.abs(samples[i].curvature), angle * 0.85);
 
     let targetV = MAX_TRACK_SPEED;
-    if (absCurv <= 0.08) {
-      // Straight or flat-out kink: 100% speed
+    if (absCurv <= 0.12) {
+      // Straight or flat-out sweep: 100% speed
       targetV = MAX_TRACK_SPEED;
-    } else if (absCurv <= 0.36) {
-      // Open / medium-speed corners: smooth interpolation between 100% and 72% (>= 70% of max speed)
-      const u = (absCurv - 0.08) / (0.36 - 0.08);
+    } else if (absCurv <= 0.40) {
+      // Open / medium-speed corners: smooth interpolation between 100% and 86%
+      const u = (absCurv - 0.12) / (0.40 - 0.12);
       const smoothU = u * u * (3 - 2 * u);
       targetV = MAX_TRACK_SPEED - smoothU * (MAX_TRACK_SPEED - OPEN_CORNER_MIN_SPEED);
     } else {
-      // Tight corners / chicanes / hairpins: smooth interpolation from 72% down to 33% (>= 30% of max speed)
-      const u = Math.min(1, (absCurv - 0.36) / (0.78 - 0.36));
+      // Tight corners / chicanes / hairpins: smooth interpolation from 86% down to 62%
+      const u = Math.min(1, (absCurv - 0.40) / (0.85 - 0.40));
       const smoothU = u * u * (3 - 2 * u);
       targetV = OPEN_CORNER_MIN_SPEED - smoothU * (OPEN_CORNER_MIN_SPEED - TIGHT_CORNER_MIN_SPEED);
     }
@@ -1030,11 +1032,11 @@ function buildTrackDataForCircuit(
   }
 
   const vProfile = vGrip.slice();
-  const MAX_BRAKE_DECEL = 310;
-  const MAX_ACCEL = 215;
+  const MAX_BRAKE_DECEL = 520;
+  const MAX_ACCEL = 380;
   const normDs = (totalTrackLength / NUM_SPLINE_SAMPLES) * scaleNorm;
 
-  // Reverse braking pass (slow down progressively before corner entry)
+  // Reverse braking pass (late, brief braking right before corner entry)
   for (let pass = 0; pass < 3; pass++) {
     for (let i = NUM_SPLINE_SAMPLES - 1; i >= 0; i--) {
       const nextIdx = (i + 1) % NUM_SPLINE_SAMPLES;
@@ -1044,7 +1046,7 @@ function buildTrackDataForCircuit(
       if (vProfile[i] > maxApproachV) vProfile[i] = maxApproachV;
     }
   }
-  // Forward acceleration pass (accelerate smoothly out of corners onto straights)
+  // Forward acceleration pass (accelerate quickly out of corners onto straights)
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
       const prevIdx = (i - 1 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
@@ -1063,7 +1065,7 @@ function buildTrackDataForCircuit(
   }
 
   // Finish line anchor (also used as t=0 anchor for cumTime)
-  const finishLineIdx = 38;
+  const finishLineIdx = 24;
   const finishLineT = finishLineIdx / NUM_SPLINE_SAMPLES;
 
   // 5b. Precompute normalized cumulative time table (dt = segmentLength / idealSpeed)
@@ -1170,7 +1172,7 @@ function buildTrackDataForCircuit(
     checkPitClearance(inwardSide) >= checkPitClearance(outwardSide) ? inwardSide : outwardSide;
   const standMainSide: 1 | -1 = pitSide === 1 ? -1 : 1;
 
-  const pitStartIdx = 4;
+  const pitStartIdx = 26;
   const pitEndIdx = 118;
 
   // Resolve the 10 teams of the active category so EVERY team gets its own dedicated Pit Garage & Pit Box!
@@ -1216,7 +1218,7 @@ function buildTrackDataForCircuit(
 
   // 7.2 Pit Wall & Team Engineers along Main Straight (10 Pit Wall booths matching each team)
   for (let b = 0; b < 10; b++) {
-    const idx = pitStartIdx + 14 + b * 9;
+    const idx = pitStartIdx + 10 + b * 8;
     const s = samples[idx % NUM_SPLINE_SAMPLES];
     const wx = s.x + s.nx * pitSide * (trackHalfWidth + 8.5);
     const wy = s.y + s.ny * pitSide * (trackHalfWidth + 8.5);
@@ -1237,7 +1239,7 @@ function buildTrackDataForCircuit(
   // 7.3 10 Dedicated Pit Garages & Pit Boxes (1 for each team in the championship!)
   const pitBoxes: PitTeamBoxSlot[] = [];
   for (let b = 0; b < 10; b++) {
-    const idx = pitStartIdx + 14 + b * 9;
+    const idx = pitStartIdx + 10 + b * 8;
     const s = samples[idx % NUM_SPLINE_SAMPLES];
     const tm = activePitTeams[b];
     const wx = s.x + s.nx * pitSide * (trackHalfWidth + 60);
@@ -2307,6 +2309,7 @@ interface SimCarState {
   pitPhase?: 'none' | 'entering' | 'stopping' | 'stopped' | 'exiting';
   pitProgress?: number; // 0..1 progress inside the stopped phase
   teamId?: string;
+  hasCrossedFinish?: boolean;
 }
 
 interface SparkParticle {
@@ -2339,6 +2342,8 @@ export const IsometricRaceCanvas = React.memo(
       category = 'f1',
       cameraTarget = 'player',
       fullscreenMode = false,
+      startLineStage = 'none',
+      redLightsCount = 0,
     },
     ref
   ) {
@@ -2410,6 +2415,8 @@ export const IsometricRaceCanvas = React.memo(
       driverHelmetColor,
       ersBoostActiveThisLap,
       category,
+      startLineStage,
+      redLightsCount,
     });
     propsRef.current = {
       isRacing,
@@ -2422,6 +2429,8 @@ export const IsometricRaceCanvas = React.memo(
       driverHelmetColor,
       ersBoostActiveThisLap,
       category,
+      startLineStage,
+      redLightsCount,
     };
 
     const carStatesMapRef = useRef<Map<string, SimCarState>>(new Map());
@@ -2545,6 +2554,8 @@ export const IsometricRaceCanvas = React.memo(
         driverHelmetColor: playerHelmet,
         category: activeCategory,
         isRacing: racingNow,
+        startLineStage: activeStartStage,
+        redLightsCount: activeRedLights,
       } = propsRef.current;
       const colorsMap = teamColorMapRef.current;
 
@@ -2630,15 +2641,16 @@ export const IsometricRaceCanvas = React.memo(
         const { startGap, endGap } = resolveCarGapsSec(car);
         const startOffset = startGap / refLapSec;
         const endOffset = endGap / refLapSec;
+        const clampedLapProg = Math.min(1, lapProgress);
         const isOvertakingOrGaining =
           flagState !== 'sc' &&
           !car.inPit &&
           (endOffset < startOffset || (car.prevPos || car.pos) > car.pos);
         // Overtaking speed boost occurs ONLY on the straights (0 extra speed boost in corners)
         const sStart = evalUnwrappedStraightProgress(cumTime, cumStraight, -startOffset);
-        const sNow = evalUnwrappedStraightProgress(cumTime, cumStraight, lapProgress - startOffset);
+        const sNow = evalUnwrappedStraightProgress(cumTime, cumStraight, clampedLapProg - startOffset);
         const straightOnlyProgress = Math.max(0, Math.min(1, sNow - sStart));
-        const effProgress = isOvertakingOrGaining ? straightOnlyProgress : lapProgress;
+        const effProgress = isOvertakingOrGaining ? straightOnlyProgress : clampedLapProg;
         let currentOffset = startOffset + (endOffset - startOffset) * effProgress;
 
         // Continuous intra-lap distance dynamics driven by each driver's attributes & driving style
@@ -2669,114 +2681,208 @@ export const IsometricRaceCanvas = React.memo(
           currentOffset = Math.max(0, currentOffset + totalIntraSec / refLapSec);
         }
 
-        const timeFrac = (((lapProgress - currentOffset) % 1) + 1) % 1;
+        const remToFinishAt1 = ((endOffset % 1) + 1) % 1;
+        let timeFrac = (((clampedLapProg - currentOffset) % 1) + 1) % 1;
+        let hasCrossedFinish = false;
+
+        if (lapProgress > 1) {
+          const extraProgress = lapProgress - 1;
+          if (extraProgress < remToFinishAt1) {
+            // Trailing car still racing at full speed toward the checkered finish line
+            timeFrac = (((1 - remToFinishAt1 + extraProgress) % 1) + 1) % 1;
+            hasCrossedFinish = false;
+          } else {
+            // Car has crossed the finish line on the final lap and rolls smoothly onto its cooldown lap
+            hasCrossedFinish = true;
+            const cooldownProg = (extraProgress - remToFinishAt1) * 0.65;
+            timeFrac = ((cooldownProg % 1) + 1) % 1;
+          }
+        } else if (curLap >= maxLaps && lapProgress >= 1 && remToFinishAt1 <= 1e-4) {
+          hasCrossedFinish = true;
+        }
+
         let t = timeFractionToSplineT(cumTime, finishLineIdx, timeFrac);
         let pitPhase: 'none' | 'entering' | 'stopping' | 'stopped' | 'exiting' = 'none';
         let pitProgress = 0;
+        let pitExactLane: number | null = null;
+        let approachingPit = false;
 
-        // Proportional Pit Stop Animation at Real Track Speed:
-        // If a lap has refLapSec (e.g. 90s fictitious) and pitPenaltySeconds (e.g. 12s fictitious),
-        // the pit stop delay is strictly pitLossFrac = pitPenaltySeconds / refLapSec (e.g. 12/90 = 13.3% of a lap, or 4s real on a 30s lap!).
-        // During the rest of the lap (~86.7%), the car drives the entire circuit at normal racing speed!
-        if (car.inPit && pitBoxes.length > 0) {
+        // Proportional Pit Stop Animation at Real Track Speed for ALL 20 Drivers:
+        // Smooth C1-continuous entry deceleration, stationary tire change for pitLossFrac,
+        // and continuous 3-stage pit exit acceleration & lateral merge back onto the main straight!
+        if (car.inPit && pitBoxes.length > 0 && lapProgress <= 1) {
           const teamBox =
             pitBoxes.find((b) => b.teamId === car.teamId) ||
             pitBoxes[hashString(car.teamId || car.driverName) % pitBoxes.length];
           const boxT = teamBox.splineT;
-          const entryStartT = ((pitStartIdx - 12 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES) / NUM_SPLINE_SAMPLES;
-          const pitLaneEntryT = pitStartIdx / NUM_SPLINE_SAMPLES;
-          const pitLaneExitT = pitEndIdx / NUM_SPLINE_SAMPLES;
-          const rejoinTrackT = ((pitEndIdx + 12) % NUM_SPLINE_SAMPLES) / NUM_SPLINE_SAMPLES;
+          const pitEntryStartIdx = (pitStartIdx - 14 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+          const rejoinTrackIdx = (pitEndIdx + 14) % NUM_SPLINE_SAMPLES;
+          const entryStartT = pitEntryStartIdx / NUM_SPLINE_SAMPLES;
+          const rejoinTrackT = rejoinTrackIdx / NUM_SPLINE_SAMPLES;
 
-          // Unwrapped time fraction along the lap relative to P1 at start of lap:
-          // Car starts the lap at -startOffset and ends the lap at 1 - endOffset.
           const pitPenaltySec =
             car.pitPenaltySeconds && car.pitPenaltySeconds > 0 ? car.pitPenaltySeconds : 13.0;
-          const pitLossFrac = Math.min(0.42, Math.max(0.06, pitPenaltySec / Math.max(30, refLapSec)));
+          const pitLossFrac = Math.min(0.36, Math.max(0.08, pitPenaltySec / Math.max(30, refLapSec)));
 
           // Determine the exact spline time fractions where the pit entry, team box, and pit exit sit
-          const fEntryStart = splineTToTimeFraction(cumTime, finishLineIdx, entryStartT); // ~0.975 (just before finish line)
-          const fBoxRaw = splineTToTimeFraction(cumTime, finishLineIdx, boxT); // ~0.01..0.08
-          const fRejoinRaw = splineTToTimeFraction(cumTime, finishLineIdx, rejoinTrackT); // ~0.09..0.11
+          const fEntryStart = splineTToTimeFraction(cumTime, finishLineIdx, entryStartT);
+          const fBoxRaw = splineTToTimeFraction(cumTime, finishLineIdx, boxT);
+          const fRejoinRaw = splineTToTimeFraction(cumTime, finishLineIdx, rejoinTrackT);
 
-          // Because cars start near the finish line (t = finishLineT -> timeFrac = 0),
-          // unwrap the pit zone into continuous forward lap coordinates near the start of the lap:
-          // entry begins at fEntryUnwrapped (around -0.025..0), box is at fBoxUnwrapped, exit finishes at fRejoinUnwrapped + pitLossFrac
-          const fEntryUnwrapped = fEntryStart > 0.5 ? fEntryStart - 1 : fEntryStart;
-          const fBoxUnwrapped = fBoxRaw > 0.5 ? fBoxRaw - 1 : fBoxRaw;
-          const fRejoinUnwrapped = fRejoinRaw > 0.5 ? fRejoinRaw - 1 : fRejoinRaw;
+          const fEntryUnwrapped = fEntryStart > 0.5 ? fEntryStart - 1 : fEntryStart; // ~-0.0167
+          const fBoxUnwrapped = fBoxRaw > 0.5 ? fBoxRaw - 1 : fBoxRaw; // ~+0.017..+0.117
+          const fRejoinUnwrapped = fRejoinRaw > 0.5 ? fRejoinRaw - 1 : fRejoinRaw; // ~+0.150
 
-          // Car's continuous progress along the lap WITHOUT the stationary pit stop hold, plus the hold inserted at fBoxUnwrapped:
-          // Notice total distance covered in lapProgress (0 -> 1) is (1 - (endOffset - startOffset)),
-          // where (endOffset - startOffset) ≈ pitLossFrac.
-          // So while moving on track, the car advances at 1:1 normal racing speed!
-          const netOtherDelta = endOffset - startOffset - pitLossFrac;
-          const freeTrackPos = -startOffset + lapProgress * (1 - netOtherDelta);
+          // Wrapped start-of-lap track offset in [0, 1) so lapped cars (>1 lap behind) never do an extra lap
+          const wStart = ((startOffset % 1) + 1) % 1;
+          const startTrackFrac = -wStart; // in (-1, 0]
 
-          // Transit window durations in lap-time fraction (proportional to real pit lane distance at pit lane speed)
-          const peelInDur = Math.max(0.018, fBoxUnwrapped - fEntryUnwrapped + 0.012);
-          const stopStartPos = Math.max(-startOffset + 0.015, fBoxUnwrapped + 0.01);
-          const enterStartPos = stopStartPos - peelInDur;
-          const stopEndPos = stopStartPos + pitLossFrac;
-          const exitDur = Math.max(0.024, fRejoinUnwrapped - fBoxUnwrapped + 0.014);
-          const exitEndPos = stopEndPos + exitDur;
+          // If the car starts the lap already inside [fEntryUnwrapped, 0] (e.g., P1 or close P2 right near finishLineIdx),
+          // it peels directly forward from its start-of-lap position into the pit lane (since all 10 boxes are ahead of finishLineIdx!).
+          const startsAtPitMouth = startTrackFrac > fEntryUnwrapped;
+          const fCarEntryUnwrapped = startsAtPitMouth ? startTrackFrac : fEntryUnwrapped;
+          const carEntryStartT = startsAtPitMouth
+            ? timeFractionToSplineT(cumTime, finishLineIdx, ((startTrackFrac % 1) + 1) % 1)
+            : entryStartT;
+
+          const entrySpanFrac = Math.max(0.016, fBoxUnwrapped - fCarEntryUnwrapped);
+          const exitSpanFrac = Math.max(0.024, fRejoinUnwrapped - fBoxUnwrapped);
+
+          // Transit window durations proportional to each team box's distance along the pit lane
+          const peelInDur = Math.max(0.032, Math.min(0.15, entrySpanFrac * 1.32));
+          const exitDur = Math.max(0.038, Math.min(0.16, exitSpanFrac * 1.32));
+
+          // End-of-lap target position on track (always ahead of fRejoinUnwrapped so cars never freeze at pit exit)
+          const wEndTrack = (((-endOffset) % 1) + 1) % 1;
+          const endTrackFrac =
+            wEndTrack > fRejoinUnwrapped + 0.045 ? wEndTrack : fRejoinUnwrapped + 0.065;
+
+          // Distance driven on main track before pit entry (dPre) and after pit exit (dPost)
+          const dPre = Math.max(0, fCarEntryUnwrapped - startTrackFrac);
+          const dPost = Math.max(0.045, endTrackFrac - fRejoinUnwrapped);
+          const totalPitTimeFrac = peelInDur + pitLossFrac + exitDur;
+          const totalOnTrackTimeFrac = Math.max(0.12, 1.0 - totalPitTimeFrac);
+
+          // Apportion on-track time strictly by distance so pre-pit and post-pit speeds are identical (~1.0x)
+          const pEnter =
+            dPre <= 1e-4 ? 0 : totalOnTrackTimeFrac * (dPre / Math.max(1e-4, dPre + dPost));
+          const pStopStart = pEnter + peelInDur;
+          const pStopEnd = pStopStart + pitLossFrac;
+          const pExitEnd = pStopEnd + exitDur;
 
           const lerpSplineT = (tA: number, tB: number, alpha: number) => {
             const d = signedTrackDelta(tA, tB);
             return (((tA + d * alpha) % 1) + 1) % 1;
           };
 
-          // Current timeline cursor (advances at normal track speed from -startOffset to 1 - startOffset - netOtherDelta)
-          const cursor = freeTrackPos;
+          const trackEdgeLane = pitSide * (trackHalfWidth - 4.5);
+          const pitFastLane = pitSide * (trackHalfWidth + 20);
+          const pitBoxLane = pitSide * (trackHalfWidth + 33);
+          const rejoinSample = getSampleAtT(samples, rejoinTrackT);
+          const rejoinMainLane = Math.max(
+            -maxLaneOffset,
+            Math.min(maxLaneOffset, rejoinSample.idealLane)
+          );
 
-          if (cursor < enterStartPos) {
-            // Driving on main track before pit entry at normal track speed
-            const tf = ((cursor % 1) + 1) % 1;
+          if (lapProgress < pEnter) {
+            // Driving on main track toward pit entry at normal track speed
+            const u = lapProgress / Math.max(0.0005, pEnter);
+            const tf = (((startTrackFrac + (fCarEntryUnwrapped - startTrackFrac) * u) % 1) + 1) % 1;
             t = timeFractionToSplineT(cumTime, finishLineIdx, tf);
             pitPhase = 'none';
-          } else if (cursor < stopStartPos) {
-            // Phase 1 & 2: Peel into pit entry and drive down fast lane to team pit box
-            const u = (cursor - enterStartPos) / Math.max(0.001, stopStartPos - enterStartPos);
-            if (u < 0.38) {
-              const a = u / 0.38;
-              const smoothA = a * a * (3 - 2 * a);
-              t = lerpSplineT(entryStartT, pitLaneEntryT, smoothA);
-              pitPhase = 'entering';
-            } else {
-              const a = (u - 0.38) / 0.62;
-              const smoothA = 1 - (1 - a) * (1 - a);
-              t = lerpSplineT(pitLaneEntryT, boxT, smoothA);
-              pitPhase = a < 0.65 ? 'entering' : 'stopping';
+            if (pEnter - lapProgress < 0.025) {
+              approachingPit = true;
             }
-          } else if (cursor < stopEndPos) {
+          } else if (lapProgress < pStopStart) {
+            // Phase 1 & 2: Single C1-continuous deceleration curve from pit entry into the team's pit box
+            const u = Math.max(0, Math.min(1, (lapProgress - pEnter) / Math.max(0.001, peelInDur)));
+            const sEnter = 1.65 * u - 0.65 * u * u; // s(0)=0, s(1)=1, s'(0)=1.65 (main track speed) -> s'(1)=0.35 (box approach)
+            t = lerpSplineT(carEntryStartT, boxT, sEnter);
+            pitPhase = sEnter < 0.72 ? 'entering' : 'stopping';
+
+            const entryTotalSamples = Math.max(
+              14,
+              signedTrackDelta(carEntryStartT, boxT) * NUM_SPLINE_SAMPLES
+            );
+            const progSamples = sEnter * entryTotalSamples;
+            const rampInLen = Math.min(11, entryTotalSamples * 0.45);
+            const boxPullLen = Math.min(11, entryTotalSamples * 0.45);
+
+            if (progSamples < rampInLen) {
+              const a = progSamples / Math.max(1, rampInLen);
+              const sm = a * a * (3 - 2 * a);
+              pitExactLane = trackEdgeLane + (pitFastLane - trackEdgeLane) * sm;
+            } else if (progSamples > entryTotalSamples - boxPullLen) {
+              const a = (progSamples - (entryTotalSamples - boxPullLen)) / Math.max(1, boxPullLen);
+              const sm = a * a * (3 - 2 * a);
+              pitExactLane = pitFastLane + (pitBoxLane - pitFastLane) * sm;
+            } else {
+              pitExactLane = pitFastLane;
+            }
+          } else if (lapProgress < pStopEnd) {
             // Phase 3: Stationary in team pit box for strictly pitLossFrac (= pitPenaltySeconds / refLapSec of the lap!)
             t = boxT;
             pitPhase = 'stopped';
-            pitProgress = Math.max(0, Math.min(1, (cursor - stopStartPos) / Math.max(0.001, pitLossFrac)));
-          } else if (cursor < exitEndPos) {
-            // Phase 4 & 5: Exit team pit box down fast lane and merge onto main track
-            const u = (cursor - stopEndPos) / Math.max(0.001, exitEndPos - stopEndPos);
-            if (u < 0.65) {
-              const a = u / 0.65;
-              const smoothA = a * a;
-              t = lerpSplineT(boxT, pitLaneExitT, smoothA);
-              pitPhase = 'exiting';
+            pitProgress = Math.max(
+              0,
+              Math.min(1, (lapProgress - pStopStart) / Math.max(0.001, pitLossFrac))
+            );
+            pitExactLane = pitBoxLane;
+          } else if (lapProgress < pExitEnd) {
+            // Phase 4 & 5: Single C1-continuous monotonic acceleration out of team pit box, down fast lane, and merging onto main straight!
+            const u = Math.max(0, Math.min(1, (lapProgress - pStopEnd) / Math.max(0.001, exitDur)));
+            const sExit = 0.35 * u + 0.65 * u * u; // s(0)=0, s(1)=1, s'(0)=0.35 (box pull-out) -> s'(1)=1.65 (full main straight speed!)
+            t = lerpSplineT(boxT, rejoinTrackT, sExit);
+            pitPhase = 'exiting';
+
+            const totalExitSamples = Math.max(18, rejoinTrackIdx - teamBox.sampleIdx);
+            const currExitIdx = teamBox.sampleIdx + sExit * totalExitSamples;
+            const pullOutEndIdx = Math.min(pitEndIdx - 2, teamBox.sampleIdx + 10);
+
+            if (currExitIdx < pullOutEndIdx) {
+              // Stage 1: Steer diagonally out of painted team pit box into pit fast lane
+              const a =
+                (currExitIdx - teamBox.sampleIdx) /
+                Math.max(1, pullOutEndIdx - teamBox.sampleIdx);
+              const sm = a * a * (3 - 2 * a);
+              pitExactLane = pitBoxLane + (pitFastLane - pitBoxLane) * sm;
+            } else if (currExitIdx <= pitEndIdx) {
+              // Stage 2: Accelerate straight down pit fast lane to green pit-exit line
+              pitExactLane = pitFastLane;
             } else {
-              const a = (u - 0.65) / 0.35;
-              const smoothA = a * a * (3 - 2 * a);
-              t = lerpSplineT(pitLaneExitT, rejoinTrackT, smoothA);
-              pitPhase = 'exiting';
+              // Stage 3: Smoothly merge along pit exit taper ramp directly onto the main straight racing line!
+              const a = Math.max(
+                0,
+                Math.min(1, (currExitIdx - pitEndIdx) / Math.max(1, rejoinTrackIdx - pitEndIdx))
+              );
+              const sm = a * a * (3 - 2 * a);
+              pitExactLane = pitFastLane + (rejoinMainLane - pitFastLane) * sm;
             }
           } else {
             // Phase 6: Back on the main circuit racing at full track speed for the rest of the lap!
-            const postPitTrackTime = fRejoinUnwrapped + (cursor - exitEndPos);
+            const u = Math.max(
+              0,
+              Math.min(1, (lapProgress - pExitEnd) / Math.max(0.001, 1 - pExitEnd))
+            );
+            const postPitTrackTime = fRejoinUnwrapped + (endTrackFrac - fRejoinUnwrapped) * u;
             const tf = ((postPitTrackTime % 1) + 1) % 1;
             t = timeFractionToSplineT(cumTime, finishLineIdx, tf);
             pitPhase = 'none';
           }
         }
 
-        return { car, startOffset, endOffset, currentOffset, t, pitPhase, pitProgress };
+        return {
+          car,
+          startOffset,
+          endOffset,
+          currentOffset,
+          t,
+          pitPhase,
+          pitProgress,
+          pitExactLane,
+          approachingPit,
+          hasCrossedFinish,
+        };
       });
 
       const sortedByOffset = [...preCars].sort((a, b) => {
@@ -2806,9 +2912,38 @@ export const IsometricRaceCanvas = React.memo(
       const pitStartT = pitStartIdx / NUM_SPLINE_SAMPLES;
       const pitEndT = pitEndIdx / NUM_SPLINE_SAMPLES;
       const gridLatOffset = Math.round(trackHalfWidth * 0.28);
+      const gridStepDist = Math.max(16, carSafeLen * 0.82);
 
       for (let i = 0; i < preCars.length; i++) {
-        const { car, startOffset, endOffset, t, pitPhase = 'none', pitProgress = 0 } = preCars[i];
+        const {
+          car,
+          startOffset,
+          endOffset,
+          t: rawT,
+          pitPhase = 'none',
+          pitProgress = 0,
+          pitExactLane = null,
+          approachingPit = false,
+          hasCrossedFinish = false,
+        } = preCars[i];
+
+        const gridIdx = Math.max(0, (car.startGridPos || car.pos) - 1);
+        const gridSlotT =
+          (((finishLineT - 0.008 - (gridIdx * gridStepDist) / totalTrackLength) % 1) + 1) % 1;
+        const gridSlotLane = gridIdx % 2 === 0 ? -gridLatOffset : gridLatOffset;
+
+        let t = rawT;
+        if (curLap === 0) {
+          // Pre-race starting grid formation: all 20 cars parked in their exact 2x2 grid slots
+          t = gridSlotT;
+        } else if (curLap === 1 && lapProgress < 0.048) {
+          // Smooth launch directly out of each car's 2x2 grid slot across the start line
+          const u = Math.max(0, Math.min(1, lapProgress / 0.048));
+          const sm = u * u * (3 - 2 * u);
+          const d = signedTrackDelta(gridSlotT, rawT);
+          t = (((gridSlotT + d * sm) % 1) + 1) % 1;
+        }
+
         const currSample = getSampleAtT(samples, t);
         const lookAheadSample = getSampleAtT(samples, t + 0.007);
         const h = hashString(car.driverName);
@@ -2822,7 +2957,6 @@ export const IsometricRaceCanvas = React.memo(
 
         let st = statesMap.get(car.driverName);
         if (!st) {
-          const gridLane = car.pos % 2 === 0 ? gridLatOffset : -gridLatOffset;
           st = {
             driverName: car.driverName,
             code: getDriverCode(car.driverName),
@@ -2833,11 +2967,11 @@ export const IsometricRaceCanvas = React.memo(
             helmet,
             tireColor,
             t,
-            laneOffset: gridLane,
-            targetLane: gridLane,
+            laneOffset: gridSlotLane,
+            targetLane: gridSlotLane,
             laneVel: 0,
-            wx: currSample.x + currSample.nx * gridLane,
-            wy: currSample.y + currSample.ny * gridLane,
+            wx: currSample.x + currSample.nx * gridSlotLane,
+            wy: currSample.y + currSample.ny * gridSlotLane,
             yaw: Math.atan2(currSample.ty, currSample.tx),
             braking: 0,
             pos: livePos,
@@ -2851,6 +2985,7 @@ export const IsometricRaceCanvas = React.memo(
             pitPhase,
             pitProgress,
             teamId: car.teamId,
+            hasCrossedFinish,
           };
           statesMap.set(car.driverName, st);
         }
@@ -2877,28 +3012,25 @@ export const IsometricRaceCanvas = React.memo(
         st.pitPhase = pitPhase;
         st.pitProgress = pitProgress;
         st.teamId = car.teamId;
+        st.hasCrossedFinish = hasCrossedFinish;
 
         // Single-file ideal Out -> Apex -> Out racing line; only pull side-by-side when actually battling
         let desiredLane = lookAheadSample.idealLane;
         let maxLaneClamp = maxLaneOffset;
 
-        if (car.inPit && pitPhase !== 'none') {
+        if (curLap === 0) {
+          desiredLane = gridSlotLane;
+          st.targetLane = gridSlotLane;
+          st.laneOffset = gridSlotLane;
+          st.laneVel = 0;
+        } else if (car.inPit && pitPhase !== 'none' && pitExactLane !== null) {
           maxLaneClamp = trackHalfWidth + 40;
-          if (pitPhase === 'stopped') {
-            // Parked squarely on the team's painted pit box bay in front of their garage!
-            desiredLane = pitSide * (trackHalfWidth + 33);
-            st.laneOffset = desiredLane;
-            st.laneVel = 0;
-          } else if (pitPhase === 'stopping') {
-            // Pulling from fast lane into the team pit box slot
-            desiredLane = pitSide * (trackHalfWidth + 33);
-          } else if (pitPhase === 'entering') {
-            // Cruising down the pit lane fast lane
-            desiredLane = pitSide * (trackHalfWidth + 20);
-          } else {
-            // Exiting pit box -> pit fast lane -> merging back onto main straight
-            desiredLane = pitSide * (trackHalfWidth + 18);
-          }
+          desiredLane = pitExactLane;
+          st.targetLane = pitExactLane;
+          st.laneOffset = pitExactLane;
+          st.laneVel = 0;
+        } else if (car.inPit && approachingPit) {
+          desiredLane = pitSide * (trackHalfWidth - 4.5);
         } else if (car.dnf) {
           desiredLane = (h % 2 === 0 ? -1 : 1) * (trackHalfWidth - 4);
         } else {
@@ -2935,17 +3067,25 @@ export const IsometricRaceCanvas = React.memo(
           }
         }
 
-        st.targetLane = Math.max(-maxLaneClamp, Math.min(maxLaneClamp, desiredLane));
+        if (curLap === 1 && lapProgress < 0.048) {
+          const u = Math.max(0, Math.min(1, lapProgress / 0.048));
+          const sm = u * u * (3 - 2 * u);
+          desiredLane = gridSlotLane + (desiredLane - gridSlotLane) * sm;
+        }
 
-        // 2nd-Order Spring-Damper Lateral Motion
-        const springK = 22.0;
-        const dampingC = 8.8;
-        const laneAcc = (st.targetLane - st.laneOffset) * springK - st.laneVel * dampingC;
-        st.laneVel += laneAcc * dt;
-        st.laneOffset = Math.max(
-          -maxLaneClamp,
-          Math.min(maxLaneClamp, st.laneOffset + st.laneVel * dt)
-        );
+        if (curLap !== 0 && !(car.inPit && pitPhase !== 'none' && pitExactLane !== null)) {
+          st.targetLane = Math.max(-maxLaneClamp, Math.min(maxLaneClamp, desiredLane));
+
+          // 2nd-Order Spring-Damper Lateral Motion
+          const springK = 22.0;
+          const dampingC = 8.8;
+          const laneAcc = (st.targetLane - st.laneOffset) * springK - st.laneVel * dampingC;
+          st.laneVel += laneAcc * dt;
+          st.laneOffset = Math.max(
+            -maxLaneClamp,
+            Math.min(maxLaneClamp, st.laneOffset + st.laneVel * dt)
+          );
+        }
 
         // Corner braking light detection
         const upcomingSpeedDrop = currSample.idealSpeed - lookAheadSample.idealSpeed;
@@ -3045,10 +3185,24 @@ export const IsometricRaceCanvas = React.memo(
       // STEP 2: STRICT SCREEN-CENTER LOCK ON FOCUSED / MAIN PLAYER CAR
       // =========================================================================
       const focusName = focusedDriverRef.current;
-      const focusedCar =
+      let focusedCar =
         activeList.find((c) => c.driverName === focusName) ||
         activeList.find((c) => c.isPlayer) ||
         activeList[0];
+
+      // On the final lap after the focused car has crossed the finish line, automatically follow
+      // the next car still racing toward the finish line so the player watches all cars finish!
+      if (
+        curLap >= maxLaps &&
+        lapProgress > 1 &&
+        focusedCar?.hasCrossedFinish &&
+        focusName === playerDriverName
+      ) {
+        const nextFinishingCar = rankedActive.find((c) => !c.dnf && !c.hasCrossedFinish);
+        if (nextFinishingCar) {
+          focusedCar = nextFinishingCar;
+        }
+      }
 
       if (focusedCar) {
         const targetIso = worldToIso(focusedCar.wx, focusedCar.wy, 0);
@@ -3558,11 +3712,10 @@ export const IsometricRaceCanvas = React.memo(
         ctx.fill();
       }
 
-      // 4.9 Starting Grid White Brackets
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+      // 4.9 Starting Grid White Brackets (All 20 Grid Slots in 2x2 Staggered Formation)
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)';
       ctx.lineWidth = Math.max(1, 1.8 * zoom);
-      const gridStepDist = Math.max(20, carSafeLen * 0.92);
-      for (let g = 0; g < 12; g++) {
+      for (let g = 0; g < 20; g++) {
         const gt = finishLineT - 0.008 - (g * gridStepDist) / totalTrackLength;
         const s = getSampleAtT(samples, gt);
         const lat = g % 2 === 0 ? -gridLatOffset : gridLatOffset;
@@ -4224,15 +4377,35 @@ export const IsometricRaceCanvas = React.memo(
             const frac = 0.25 + (l / 4) * 0.5;
             const lx = pL1.x + (pR1.x - pL1.x) * frac;
             const ly = pL1.y + (pR1.y - pL1.y) * frac;
-            if (isNight) {
+
+            let lightColor = flagState === 'green' ? '#22c55e' : '#facc15';
+            let glowColor =
+              flagState === 'green' ? 'rgba(34, 197, 94, 0.38)' : 'rgba(250, 204, 21, 0.38)';
+            let hasGlow = isNight;
+
+            if (activeStartStage === 'grid_intro') {
+              lightColor = '#1e293b';
+              hasGlow = false;
+            } else if (activeStartStage === 'lights_count') {
+              const isLitRed = l < (activeRedLights || 0);
+              lightColor = isLitRed ? '#ff003b' : '#1e293b';
+              glowColor = 'rgba(255, 0, 59, 0.65)';
+              hasGlow = isLitRed;
+            } else if (activeStartStage === 'lights_out') {
+              lightColor = '#22c55e';
+              glowColor = 'rgba(34, 197, 94, 0.65)';
+              hasGlow = true;
+            }
+
+            if (hasGlow) {
               ctx.beginPath();
-              ctx.arc(lx, ly, Math.max(4, 6.2 * zoom), 0, Math.PI * 2);
-              ctx.fillStyle = flagState === 'green' ? 'rgba(34, 197, 94, 0.35)' : 'rgba(250, 204, 21, 0.38)';
+              ctx.arc(lx, ly, Math.max(4.5, 7.0 * zoom), 0, Math.PI * 2);
+              ctx.fillStyle = glowColor;
               ctx.fill();
             }
             ctx.beginPath();
-            ctx.arc(lx, ly, Math.max(1.8, 2.8 * zoom), 0, Math.PI * 2);
-            ctx.fillStyle = flagState === 'green' ? '#22c55e' : '#facc15';
+            ctx.arc(lx, ly, Math.max(2.0, 3.1 * zoom), 0, Math.PI * 2);
+            ctx.fillStyle = lightColor;
             ctx.fill();
           }
 
@@ -4786,6 +4959,22 @@ export const IsometricRaceCanvas = React.memo(
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(badgeText, scr.x, badgeY);
+          } else if (car.hasCrossedFinish && !car.dnf && !item.isSafetyCar) {
+            // Checkered flag finish indicator above cars that have already crossed the finish line
+            const badgeY = scr.y - 21 * zoom;
+            const badgeText = `🏁 P${car.pos}`;
+            ctx.font = `800 ${Math.max(7, Math.round(7.8 * zoom))}px monospace`;
+            const tw = ctx.measureText(badgeText).width + 6 * zoom;
+            const th = 10.5 * zoom;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+            ctx.fillRect(scr.x - tw * 0.5, badgeY - th * 0.5, tw, th);
+            ctx.strokeStyle = '#e6ff55';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(scr.x - tw * 0.5, badgeY - th * 0.5, tw, th);
+            ctx.fillStyle = '#e6ff55';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badgeText, scr.x, badgeY);
           }
 
           // Flashing red rain/braking rear light (also glows steadily at night!)
@@ -4980,6 +5169,8 @@ export const IsometricRaceCanvas = React.memo(
       focusedDriverName,
       zoomIdx,
       isRacing,
+      startLineStage,
+      redLightsCount,
     ]);
 
     useEffect(() => {

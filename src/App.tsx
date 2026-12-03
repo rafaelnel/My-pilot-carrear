@@ -13,7 +13,7 @@ import {
   QualifyingResult, MotorsportCategory, LiveRaceCar, RivalDriver, TireCompound, SeasonHistoryEntry,
   WeatherCondition, SponsorContract, CareerMilestone, SeasonAutosave, GameSettings, RaceMode, TrackFlagState, TireTempState
 } from './types';
-import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES, getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getInitialSeasonGoals, getTimeOfDayMeta } from './data/gameData';
+import { TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES, getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getEstimatedTireWearPerLap, getInitialSeasonGoals, getTimeOfDayMeta } from './data/gameData';
 import { HelmetVector, CategoryCarVector, TrackMapVector, TireVector, ChampionshipTrophyVector, VictoryConfettiParticles } from './components/MotorsportVectors';
 import { LiveRaceTrackPanel } from './components/LiveRaceTrackPanel';
 import { FullscreenIsometricRace } from './components/FullscreenIsometricRace';
@@ -383,7 +383,13 @@ export default function App() {
   // Start-Line Animation States & Handlers
   const [startLineStage, setStartLineStage] = useState<'none' | 'grid_intro' | 'lights_count' | 'lights_out'>('none');
   const [redLightsCount, setRedLightsCount] = useState<number>(0);
+  const [startViewMode, setStartViewMode] = useState<'isometric' | 'vertical'>('isometric');
+  const startViewModeRef = useRef<'isometric' | 'vertical'>('isometric');
   const lightsTimerRef = useRef<any>(null);
+
+  useEffect(() => {
+    startViewModeRef.current = startViewMode;
+  }, [startViewMode]);
 
   const getDriverTeamColor = (teamId: string) => {
     if (!driver) return '#38bdf8';
@@ -442,11 +448,20 @@ export default function App() {
             startLineAudio.playLightsOutAcceleration(gameSettings.soundVolume, driver?.category || 'f1');
           }
 
-          lightsTimerRef.current = setTimeout(() => {
-            startLineAudio.stopAll();
-            setStartLineStage('none');
+          if (startViewModeRef.current === 'isometric') {
+            // In isometric on-track start view, cars launch off the 2.5D grid immediately as lights go out!
             runLiveRaceSimulation(initialCars, track);
-          }, 1650);
+            lightsTimerRef.current = setTimeout(() => {
+              startLineAudio.stopAll();
+              setStartLineStage('none');
+            }, 1450);
+          } else {
+            lightsTimerRef.current = setTimeout(() => {
+              startLineAudio.stopAll();
+              setStartLineStage('none');
+              runLiveRaceSimulation(initialCars, track);
+            }, 1650);
+          }
         }, randomHold);
       }
     }, 500);
@@ -1813,6 +1828,9 @@ export default function App() {
     });
 
     setRacePositions(initialCars);
+    if (startViewModeRef.current === 'isometric') {
+      setRaceViewLayout('isometric');
+    }
     setStartLineStage('grid_intro');
     setRedLightsCount(0);
     if (gameSettings.soundEnabled) {
@@ -1843,10 +1861,10 @@ export default function App() {
     const catRules = CATEGORY_RULES[driver.category];
     // Base wear per lap calibrated so:
     // - Kart (no pit stops): matching compound wears ~48-52% across the full race (finishing at ~48-52% health, never hitting <40% cliff)
-    // - F3/F2/F1: Quick Mode (5-7 laps) doesn't force mandatory stops on Medium/Hard, while 10-18 lap races produce 1-2 natural stops
+    // - F3/F2/F1: Every driver naturally reaches the pit stop window (~30-35% health) at least once during the race to change tires!
     const baseWearUnit = !catRules.hasPitStops
       ? 48 / Math.max(5, totalLaps)
-      : 100 / Math.max(9.2, totalLaps * 1.06);
+      : 100 / Math.max(5.5, totalLaps * 0.72);
     const allRaceEvents: RaceEvent[] = [];
     let proModeHadFlagThisRace = false;
 
@@ -2071,6 +2089,9 @@ export default function App() {
 
         // 1. Update each car's engine reliability, tire wear, pit stops, wrong-tire delays, skids, and lap pace
         cars.forEach(car => {
+          if (typeof (car as any)._lapTargetTireHealth === 'number') {
+            car.tireHealth = (car as any)._lapTargetTireHealth;
+          }
           car.prevPos = car.pos;
           car.prevGapSeconds = car.dnf
             ? (car.prevGapSeconds ?? car.gapSeconds ?? 0)
@@ -2214,10 +2235,16 @@ export default function App() {
             car.tireHealth <= 58 &&
             Math.random() < 0.78;
 
-          // Automatic Pit Stop Trigger when tire health drops below 25% (Disabled in Kart!)
+          // Automatic Pit Stop Trigger when tire health drops into the pit window (Disabled in Kart!)
+          // Stagger AI pit threshold slightly (28%..36%) by driver so teammates/rivals pit across realistic windows
+          const driverPitThreshold = isPlayer
+            ? 25
+            : 28 + ((car.startGridPos || 1) % 5) * 2;
           const needsAutoPit =
             catRules.hasPitStops &&
-            ((car.tireHealth <= 25 && remainingLaps >= 2) || aiNeedsWeatherPit || aiSafetyCarOpportunisticPit);
+            ((car.tireHealth <= driverPitThreshold && remainingLaps >= 1) ||
+              aiNeedsWeatherPit ||
+              aiSafetyCarOpportunisticPit);
           const playerForcedPit =
             catRules.hasPitStops && isPlayer && forcePitRef.current && remainingLaps >= 1;
 
@@ -2294,6 +2321,8 @@ export default function App() {
                 });
               }
             }
+            (car as any)._lapStartTireHealth = 100;
+            (car as any)._lapTargetTireHealth = 100;
             car.pitPenaltySeconds = pitPenaltySeconds;
           } else if (!isPlayer && needsAutoPit) {
             car.pitStops += 1;
@@ -2301,6 +2330,8 @@ export default function App() {
             pitPenaltySeconds = Number(((12.2 + Math.random() * 1.6) * scPitDiscountMult).toFixed(1));
             car.pitPenaltySeconds = pitPenaltySeconds;
             car.tireHealth = 100;
+            (car as any)._lapStartTireHealth = 100;
+            (car as any)._lapTargetTireHealth = 100;
             if (isLightRain) {
               car.tireCompound = 'Chuva Leve';
             } else if (isHeavyRain) {
@@ -2331,7 +2362,7 @@ export default function App() {
               });
             }
           } else {
-            // Normal tire wear on track
+            // Normal tire wear on track: record start and end-of-lap target so tireHealth ticks down 1 by 1 across the lap
             const jitter = 0.93 + Math.random() * 0.14;
             const proWearFactor =
               catRules.hasErs || catRules.hasTireTemp
@@ -2345,7 +2376,11 @@ export default function App() {
                 : 1.0;
             const wearAmount = baseWearUnit * track.tireAbrasion * wearStyleMult * compoundWearMult * proWearFactor * jitter;
             const minFloor = !catRules.hasPitStops ? 42 : 5;
-            car.tireHealth = Math.max(minFloor, Math.round(car.tireHealth - wearAmount));
+            const startTireHealth = car.tireHealth;
+            const targetTireHealth = Math.max(minFloor, Math.round(startTireHealth - wearAmount));
+            (car as any)._lapStartTireHealth = startTireHealth;
+            (car as any)._lapTargetTireHealth = targetTireHealth;
+            car.tireHealth = targetTireHealth;
           }
 
           if (isPlayer) {
@@ -3061,14 +3096,29 @@ export default function App() {
         }
 
         allRaceEvents.push(...lapEvents);
+        const startProgress = Math.max(0, Math.min(0.05, initialProgress));
+        if (!skipToFinishRef.current) {
+          cars.forEach(c => {
+            if (!c.dnf && !c.inPit) {
+              const sH = (c as any)._lapStartTireHealth ?? c.tireHealth;
+              const eH = (c as any)._lapTargetTireHealth ?? c.tireHealth;
+              c.tireHealth = Math.round(sH + (eH - sH) * startProgress);
+            }
+          });
+        }
         setRacePositions([...cars]);
         setMidLapPassed(false);
-        const startProgress = Math.max(0, Math.min(0.05, initialProgress));
         lapProgressRef.current = startProgress;
         lapProgressListenerRef.current?.(startProgress);
 
         // If player clicked "Simular até o Fim" in Modo Rápido, resolve remaining laps immediately!
         if (skipToFinishRef.current) {
+          cars.forEach(c => {
+            if (typeof (c as any)._lapTargetTireHealth === 'number') {
+              c.tireHealth = (c as any)._lapTargetTireHealth;
+            }
+          });
+          setRacePositions([...cars]);
           setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
           setCurrentLap(lap);
           if (lap < totalLaps) {
@@ -3096,10 +3146,32 @@ export default function App() {
 
         let currentProgress = startProgress;
         let lastFrameTime = performance.now();
+        let lastTireUiSyncTime = lastFrameTime;
         let eventsCommitted = false;
+        let p1CompletedCommitted = false;
+
+        // On the final lap (lap === totalLaps), continue the simulation past P1's finish (currentProgress = 1.0)
+        // until EVERY active (non-DNF) car on the grid has crossed the finish line!
+        const maxRemToFinish =
+          lap < totalLaps
+            ? 0
+            : cars.reduce((maxRem, c) => {
+                if (c.dnf) return maxRem;
+                const refSec = Math.max(20, c.referenceLapSeconds || baseLapSec);
+                const endOffset = Math.max(0, c.gapSeconds ?? 0) / refSec;
+                const rem = ((endOffset % 1) + 1) % 1;
+                return Math.max(maxRem, rem);
+              }, 0);
+        const targetEndProgress = lap < totalLaps ? 1 : 1 + maxRemToFinish + 0.025;
 
         const animateLapProgress = (now: number) => {
           if (skipToFinishRef.current) {
+            cars.forEach(c => {
+              if (typeof (c as any)._lapTargetTireHealth === 'number') {
+                c.tireHealth = (c as any)._lapTargetTireHealth;
+              }
+            });
+            setRacePositions([...cars]);
             if (!eventsCommitted) {
               eventsCommitted = true;
               setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
@@ -3108,8 +3180,8 @@ export default function App() {
             if (lap < totalLaps) {
               stepLap();
             } else {
-              lapProgressRef.current = 1;
-              lapProgressListenerRef.current?.(1);
+              lapProgressRef.current = targetEndProgress;
+              lapProgressListenerRef.current?.(targetEndProgress);
               setMidLapPassed(true);
               finishRaceActions(cars, track, allRaceEvents);
             }
@@ -3121,6 +3193,27 @@ export default function App() {
           const lapDuration = getLapDurationMs();
           currentProgress += dt / lapDuration;
 
+          // Step down each car's tireHealth 1 by 1 gradually across the lap
+          const clampedProg = Math.max(0, Math.min(1, currentProgress));
+          let playerTireTicked = false;
+          let anyAiTireTicked = false;
+          for (let i = 0; i < cars.length; i++) {
+            const c = cars[i];
+            if (c.dnf || c.inPit) continue;
+            const sH = (c as any)._lapStartTireHealth ?? c.tireHealth;
+            const eH = (c as any)._lapTargetTireHealth ?? c.tireHealth;
+            const nextH = Math.round(sH + (eH - sH) * clampedProg);
+            if (nextH !== c.tireHealth) {
+              c.tireHealth = nextH;
+              if (c.isPlayer) playerTireTicked = true;
+              else anyAiTireTicked = true;
+            }
+          }
+          if (playerTireTicked || (anyAiTireTicked && now - lastTireUiSyncTime >= 220)) {
+            lastTireUiSyncTime = now;
+            setRacePositions([...cars]);
+          }
+
           // Commit overtake/incident log mid-lap right as the cars pass each other on track
           if (!eventsCommitted && currentProgress >= 0.48) {
             eventsCommitted = true;
@@ -3128,13 +3221,31 @@ export default function App() {
             setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
           }
 
-          if (currentProgress < 1) {
+          // When P1 crosses the finish line on the final lap (currentProgress >= 1), lock final lap tire targets
+          // while trailing cars continue racing to the finish line
+          if (!p1CompletedCommitted && currentProgress >= 1) {
+            p1CompletedCommitted = true;
+            cars.forEach(c => {
+              if (typeof (c as any)._lapTargetTireHealth === 'number') {
+                c.tireHealth = (c as any)._lapTargetTireHealth;
+              }
+            });
+            setCurrentLap(lap);
+            setRacePositions([...cars]);
+          }
+
+          if (currentProgress < targetEndProgress) {
             lapProgressRef.current = currentProgress;
             // Push directly to isolated canvas/GPS track component at 60 FPS — ZERO App.tsx re-renders!
             lapProgressListenerRef.current?.(currentProgress);
             raceRafRef.current = requestAnimationFrame(animateLapProgress);
           } else {
-            // P1 has completed a full lap around the circuit and crossed the Start/Finish line!
+            // All active cars on the grid have now crossed the Start/Finish line!
+            cars.forEach(c => {
+              if (typeof (c as any)._lapTargetTireHealth === 'number') {
+                c.tireHealth = (c as any)._lapTargetTireHealth;
+              }
+            });
             if (!eventsCommitted) {
               eventsCommitted = true;
               setMidLapPassed(true);
@@ -3146,8 +3257,9 @@ export default function App() {
               const overshoot = Math.max(0, Math.min(0.04, currentProgress - 1));
               stepLap(overshoot);
             } else {
-              lapProgressRef.current = 1;
-              lapProgressListenerRef.current?.(1);
+              setRacePositions([...cars]);
+              lapProgressRef.current = targetEndProgress;
+              lapProgressListenerRef.current?.(targetEndProgress);
               finishRaceActions(cars, track, allRaceEvents);
             }
           }
@@ -6547,14 +6659,33 @@ export default function App() {
                       ? 'grid-cols-3'
                       : 'grid-cols-2 sm:grid-cols-5';
 
+                  const chosenStartWearEst = getEstimatedTireWearPerLap({
+                    track: currentTrack,
+                    totalLaps: effLaps,
+                    category: driver.category,
+                    compound: startingTire,
+                    drivingStyle,
+                    raceMode,
+                    weather: rf.initialWeather,
+                  });
+                  const chosenNextPitWearEst = getEstimatedTireWearPerLap({
+                    track: currentTrack,
+                    totalLaps: effLaps,
+                    category: driver.category,
+                    compound: nextPitTire,
+                    drivingStyle,
+                    raceMode,
+                    weather: rf.initialWeather,
+                  });
+
                   return (
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <span className="text-xs font-display font-black italic uppercase text-white tracking-wider">
                           1. PNEU DE LARGADA ({catRules.badgeLabel} · {allTires.length} COMPOSTOS LIBERADOS)
                         </span>
-                        <span className="text-[11px] font-mono text-[#e6ff55]">
-                          {catRules.summaryText}
+                        <span className="text-[11px] font-mono text-[#e6ff55] font-bold">
+                          Desgaste c/ Configuração Atual: {chosenStartWearEst.formatted} (~{chosenStartWearEst.estTotalLapsFromFresh} voltas)
                         </span>
                       </div>
 
@@ -6562,13 +6693,22 @@ export default function App() {
                         {allTires.map(t => {
                           const isSelected = startingTire === t.id;
                           const isOpt = t.info.isOptimal;
+                          const tireWearEst = getEstimatedTireWearPerLap({
+                            track: currentTrack,
+                            totalLaps: effLaps,
+                            category: driver.category,
+                            compound: t.id,
+                            drivingStyle,
+                            raceMode,
+                            weather: rf.initialWeather,
+                          });
 
                           return (
                             <button
                               key={t.id}
                               type="button"
                               onClick={() => handleSelectStartingTire(t.id)}
-                              className={`min-h-[112px] p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                              className={`min-h-[118px] p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                                 isSelected
                                   ? 'bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/40 shadow-lg scale-[1.01]'
                                   : isOpt
@@ -6598,10 +6738,15 @@ export default function App() {
                                 <div className="text-[9px] font-mono text-[#8e8e9c] leading-tight">
                                   {t.stripeText}
                                 </div>
-                                <div className="text-[10px] font-mono text-slate-300 font-bold mt-0.5">
-                                  {!catRules.hasPitStops
-                                    ? `Dura toda a prova (${effLaps}v)`
-                                    : `~${t.info.minLaps}-${t.info.maxLaps}v`}
+                                <div className="flex items-center justify-between gap-1 mt-1 pt-1 border-t border-white/10">
+                                  <span className="text-[10px] font-mono text-[#e6ff55] font-extrabold tabular-nums">
+                                    {tireWearEst.formatted}
+                                  </span>
+                                  <span className="text-[10px] font-mono text-slate-300 font-bold tabular-nums">
+                                    {!catRules.hasPitStops
+                                      ? `${effLaps}v`
+                                      : `~${tireWearEst.estTotalLapsFromFresh}v`}
+                                  </span>
                                 </div>
                               </div>
                             </button>
@@ -6613,25 +6758,42 @@ export default function App() {
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
                         {catRules.hasPitStops ? (
                           <div className="lg:col-span-5 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
-                            <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
-                              PNEU PROGRAMADO P/ 1º PIT STOP
-                            </span>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
+                                PNEU PROGRAMADO P/ 1º PIT STOP
+                              </span>
+                              <span className="text-[10px] font-mono font-bold text-[#e6ff55] tabular-nums">
+                                {chosenNextPitWearEst.formatted} (~{chosenNextPitWearEst.estTotalLapsFromFresh}v)
+                              </span>
+                            </div>
                             <div className="flex flex-wrap items-center gap-1">
-                              {allTires.map(t => (
-                                <button
-                                  key={`modal-next-${t.id}`}
-                                  type="button"
-                                  onClick={() => handleSelectNextPitTire(t.id)}
-                                  className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer transition-all flex items-center gap-1 ${
-                                    nextPitTire === t.id
-                                      ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow'
-                                      : 'bg-[#070709] text-slate-300 border-white/10 hover:border-white/30'
-                                  }`}
-                                >
-                                  <TireVector compound={t.id} className="w-3.5 h-3.5" showLabelBadge={false} />
-                                  <span>{t.title}</span>
-                                </button>
-                              ))}
+                              {allTires.map(t => {
+                                const nextOptWear = getEstimatedTireWearPerLap({
+                                  track: currentTrack,
+                                  totalLaps: effLaps,
+                                  category: driver.category,
+                                  compound: t.id,
+                                  drivingStyle,
+                                  raceMode,
+                                  weather: rf.initialWeather,
+                                });
+                                return (
+                                  <button
+                                    key={`modal-next-${t.id}`}
+                                    type="button"
+                                    onClick={() => handleSelectNextPitTire(t.id)}
+                                    className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border cursor-pointer transition-all flex items-center gap-1 ${
+                                      nextPitTire === t.id
+                                        ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow'
+                                        : 'bg-[#070709] text-slate-300 border-white/10 hover:border-white/30'
+                                    }`}
+                                  >
+                                    <TireVector compound={t.id} className="w-3.5 h-3.5" showLabelBadge={false} />
+                                    <span>{t.title}</span>
+                                    <span className="text-[9px] opacity-80 tabular-nums">({nextOptWear.formatted})</span>
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         ) : (
@@ -6640,14 +6802,14 @@ export default function App() {
                               🏁 CORRIDA SPRINT DIRETA (SEM PIT STOP NO KART)
                             </span>
                             <span className="text-[11px] font-mono text-slate-300">
-                              Pneus calibrados para completar a bateria até a bandeirada (~45%–55% saúde final).
+                              Desgaste configurado: <strong className="text-[#e6ff55]">{chosenStartWearEst.formatted}</strong> · Pneus duram toda a bateria ({effLaps}v).
                             </span>
                           </div>
                         )}
 
                         <div className="lg:col-span-4 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
                           <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
-                            2. RITMO INICIAL DE PILOTAGEM
+                            2. RITMO INICIAL DE PILOTAGEM (IMPACTO NO DESGASTE)
                           </span>
                           {catRules.allowedDrivingStyles.length > 0 ? (
                             <div
@@ -6661,28 +6823,42 @@ export default function App() {
                                 { id: 'agressivo', label: 'Agressivo' }
                               ] as const)
                                 .filter(st => catRules.allowedDrivingStyles.includes(st.id))
-                                .map(st => (
-                                  <button
-                                    key={st.id}
-                                    type="button"
-                                    onClick={() => setDrivingStyle(st.id)}
-                                    className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
-                                      drivingStyle === st.id
-                                        ? st.id === 'agressivo'
-                                          ? 'bg-[#ff5f8f] text-black border-[#ff5f8f] shadow-md'
-                                          : st.id === 'conservador'
-                                          ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md'
-                                          : 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
-                                        : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
-                                    }`}
-                                  >
-                                    {st.label}
-                                  </button>
-                                ))}
+                                .map(st => {
+                                  const stWear = getEstimatedTireWearPerLap({
+                                    track: currentTrack,
+                                    totalLaps: effLaps,
+                                    category: driver.category,
+                                    compound: startingTire,
+                                    drivingStyle: st.id,
+                                    raceMode,
+                                    weather: rf.initialWeather,
+                                  });
+                                  return (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      onClick={() => setDrivingStyle(st.id)}
+                                      className={`min-h-[38px] py-1 px-1.5 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all flex flex-col items-center justify-center leading-tight ${
+                                        drivingStyle === st.id
+                                          ? st.id === 'agressivo'
+                                            ? 'bg-[#ff5f8f] text-black border-[#ff5f8f] shadow-md'
+                                            : st.id === 'conservador'
+                                            ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md'
+                                            : 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
+                                          : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
+                                      }`}
+                                    >
+                                      <span>{st.label}</span>
+                                      <span className="text-[9px] font-mono font-bold not-italic opacity-85 tabular-nums">
+                                        {stWear.formatted}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
                             </div>
                           ) : (
                             <div className="text-[11px] font-mono text-slate-400">
-                              Ritmo Equilibrado Fixo ({catRules.badgeLabel}) · Controle de ritmo desbloqueia na F2.
+                              Ritmo Equilibrado Fixo ({catRules.badgeLabel}) · Desgaste: {chosenStartWearEst.formatted}.
                             </div>
                           )}
                         </div>
@@ -6701,7 +6877,7 @@ export default function App() {
                                   key={pm.id}
                                   type="button"
                                   onClick={() => setAutoPitMode(pm.id)}
-                                  className={`min-h-[34px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
+                                  className={`min-h-[38px] py-1 rounded-xl text-[11px] font-display font-black italic uppercase cursor-pointer border transition-all ${
                                     autoPitMode === pm.id
                                       ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md'
                                       : 'bg-[#070709] border-white/10 text-[#8e8e9c] hover:text-white'
@@ -6721,6 +6897,33 @@ export default function App() {
                             </div>
                           )}
                         </div>
+                      </div>
+
+                      {/* RESUMO DO DESGASTE POR VOLTA COM AS CONFIGURAÇÕES ESCOLHIDAS */}
+                      <div className="bg-[#14141c] border border-[#e6ff55]/35 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#e6ff55] text-black font-display font-black italic uppercase">
+                            TELEMETRIA DE DESGASTE
+                          </span>
+                          <span className="text-slate-300">
+                            Largada ({getCategoryTireLabel(startingTire, driver.category)} · Ritmo{' '}
+                            <strong className="text-white uppercase">{drivingStyle}</strong>):
+                          </span>
+                          <strong className="text-[#e6ff55] text-sm tabular-nums">
+                            {chosenStartWearEst.formatted} por volta
+                          </strong>
+                          <span className="text-slate-400">
+                            ({catRules.hasPitStops
+                              ? `Janela de box em ~${chosenStartWearEst.estTotalLapsFromFresh} voltas`
+                              : `Completa as ${effLaps} voltas sem parada`})
+                          </span>
+                        </div>
+                        {catRules.hasPitStops && (
+                          <div className="text-[11px] text-slate-300">
+                            1º Box ({getCategoryTireLabel(nextPitTire, driver.category)}):{' '}
+                            <strong className="text-amber-300 tabular-nums">{chosenNextPitWearEst.formatted}</strong> (~{chosenNextPitWearEst.estTotalLapsFromFresh}v)
+                          </div>
+                        )}
                       </div>
                     </>
                   );
@@ -6868,18 +7071,36 @@ export default function App() {
                       );
                     })()}
 
-                    {/* APPROVED STRATEGY SUMMARY BAR */}
-                    <div className="bg-[#14141c] border border-white/5 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs font-mono">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <TireVector compound={startingTire} className="w-8 h-8 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-[10px] text-[#8e8e9c] uppercase">Estratégia Aprovada</div>
-                          <div className="text-white font-bold truncate">
-                            Pneu {startingTire} · 1º Box: {nextPitTire} · Ritmo: <span className="text-[#e6ff55] uppercase">{drivingStyle}</span>
+                    {/* APPROVED STRATEGY SUMMARY BAR WITH TIRE WEAR PER LAP */}
+                    {(() => {
+                      const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
+                      const rf = getTrackRainChance(currentTrack);
+                      const qualWearEst = getEstimatedTireWearPerLap({
+                        track: currentTrack,
+                        totalLaps: effLaps,
+                        category: driver?.category || 'f1',
+                        compound: startingTire,
+                        drivingStyle,
+                        raceMode,
+                        weather: rf.initialWeather,
+                      });
+                      return (
+                        <div className="bg-[#14141c] border border-white/5 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs font-mono">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <TireVector compound={startingTire} className="w-8 h-8 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-[10px] text-[#8e8e9c] uppercase flex items-center gap-2">
+                                <span>Estratégia Aprovada</span>
+                                <span className="text-[#e6ff55] font-bold">· Desgaste: {qualWearEst.formatted} (~{qualWearEst.estTotalLapsFromFresh}v)</span>
+                              </div>
+                              <div className="text-white font-bold truncate">
+                                Pneu {startingTire} · 1º Box: {nextPitTire} · Ritmo: <span className="text-[#e6ff55] uppercase">{drivingStyle}</span>
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
+                      );
+                    })()}
                   </div>
 
                   {/* RIGHT 7 COLS: TOP 3 DO GRID DE LARGADA */}
@@ -6960,6 +7181,43 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* PRE-RACE CAMERA CHOICE FOR THE START (ISOMETRIC ON TRACK vs TOP-DOWN VERTICAL GRID) */}
+                <div className="bg-[#14141c] border border-white/10 rounded-2xl p-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2">
+                    <Video className="w-4 h-4 text-[#e6ff55] shrink-0" />
+                    <span className="text-[11px] font-mono font-bold uppercase text-white tracking-wider">
+                      Câmera da Largada:
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStartViewMode('isometric');
+                        setRaceViewLayout('isometric');
+                      }}
+                      className={`px-3 py-2 rounded-xl text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 border ${
+                        startViewMode === 'isometric'
+                          ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
+                          : 'bg-[#09090d] text-[#8e8e9c] border-white/10 hover:text-white'
+                      }`}
+                    >
+                      <span>🏎️ Na Pista (Visão Isométrica)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStartViewMode('vertical')}
+                      className={`px-3 py-2 rounded-xl text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 border ${
+                        startViewMode === 'vertical'
+                          ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
+                          : 'bg-[#09090d] text-[#8e8e9c] border-white/10 hover:text-white'
+                      }`}
+                    >
+                      <span>⬆️ Por Cima (Corredores Subindo)</span>
+                    </button>
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={startRaceFromQualifying}
@@ -6978,26 +7236,38 @@ export default function App() {
       {gameState === 'race' && driver && (
         <div className="fixed inset-0 z-50 h-screen max-h-screen w-screen bg-[#070709] flex flex-col justify-between p-2.5 sm:p-3.5 gap-2.5 overflow-hidden select-none">
           
-          {/* START-LINE ANIMATION OVERLAY (VERTICAL SCROLLABLE ASPHALT TRACK & CARS LAUNCHING UPWARDS) */}
+          {/* START-LINE ANIMATION OVERLAY (ISOMETRIC ON-TRACK VIEW OR TOP-DOWN VERTICAL CARS LAUNCHING UPWARDS) */}
           <AnimatePresence>
             {startLineStage !== 'none' && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[70] h-screen max-h-screen bg-[#070709]/95 backdrop-blur-xl flex flex-col overflow-y-auto select-none custom-scrollbar"
+                className={
+                  startViewMode === 'isometric'
+                    ? 'fixed inset-x-0 top-0 z-[70] pointer-events-none flex flex-col select-none'
+                    : 'fixed inset-0 z-[70] h-screen max-h-screen bg-[#070709]/95 backdrop-blur-xl flex flex-col overflow-y-auto select-none custom-scrollbar'
+                }
               >
                 {/* STICKY HEADER + FIA 5-RED-LIGHTS GANTRY */}
-                <div className="sticky top-0 z-40 bg-[#070709]/95 backdrop-blur-xl border-b border-white/10 px-3 sm:px-6 py-2.5 shadow-2xl space-y-2.5 shrink-0">
-                  {/* TOP BAR: TRACK & SKIP BUTTON */}
-                  <div className="flex items-center justify-between max-w-5xl w-full mx-auto">
+                <div
+                  className={`sticky top-0 z-40 pointer-events-auto ${
+                    startViewMode === 'isometric'
+                      ? 'bg-[#070709]/85 backdrop-blur-md border-b border-white/15 px-3 sm:px-6 py-2 shadow-2xl space-y-2'
+                      : 'bg-[#070709]/95 backdrop-blur-xl border-b border-white/10 px-3 sm:px-6 py-2.5 shadow-2xl space-y-2.5 shrink-0'
+                  }`}
+                >
+                  {/* TOP BAR: TRACK, START VIEW SWITCHER & SKIP BUTTON */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 max-w-5xl w-full mx-auto">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="p-2 bg-[#e6ff55]/20 text-[#e6ff55] rounded-xl border border-[#e6ff55]/30 shrink-0">
                         <Flag className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-[10px] font-mono text-[#e6ff55] font-bold uppercase tracking-widest truncate">
-                          PROCEDIMENTO DE LARGADA OFICIAL FIA // GRID VERTICAL
+                          {startViewMode === 'isometric'
+                            ? 'LARGADA NA PISTA // VISÃO ISOMÉTRICA 2.5D'
+                            : 'PROCEDIMENTO DE LARGADA OFICIAL FIA // VISÃO POR CIMA'}
                         </div>
                         <h3 className="text-base sm:text-xl font-display font-black italic uppercase text-white leading-none truncate">
                           {currentTrack.name}
@@ -7005,18 +7275,49 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#14141c] border border-white/10 text-[11px] font-mono text-[#8e8e9c]">
-                        <span>Sua Posição:</span>
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
+                      {/* LIVE TOGGLE BETWEEN ISOMETRIC TRACK START AND TOP-DOWN VERTICAL START */}
+                      <div className="flex items-center bg-[#14141c] p-1 rounded-xl border border-white/15">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStartViewMode('isometric');
+                            setRaceViewLayout('isometric');
+                          }}
+                          className={`px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 ${
+                            startViewMode === 'isometric'
+                              ? 'bg-[#e6ff55] text-black shadow-sm'
+                              : 'text-[#8e8e9c] hover:text-white'
+                          }`}
+                          title="Ver largada diretamente na pista com visão isométrica 2.5D"
+                        >
+                          <span>🏎️ Visão Isométrica</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStartViewMode('vertical')}
+                          className={`px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 ${
+                            startViewMode === 'vertical'
+                              ? 'bg-[#e6ff55] text-black shadow-sm'
+                              : 'text-[#8e8e9c] hover:text-white'
+                          }`}
+                          title="Ver largada por cima com os 20 corredores subindo na reta"
+                        >
+                          <span>⬆️ Visão por Cima</span>
+                        </button>
+                      </div>
+
+                      <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#14141c] border border-white/10 text-[11px] font-mono text-[#8e8e9c]">
+                        <span>Grid:</span>
                         <strong className="text-[#e6ff55]">P{playerRaceCar?.pos || '-'}</strong>
                         <span>·</span>
-                        <span>Pneu {startingTire}</span>
+                        <span>{startingTire}</span>
                       </span>
 
                       <button
                         type="button"
                         onClick={toggleQuickSound}
-                        className={`min-h-[42px] px-3 py-2 font-mono text-xs font-bold rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                        className={`min-h-[38px] px-2.5 py-1.5 font-mono text-xs font-bold rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
                           gameSettings.soundEnabled
                             ? 'bg-[#191924] hover:bg-[#252535] text-[#e6ff55] border-[#e6ff55]/40'
                             : 'bg-[#14141c] hover:bg-[#1e1e2a] text-[#8e8e9c] border-white/10'
@@ -7026,7 +7327,7 @@ export default function App() {
                         {gameSettings.soundEnabled ? (
                           <>
                             <Volume2 className="w-4 h-4 text-[#e6ff55]" />
-                            <span className="hidden sm:inline">Som Motor ON</span>
+                            <span className="hidden sm:inline">Som ON</span>
                           </>
                         ) : (
                           <>
@@ -7039,9 +7340,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => skipStartLineAnimation(racePositions, currentTrack)}
-                        className="min-h-[42px] px-4 py-2 bg-[#191924] hover:bg-[#252535] text-white font-mono text-xs font-bold rounded-xl border border-white/15 transition-all cursor-pointer flex items-center gap-2 shrink-0 shadow-md"
+                        className="min-h-[38px] px-3 py-1.5 bg-[#191924] hover:bg-[#252535] text-white font-mono text-xs font-bold rounded-xl border border-white/15 transition-all cursor-pointer flex items-center gap-1.5 shrink-0 shadow-md"
                       >
-                        <span>Pular Animação</span>
+                        <span>Pular</span>
                         <FastForward className="w-4 h-4 text-[#e6ff55]" />
                       </button>
                     </div>
@@ -7049,8 +7350,8 @@ export default function App() {
 
                   {/* CENTER GANTRY: F1 5-RED-LIGHTS BAR + ACTION BUTTON INSIDE GANTRY */}
                   <div className="max-w-3xl mx-auto w-full">
-                    <div className="bg-[#14141c] border-2 border-white/15 rounded-2xl p-3 sm:p-3.5 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3 relative overflow-hidden">
-                      <div className="flex flex-col items-center sm:items-start gap-1.5">
+                    <div className="bg-[#14141c]/95 border-2 border-white/15 rounded-2xl p-2.5 sm:p-3 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-2.5 relative overflow-hidden">
+                      <div className="flex flex-col items-center sm:items-start gap-1">
                         <div className="text-[10px] font-mono uppercase text-[#8e8e9c] tracking-widest flex items-center gap-2">
                           <span>SEMÁFORO DE LARGADA // FIA GANTRY</span>
                           {gameSettings.soundEnabled && (
@@ -7064,7 +7365,7 @@ export default function App() {
                           )}
                         </div>
                         {/* 5 LED LIGHT PAIRS */}
-                        <div className="flex items-center gap-3 sm:gap-4">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5">
                           {[1, 2, 3, 4, 5].map((lightNum) => {
                             const isLit = startLineStage === 'lights_count' && lightNum <= redLightsCount;
                             const isLightsOut = startLineStage === 'lights_out';
@@ -7072,7 +7373,7 @@ export default function App() {
                             return (
                               <div
                                 key={lightNum}
-                                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${
+                                className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full border-2 flex items-center justify-center transition-all duration-300 ${
                                   isLightsOut
                                     ? 'bg-emerald-500 border-emerald-400 shadow-[0_0_25px_#10b981] scale-105'
                                     : isLit
@@ -7081,7 +7382,7 @@ export default function App() {
                                 }`}
                               >
                                 <div
-                                  className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full ${
+                                  className={`w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 rounded-full ${
                                     isLightsOut ? 'bg-emerald-200' : isLit ? 'bg-red-200' : 'bg-white/5'
                                   }`}
                                 />
@@ -7096,19 +7397,19 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => startLightsCountdown(racePositions, currentTrack)}
-                            className="w-full sm:w-auto min-h-[48px] px-6 py-3 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-xs sm:text-sm rounded-2xl shadow-xl shadow-[#e6ff55]/30 cursor-pointer tracking-wider flex items-center justify-center gap-2"
+                            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-xs sm:text-sm rounded-2xl shadow-xl shadow-[#e6ff55]/30 cursor-pointer tracking-wider flex items-center justify-center gap-2"
                           >
                             <Play className="w-4 h-4 fill-current" />
                             <span>ACENDER LUZES E LARGAR 🚥</span>
                           </button>
                         )}
                         {startLineStage === 'lights_count' && (
-                          <span className="text-xs sm:text-sm font-mono text-[#ff5f8f] uppercase tracking-wider font-bold animate-pulse py-2">
+                          <span className="text-xs sm:text-sm font-mono text-[#ff5f8f] uppercase tracking-wider font-bold animate-pulse py-1.5">
                             ATENÇÃO: LUZES ACENDENDO ({redLightsCount}/5)...
                           </span>
                         )}
                         {startLineStage === 'lights_out' && (
-                          <span className="text-sm sm:text-lg font-display font-black italic uppercase text-[#e6ff55] tracking-widest py-2">
+                          <span className="text-sm sm:text-lg font-display font-black italic uppercase text-[#e6ff55] tracking-widest py-1.5">
                             🟢 LUZES APAGADAS! LARGADA!
                           </span>
                         )}
@@ -7117,7 +7418,8 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* SCROLLABLE VERTICAL ASPHALT STRAIGHT & 2x2 STAGGERED STARTING GRID */}
+                {/* SCROLLABLE VERTICAL ASPHALT STRAIGHT & 2x2 STAGGERED STARTING GRID (ONLY WHEN startViewMode === 'vertical') */}
+                {startViewMode === 'vertical' && (
                 <div className="max-w-3xl w-full mx-auto px-2 sm:px-6 pt-3 pb-16 flex-1">
                   <div className="flex items-center justify-between text-[11px] font-mono text-[#8e8e9c] mb-2 px-1">
                     <span className="uppercase font-bold text-white flex items-center gap-1.5">
@@ -7342,6 +7644,7 @@ export default function App() {
                     </div>
                   </div>
                 </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -7387,6 +7690,8 @@ export default function App() {
               onSwitchToClassicView={() => setRaceViewLayout('classic')}
               teamRadioBanner={teamRadioBanner}
               onDismissTeamRadio={() => setTeamRadioBanner(null)}
+              startLineStage={startLineStage}
+              redLightsCount={redLightsCount}
             />
           ) : (
             <>
@@ -7699,6 +8004,30 @@ export default function App() {
                         ? 'grid-cols-3'
                         : 'grid-cols-5';
 
+                    const effRaceLaps = getEffectiveRaceLaps(currentTrack, raceMode);
+                    const liveCurrentWearEst = getEstimatedTireWearPerLap({
+                      track: currentTrack,
+                      totalLaps: effRaceLaps,
+                      category: driver.category,
+                      compound: playerRaceCar.tireCompound,
+                      drivingStyle,
+                      raceMode,
+                      weather: liveWeather,
+                      trackFlagState,
+                      ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
+                      tireTempC,
+                      currentTireHealth: playerRaceCar.tireHealth,
+                    });
+                    const liveNextPitWearEst = getEstimatedTireWearPerLap({
+                      track: currentTrack,
+                      totalLaps: effRaceLaps,
+                      category: driver.category,
+                      compound: nextPitTire,
+                      drivingStyle,
+                      raceMode,
+                      weather: liveWeather,
+                    });
+
                     return (
                       <>
                         <div className="bg-[#070709] p-3 rounded-2xl border border-white/5 flex items-center gap-3">
@@ -7708,6 +8037,13 @@ export default function App() {
                               <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                                 <span className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${getTireBadgeStyle(playerRaceCar.tireCompound)}`}>
                                   Pneu Atual: {getCategoryTireLabel(playerRaceCar.tireCompound, driver.category)} ({getTireStripeLabel(playerRaceCar.tireCompound)})
+                                </span>
+                                <span
+                                  className="text-[10px] px-2 py-0.5 rounded-full font-bold border bg-amber-400/15 text-amber-300 border-amber-400/40 tabular-nums"
+                                  title="Desgaste de pneu por volta com as configurações atuais (composto, ritmo, clima e pista)"
+                                >
+                                  Desgaste: {liveCurrentWearEst.formatted}
+                                  {catRules.hasPitStops ? ` (~${liveCurrentWearEst.estRemainingLaps}v até box)` : ''}
                                 </span>
                                 {catRules.hasTireTemp && (
                                   <span
@@ -7735,12 +8071,21 @@ export default function App() {
                                 style={{ width: `${playerRaceCar.tireHealth}%` }}
                               />
                             </div>
-                            {catRules.hasTireTemp && (
-                              <div className="flex items-center justify-between text-[10px] font-mono text-[#8e8e9c]">
-                                <span>{getTireTempStatus(tireTempC).detail}</span>
-                                <span>Janela Ideal: 80°C–108°C</span>
-                              </div>
-                            )}
+                            <div className="flex items-center justify-between text-[10px] font-mono text-[#8e8e9c]">
+                              <span>
+                                Config. Atual: <strong className="text-[#e6ff55]">{liveCurrentWearEst.formatted} por volta</strong> · Ritmo{' '}
+                                <strong className="text-white uppercase">{drivingStyle}</strong>
+                              </span>
+                              {catRules.hasTireTemp ? (
+                                <span>{getTireTempStatus(tireTempC).detail} (Ideal: 80°C–108°C)</span>
+                              ) : (
+                                <span>
+                                  {catRules.hasPitStops
+                                    ? `Autonomia restante: ~${liveCurrentWearEst.estRemainingLaps} voltas`
+                                    : 'Bateria Sprint Direta'}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
@@ -7781,7 +8126,7 @@ export default function App() {
                                 {
                                   id: 'conservador',
                                   label: 'Seguro',
-                                  subPro: '-22% Pneu · -70% Risco · +22% ERS',
+                                  subPro: '-70% Risco · +22% ERS',
                                   subStd: 'Seguro na Chuva · Menos Acidentes',
                                 },
                                 {
@@ -7798,33 +8143,47 @@ export default function App() {
                                 },
                               ] as const)
                                 .filter(st => catRules.allowedDrivingStyles.includes(st.id))
-                                .map(st => (
-                                  <button
-                                    key={st.id}
-                                    type="button"
-                                    onClick={() => setDrivingStyle(st.id)}
-                                    className={`min-h-[46px] px-2 py-1.5 rounded-xl text-center cursor-pointer border transition-all flex flex-col items-center justify-center ${
-                                      drivingStyle === st.id
-                                        ? st.id === 'agressivo'
-                                          ? 'bg-[#ff5f8f] text-black border-[#ff5f8f] shadow-md shadow-[#ff5f8f]/20'
-                                          : st.id === 'conservador'
-                                          ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md shadow-[#38bdf8]/20'
-                                          : 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
-                                        : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                                    }`}
-                                  >
-                                    <span className="text-xs font-display font-black italic uppercase leading-tight">
-                                      {st.label}
-                                    </span>
-                                    <span className="text-[9px] font-mono leading-tight opacity-80">
-                                      {catRules.hasErs ? st.subPro : st.subStd}
-                                    </span>
-                                  </button>
-                                ))}
+                                .map(st => {
+                                  const stWearEst = getEstimatedTireWearPerLap({
+                                    track: currentTrack,
+                                    totalLaps: effRaceLaps,
+                                    category: driver.category,
+                                    compound: playerRaceCar.tireCompound,
+                                    drivingStyle: st.id,
+                                    raceMode,
+                                    weather: liveWeather,
+                                    trackFlagState,
+                                    ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
+                                    tireTempC,
+                                  });
+                                  return (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      onClick={() => setDrivingStyle(st.id)}
+                                      className={`min-h-[48px] px-2 py-1.5 rounded-xl text-center cursor-pointer border transition-all flex flex-col items-center justify-center ${
+                                        drivingStyle === st.id
+                                          ? st.id === 'agressivo'
+                                            ? 'bg-[#ff5f8f] text-black border-[#ff5f8f] shadow-md shadow-[#ff5f8f]/20'
+                                            : st.id === 'conservador'
+                                            ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md shadow-[#38bdf8]/20'
+                                            : 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
+                                          : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
+                                      }`}
+                                    >
+                                      <span className="text-xs font-display font-black italic uppercase leading-tight">
+                                        {st.label} · {stWearEst.formatted}
+                                      </span>
+                                      <span className="text-[9px] font-mono leading-tight opacity-80">
+                                        {catRules.hasErs ? st.subPro : st.subStd}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
                             </div>
                           ) : (
                             <div className="p-2.5 rounded-xl bg-[#14141c] border border-white/10 text-[11px] font-mono text-slate-300 flex items-center justify-between">
-                              <span>Modo Equilibrado Fixo ({catRules.badgeLabel})</span>
+                              <span>Modo Equilibrado Fixo ({catRules.badgeLabel}) · Desgaste: {liveCurrentWearEst.formatted}</span>
                               <span className="text-[#8e8e9c] text-[10px]">
                                 Controle manual de ritmo desbloqueia na Fórmula 2
                               </span>
@@ -7908,19 +8267,28 @@ export default function App() {
                                   SELECIONAR PNEU PARA O PRÓXIMO PIT STOP ({catRules.badgeLabel}):
                                 </span>
                                 <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold flex items-center gap-1 ${getTireBadgeStyle(nextPitTire)}`}>
-                                  <span>Próx. Box: {getCategoryTireLabel(nextPitTire, driver.category)}</span>
+                                  <span>Próx. Box: {getCategoryTireLabel(nextPitTire, driver.category)} ({liveNextPitWearEst.formatted})</span>
                                 </span>
                               </div>
 
                               <div className={`grid ${tireGridCols} gap-1.5`}>
                                 {allowedLiveTires.map(t => {
                                   const isSelectedNext = nextPitTire === t.id;
+                                  const nextCardWear = getEstimatedTireWearPerLap({
+                                    track: currentTrack,
+                                    totalLaps: effRaceLaps,
+                                    category: driver.category,
+                                    compound: t.id,
+                                    drivingStyle,
+                                    raceMode,
+                                    weather: liveWeather,
+                                  });
                                   return (
                                     <button
                                       key={t.id}
                                       type="button"
                                       onClick={() => handleSelectNextPitTire(t.id)}
-                                      className={`min-h-[84px] p-1.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-between gap-0.5 ${
+                                      className={`min-h-[92px] p-1.5 rounded-xl border text-center cursor-pointer transition-all flex flex-col items-center justify-between gap-0.5 ${
                                         isSelectedNext
                                           ? 'bg-[#1e1e2c] border-[#e6ff55] ring-2 ring-[#e6ff55]/40 text-white shadow-md scale-[1.02]'
                                           : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white hover:bg-[#191924]'
@@ -7929,6 +8297,9 @@ export default function App() {
                                       <TireVector compound={t.id} className="w-10 h-10" />
                                       <span className="text-[10px] font-display font-black italic uppercase leading-tight truncate max-w-full">
                                         {t.label}
+                                      </span>
+                                      <span className="text-[9px] font-mono font-extrabold text-[#e6ff55] tabular-nums">
+                                        {nextCardWear.formatted} (~{nextCardWear.estTotalLapsFromFresh}v)
                                       </span>
                                       <span className={`text-[8px] font-mono font-bold px-1 rounded border ${t.style}`}>
                                         {t.stripe}

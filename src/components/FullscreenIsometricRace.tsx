@@ -27,6 +27,7 @@ import {
   CATEGORY_RULES,
   getCategoryTireLabel,
   getCategoryTireShortCode,
+  getEstimatedTireWearPerLap,
   getTimeOfDayMeta,
 } from '../data/gameData';
 
@@ -73,6 +74,8 @@ interface FullscreenIsometricRaceProps {
   onSwitchToClassicView: () => void;
   teamRadioBanner: { text: string; variant: 'info' | 'warning' | 'box' | 'sc' } | null;
   onDismissTeamRadio: () => void;
+  startLineStage?: 'none' | 'grid_intro' | 'lights_count' | 'lights_out';
+  redLightsCount?: number;
 }
 
 const TIRE_OPTIONS: {
@@ -129,6 +132,8 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   onSwitchToClassicView,
   teamRadioBanner,
   onDismissTeamRadio,
+  startLineStage = 'none',
+  redLightsCount = 0,
 }: FullscreenIsometricRaceProps) {
   const isoCanvasRef = useRef<IsometricRaceCanvasHandle | null>(null);
   const [isDrawerExpanded, setIsDrawerExpanded] = useState<boolean>(false);
@@ -164,6 +169,34 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
 
   const todMeta = getTimeOfDayMeta(currentTrack.timeOfDay);
 
+  const currentTireWearEst = getEstimatedTireWearPerLap({
+    track: currentTrack,
+    totalLaps,
+    category,
+    compound: playerRaceCar.tireCompound,
+    drivingStyle,
+    raceMode,
+    weather: liveWeather,
+    trackFlagState,
+    ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
+    tireTempC,
+    currentTireHealth: playerRaceCar.tireHealth,
+  });
+
+  const nextPitTireWearEst = getEstimatedTireWearPerLap({
+    track: currentTrack,
+    totalLaps,
+    category,
+    compound: nextPitTire,
+    drivingStyle,
+    raceMode,
+    weather: liveWeather,
+    trackFlagState: 'green',
+    ersBoostActive: false,
+    tireTempC: 90,
+    currentTireHealth: 100,
+  });
+
   return (
     <div
       className={`fixed inset-0 w-screen h-screen overflow-hidden select-none ${
@@ -191,6 +224,8 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
           ersBoostActiveThisLap={ersBoostActiveThisLap}
           category={category}
           fullscreenMode={true}
+          startLineStage={startLineStage}
+          redLightsCount={redLightsCount}
         />
       </div>
 
@@ -395,10 +430,10 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             </div>
           </div>
 
-          {/* 1. Pneu Atual & Desgaste (+ Temperatura em F2/F1) */}
+          {/* 1. Pneu Atual & Desgaste (+ Desgaste por Volta c/ Configuração Escolhida & Temperatura em F2/F1) */}
           <div className="flex items-center gap-2 pr-2 border-r border-white/10 shrink-0">
             <TireVector compound={playerRaceCar.tireCompound} className="w-8 h-8 shrink-0" />
-            <div className="min-w-[82px]">
+            <div className="min-w-[104px]">
               <div className="flex items-center justify-between gap-1.5 text-[11px] font-mono font-bold">
                 <span style={{ color: currentTireMeta.color }}>{currentTireDisplayLabel}</span>
                 <span
@@ -409,7 +444,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   {playerRaceCar.tireHealth}%
                 </span>
               </div>
-              <div className="w-20 h-1.5 bg-black/50 rounded-full overflow-hidden border border-white/10 mt-0.5">
+              <div className="w-24 h-1.5 bg-black/50 rounded-full overflow-hidden border border-white/10 mt-0.5">
                 <div
                   className={`h-full transition-all duration-300 ${
                     playerRaceCar.tireHealth > 55
@@ -421,13 +456,25 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   style={{ width: `${playerRaceCar.tireHealth}%` }}
                 />
               </div>
-              {catRules.hasTireTemp && (
+              <div className="flex items-center justify-between gap-1 mt-0.5">
                 <span
-                  className={`inline-block mt-0.5 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border ${tempBadge.cls}`}
+                  className="text-[9px] font-mono font-extrabold text-amber-300 tabular-nums"
+                  title="Desgaste de pneu por volta com o composto, ritmo, clima e pista atuais"
                 >
-                  {tempBadge.label}
+                  {currentTireWearEst.formatted}
                 </span>
-              )}
+                {catRules.hasTireTemp ? (
+                  <span
+                    className={`inline-block text-[9px] font-mono font-bold px-1 py-0.2 rounded border ${tempBadge.cls}`}
+                  >
+                    {tempBadge.label}
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-mono text-slate-400 tabular-nums">
+                    {catRules.hasPitStops ? `~${currentTireWearEst.estRemainingLaps}v` : 'Sprint'}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -439,12 +486,21 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   const isSelected = nextPitTire === t.id;
                   const shortCode = getCategoryTireShortCode(t.id, category);
                   const fullLabel = getCategoryTireLabel(t.id, category);
+                  const optWear = getEstimatedTireWearPerLap({
+                    track: currentTrack,
+                    totalLaps,
+                    category,
+                    compound: t.id,
+                    drivingStyle,
+                    raceMode,
+                    weather: liveWeather,
+                  });
                   return (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => onSelectNextPitTire(t.id)}
-                      title={`Selecionar pneu ${fullLabel} (${t.rainInfo}) para o próximo Pit Stop`}
+                      title={`Selecionar pneu ${fullLabel} (${t.rainInfo}) · Desgaste estimado: ${optWear.formatted} (~${optWear.estTotalLapsFromFresh}v)`}
                       className={`px-2 py-1 rounded-lg text-[10px] font-mono font-extrabold transition cursor-pointer flex items-center gap-1 ${
                         isSelected
                           ? 'bg-white/15 text-white ring-1 ring-[#e6ff55]'
@@ -456,6 +512,11 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                         style={{ background: t.color }}
                       />
                       <span>{shortCode}</span>
+                      {isSelected && (
+                        <span className="text-[8px] text-[#e6ff55] tabular-nums">
+                          {optWear.formatted}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -491,7 +552,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             </div>
           )}
 
-          {/* 3. Ritmo de Pilotagem (Seguro / Equilibrado / Agressivo desde o Kart até a F1) */}
+          {/* 3. Ritmo de Pilotagem (Seguro / Equilibrado / Agressivo desde o Kart até a F1) com Desgaste/v */}
           {catRules.allowedDrivingStyles.length > 0 && (
             <div className="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-white/10">
               {(
@@ -502,25 +563,42 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                 ] as const
               )
                 .filter((st) => catRules.allowedDrivingStyles.includes(st.id))
-                .map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    title={st.title}
-                    onClick={() => onSetDrivingStyle(st.id)}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase cursor-pointer transition ${
-                      drivingStyle === st.id
-                        ? st.id === 'agressivo'
-                          ? 'bg-[#ff5f8f] text-black shadow-sm'
-                          : st.id === 'conservador'
-                          ? 'bg-[#38bdf8] text-black shadow-sm'
-                          : 'bg-[#e6ff55] text-black shadow-sm'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
+                .map((st) => {
+                  const styleWear = getEstimatedTireWearPerLap({
+                    track: currentTrack,
+                    totalLaps,
+                    category,
+                    compound: playerRaceCar.tireCompound,
+                    drivingStyle: st.id,
+                    raceMode,
+                    weather: liveWeather,
+                    trackFlagState,
+                    ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
+                    tireTempC,
+                  });
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      title={`${st.title} · Desgaste neste ritmo: ${styleWear.formatted}`}
+                      onClick={() => onSetDrivingStyle(st.id)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase cursor-pointer transition flex items-center gap-1 ${
+                        drivingStyle === st.id
+                          ? st.id === 'agressivo'
+                            ? 'bg-[#ff5f8f] text-black shadow-sm'
+                            : st.id === 'conservador'
+                            ? 'bg-[#38bdf8] text-black shadow-sm'
+                            : 'bg-[#e6ff55] text-black shadow-sm'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <span>{st.label}</span>
+                      <span className="text-[8px] font-mono font-bold not-italic opacity-85 tabular-nums">
+                        {styleWear.formatted}
+                      </span>
+                    </button>
+                  );
+                })}
             </div>
           )}
 

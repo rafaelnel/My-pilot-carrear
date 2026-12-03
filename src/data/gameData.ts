@@ -8,6 +8,9 @@ import {
   MotorsportCategory,
   CategoryMechanicsRule,
   TimeOfDay,
+  RaceMode,
+  WeatherCondition,
+  TrackFlagState,
 } from '../types';
 
 export const getTimeOfDayMeta = (timeOfDay: TimeOfDay = 'tarde') => {
@@ -1829,6 +1832,134 @@ export const getTeamTireAdvice = (
     title: 'Estratégia Equilibrada · Pneu Médio',
     reason: `Pista seca equilibrada (${laps} voltas). O pneu Médio dura ${details.Médio.minLaps} a ${details.Médio.maxLaps} voltas, ideal para estratégia de 1 pit stop.`,
     badgeStyle: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+  };
+};
+
+export interface TireWearPerLapEstimate {
+  wearPerLap: number;          // Percentage lost per lap (e.g. 9.4)
+  formatted: string;           // e.g. "-9.4%/v"
+  estTotalLapsFromFresh: number; // Estimated laps from 100% down to pit threshold (25% or 45% in Kart)
+  estRemainingLaps: number;    // Estimated laps remaining from currentTireHealth down to pit threshold
+}
+
+export const getEstimatedTireWearPerLap = (params: {
+  track: Track;
+  totalLaps: number;
+  category: MotorsportCategory;
+  compound: TireCompound;
+  drivingStyle: 'conservador' | 'equilibrado' | 'agressivo';
+  raceMode: RaceMode;
+  weather?: WeatherCondition;
+  trackFlagState?: TrackFlagState;
+  ersBoostActive?: boolean;
+  tireTempC?: number;
+  currentTireHealth?: number;
+}): TireWearPerLapEstimate => {
+  const {
+    track,
+    totalLaps,
+    category,
+    compound,
+    drivingStyle,
+    raceMode,
+    weather = track.weather,
+    trackFlagState = 'green',
+    ersBoostActive = false,
+    tireTempC = 90,
+    currentTireHealth = 100,
+  } = params;
+
+  const catRules = CATEGORY_RULES[category];
+  const isStrategicMode = raceMode === 'estrategico' || raceMode === 'profissional';
+  const isProMode = raceMode === 'profissional';
+  const hasSafetyCarActive = catRules.hasSafetyCar && isProMode;
+  const activeFlag: TrackFlagState = hasSafetyCarActive ? trackFlagState : 'green';
+
+  const baseWearUnit = !catRules.hasPitStops
+    ? 48 / Math.max(5, totalLaps)
+    : 100 / Math.max(5.5, totalLaps * 0.72);
+
+  const effectiveStyle: 'conservador' | 'equilibrado' | 'agressivo' =
+    catRules.allowedDrivingStyles.includes(drivingStyle) ? drivingStyle : 'equilibrado';
+
+  const wearStyleMult =
+    effectiveStyle === 'agressivo' ? 1.26 : effectiveStyle === 'conservador' ? 0.78 : 1.0;
+
+  const isLightRain = weather === 'Chuva Leve';
+  const isHeavyRain = weather === 'Chuva Pesada' || weather === 'Chuva';
+  const isRain = isLightRain || isHeavyRain;
+  const hasHeavyWetCompound = catRules.allowedCompounds.includes('Chuva Pesada');
+
+  let compoundWearMult = 1.0;
+  if (!catRules.hasPitStops) {
+    if (compound === 'Chuva Leve') {
+      compoundWearMult = isRain ? 0.96 : 1.38;
+    } else {
+      compoundWearMult = !isRain ? 0.96 : 1.35;
+    }
+  } else if (compound === 'Macio') {
+    compoundWearMult = isStrategicMode ? 1.38 : 1.28;
+  } else if (compound === 'Médio') {
+    compoundWearMult = isStrategicMode ? 0.98 : 0.94;
+  } else if (compound === 'Duro') {
+    compoundWearMult = isStrategicMode ? 0.72 : 0.70;
+  } else if (compound === 'Chuva Leve') {
+    compoundWearMult = isLightRain
+      ? 0.96
+      : isHeavyRain
+      ? hasHeavyWetCompound
+        ? 1.22
+        : 1.0
+      : 1.75;
+  } else if (compound === 'Chuva Pesada') {
+    compoundWearMult = isHeavyRain ? 0.94 : isLightRain ? 1.24 : 1.95;
+  }
+
+  if (!isRain && catRules.hasPitStops) {
+    if (track.tireAbrasion >= 1.08) {
+      if (compound === 'Macio') compoundWearMult *= 1.14;
+      if (compound === 'Duro') compoundWearMult *= 0.88;
+    } else if (track.tireAbrasion <= 0.98) {
+      if (compound === 'Macio') compoundWearMult *= 0.88;
+      if (compound === 'Duro') compoundWearMult *= 1.06;
+    }
+  }
+
+  let proWearMult = 1.0;
+  if (catRules.hasErs) {
+    if (activeFlag !== 'green') {
+      proWearMult = activeFlag === 'sc' ? 0.50 : 0.70;
+    } else if (ersBoostActive) {
+      proWearMult = 1.15;
+    } else if (effectiveStyle === 'conservador') {
+      proWearMult = 0.88;
+    }
+  }
+
+  if (catRules.hasTireTemp && tireTempC > 108) {
+    proWearMult *= 1.25;
+  }
+
+  const proWearFactor = catRules.hasErs || catRules.hasTireTemp ? proWearMult : 1.0;
+  const rawWear = baseWearUnit * track.tireAbrasion * wearStyleMult * compoundWearMult * proWearFactor;
+  const wearPerLap = Math.max(0.5, Number(rawWear.toFixed(1)));
+
+  const pitThreshold = !catRules.hasPitStops ? 42 : 25;
+  const usableFromFresh = Math.max(10, 100 - pitThreshold);
+  const usableRemaining = Math.max(0, currentTireHealth - pitThreshold);
+
+  const estTotalLapsFromFresh = !catRules.hasPitStops
+    ? totalLaps
+    : Math.max(1, Math.round(usableFromFresh / Math.max(1, wearPerLap)));
+  const estRemainingLaps = !catRules.hasPitStops
+    ? Math.max(1, Math.round(usableRemaining / Math.max(1, wearPerLap)))
+    : Math.max(0, Math.floor(usableRemaining / Math.max(1, wearPerLap)));
+
+  return {
+    wearPerLap,
+    formatted: `-${wearPerLap.toFixed(1)}%/v`,
+    estTotalLapsFromFresh,
+    estRemainingLaps,
   };
 };
 

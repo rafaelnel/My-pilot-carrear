@@ -1117,7 +1117,8 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       const { startGap, endGap } = resolveCarGapsSec(car);
       const startOffset = startGap / refLapSec;
       const endOffset = endGap / refLapSec;
-      const currentOffset = startOffset + (endOffset - startOffset) * lapProgress;
+      const clampedProg = Math.min(1, lapProgress);
+      const currentOffset = startOffset + (endOffset - startOffset) * clampedProg;
 
       const gainedPositions = !car.dnf && !car.inPit && prevPos > targetPos;
       const lostPositions = !car.dnf && !car.inPit && prevPos < targetPos;
@@ -1145,7 +1146,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
     });
 
     markers = temp.map((item) => {
-      const { car, teamColor, currentOffset, gainedPositions, lostPositions } = item;
+      const { car, teamColor, endOffset, currentOffset, gainedPositions, lostPositions } = item;
       const livePos = livePosMap.get(car.driverName) ?? car.pos;
 
       // Check if this car is currently side-by-side passing another car on track
@@ -1161,7 +1162,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       }
 
       // Active overtake window: car gained positions this lap and is within the passing zone
-      const inPassWindow = gainedPositions && rawPhase > 0.04 && rawPhase < 0.96;
+      const inPassWindow = lapProgress <= 1 && gainedPositions && rawPhase > 0.04 && rawPhase < 0.96;
       const proximityBoost = minRivalDist < 0.025 ? Math.max(0, 1 - minRivalDist / 0.025) : 0;
       const sineBell = inPassWindow ? Math.sin(rawPhase * Math.PI) : 0;
       const overtakeGlowIntensity = inPassWindow ? Math.min(1, sineBell * 0.75 + proximityBoost * 0.55) : 0;
@@ -1171,20 +1172,32 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       let lateralShift = 0;
       if (car.dnf) {
         lateralShift = 7.5; // Parked safely off the racing line
-      } else if (car.inPit) {
+      } else if (car.inPit && lapProgress <= 1) {
         lateralShift = -6.0; // Inside pit lane line
       } else if (isActivelyOvertaking) {
         // Pulls out laterally to the outside racing line to execute the overtake
         lateralShift = (4.8 + proximityBoost * 2.8) * Math.sin(rawPhase * Math.PI);
-      } else if (lostPositions && minRivalDist < 0.022 && rawPhase > 0.1 && rawPhase < 0.9) {
+      } else if (lapProgress <= 1 && lostPositions && minRivalDist < 0.022 && rawPhase > 0.1 && rawPhase < 0.9) {
         // Car being overtaken yields slightly to the inside line
         lateralShift = -2.4 * Math.sin(rawPhase * Math.PI);
       }
 
-      // Track fraction: P1 is at lapProgress (0.0 -> 1.0 per lap); cars behind trail proportionally in seconds
-      const trackFraction = car.dnf
-        ? (0.18 + (car.startGridPos || 1) * 0.037) % 1
-        : lapProgress - currentOffset;
+      // Track fraction: P1 is at lapProgress (0.0 -> 1.0 per lap); when lapProgress > 1 on the final lap,
+      // trailing cars continue at full speed to the finish line while finished cars roll onto cooldown
+      let trackFraction: number;
+      if (car.dnf) {
+        trackFraction = (0.18 + (car.startGridPos || 1) * 0.037) % 1;
+      } else if (lapProgress > 1) {
+        const remToFinishAt1 = ((endOffset % 1) + 1) % 1;
+        const extraProgress = lapProgress - 1;
+        if (extraProgress < remToFinishAt1) {
+          trackFraction = 1 - remToFinishAt1 + extraProgress;
+        } else {
+          trackFraction = (extraProgress - remToFinishAt1) * 0.65;
+        }
+      } else {
+        trackFraction = lapProgress - currentOffset;
+      }
 
       const basePt = getPointAtNormalized(trackFraction);
       const x = basePt.x + basePt.nx * lateralShift;
