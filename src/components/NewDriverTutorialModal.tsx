@@ -8,21 +8,12 @@ import {
   ChevronRight,
   ChevronLeft,
   FastForward,
-  CheckCircle2,
-  Shield,
-  ShieldAlert,
-  Timer,
-  Wrench,
-  Award,
-  Lock
+  CheckCircle2
 } from 'lucide-react';
-import { RaceMode } from '../types';
 
 interface NewDriverTutorialModalProps {
   isOpen: boolean;
   driverName: string;
-  raceMode?: RaceMode;
-  onSelectRaceMode?: (mode: RaceMode) => void;
   onClose: () => void;
 }
 
@@ -88,27 +79,27 @@ const TUTORIAL_STEPS: TutorialStep[] = [
       'Dica do Engenheiro: Ao iniciar o Treino Classificatório, seus atributos ficam travados pelo Parque Fechado até o fim da corrida.',
   },
   {
-    badge: 'PASSO 3 DE 4 // CLIMA, PNEUS & MODOS DE CORRIDA',
-    title: 'MODO RÁPIDO VS. MODO ESTRATÉGICO',
+    badge: 'PASSO 3 DE 4 // CLIMA, PNEUS & SIMULAÇÃO',
+    title: 'ESTRATÉGIA PROFISSIONAL & CLIMA DINÂMICO',
     subtitle:
-      'Você escolhe seu modo no início da carreira e pode alterá-lo no Paddock ou antes da largada. Durante a corrida em andamento, o modo fica travado.',
+      'Todas as corridas seguem as regras completas do Modo Profissional: bateria ERS, temperatura dos pneus, clima dinâmico e Safety Car. Na hora da corrida, escolha correr ao vivo ou simular rápido.',
     icon: <CloudRain className="w-6 h-6 text-emerald-400" />,
     highlights: [
       {
         title: 'Compostos de Seco e de Chuva',
-        desc: 'No seco, escolha entre Macio (rápido), Médio ou Duro (durável). Na chuva, use Chuva Leve (CL) ou Chuva Pesada (CP) conforme o clima da pista.',
+        desc: 'No seco, escolha entre Macio (rápido), Médio ou Duro (durável). Na chuva, use Chuva Leve (CL) ou Chuva Pesada (CP) conforme o volume na pista.',
         tag: '5 PNEUS',
         color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10',
       },
       {
-        title: 'Riscos Reais no Modo Estratégico (1 a 2 min)',
-        desc: 'Pneu errado ou usar Ataque na chuva pode causar derrapagens, e toda derrapagem tem risco de acidente (sozinho ou atingindo outro carro próximo). Ultrapassagens também têm risco de colisão entre os carros e o motor pode sofrer falha mecânica.',
-        tag: 'REALISMO',
+        title: 'Ir para Corrida ou Simulação Rápida',
+        desc: 'Após a classificação, escolha "Ir para Corrida" para viver o GP na pista 2.5D ao vivo ou "Simulação Rápida" para resolver toda a corrida na hora e ver o resultado.',
+        tag: 'ESCOLHA NA HORA',
         color: 'text-amber-300 border-amber-400/40 bg-amber-500/10',
       },
     ],
     proTip:
-      'Regra FIA: O Modo Rápido ou Estratégico só pode ser alterado fora da corrida (no Paddock ou pré-corrida). Uma vez dada a largada, o modo não pode ser mudado até a bandeirada!',
+      'Dica do Engenheiro: A estratégia de pneus, ERS, clima dinâmico e Safety Car valem tanto na corrida ao vivo quanto na Simulação Rápida!',
   },
   {
     badge: 'PASSO 4 DE 4 // SEMÁFORO FIA & PIT WALL AO VIVO',
@@ -138,8 +129,6 @@ const TUTORIAL_STEPS: TutorialStep[] = [
 export const NewDriverTutorialModal: React.FC<NewDriverTutorialModalProps> = ({
   isOpen,
   driverName,
-  raceMode = 'rapido',
-  onSelectRaceMode,
   onClose,
 }) => {
   const [step, setStep] = useState<number>(0);
@@ -248,96 +237,6 @@ export const NewDriverTutorialModal: React.FC<NewDriverTutorialModalProps> = ({
                 </div>
               ))}
             </div>
-
-            {step === 2 && onSelectRaceMode && (
-              <div className="bg-[#070709] border border-[#e6ff55]/30 rounded-2xl p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#e6ff55]">
-                    Escolha seu Modo Atual (Alterável no Paddock · Fixo na Corrida)
-                  </span>
-                  <span className="text-[10px] font-mono text-[#8e8e9c] flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-[#ff5f8f]" />
-                    <span>Travado após largada</span>
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectRaceMode('rapido')}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      raceMode === 'rapido'
-                        ? 'bg-[#e6ff55]/15 border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white'
-                        : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#e6ff55]">
-                        <Zap className="w-3.5 h-3.5" />
-                        Modo Rápido
-                      </span>
-                      {raceMode === 'rapido' && (
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#e6ff55] text-black">
-                          ATIVO
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[10px] font-mono text-slate-300 mt-1">
-                      Corridas rápidas e paradas automáticas &lt; 25%.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectRaceMode('estrategico')}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      raceMode === 'estrategico'
-                        ? 'bg-[#38bdf8]/15 border-[#38bdf8] ring-1 ring-[#38bdf8]/40 text-white'
-                        : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#38bdf8]">
-                        <Timer className="w-3.5 h-3.5" />
-                        Modo Estratégico
-                      </span>
-                      {raceMode === 'estrategico' && (
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#38bdf8] text-black">
-                          ATIVO
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[10px] font-mono text-slate-300 mt-1">
-                      1-2 paradas oficiais, chuva leve/pesada e riscos reais.
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectRaceMode('profissional')}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      raceMode === 'profissional'
-                        ? 'bg-amber-400/15 border-amber-400 ring-1 ring-amber-400/40 text-white'
-                        : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-amber-400">
-                        <Shield className="w-3.5 h-3.5" />
-                        Modo Profissional
-                      </span>
-                      {raceMode === 'profissional' && (
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400 text-black">
-                          ATIVO
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[10px] font-mono text-slate-300 mt-1">
-                      Bateria ERS com impacto no desgaste + Bandeira Amarela e Safety Car!
-                    </p>
-                  </button>
-                </div>
-              </div>
-            )}
 
             {/* ENGINEER PRO-TIP BOX */}
             <div className="bg-[#191924] border border-[#e6ff55]/30 rounded-2xl p-3 flex items-start gap-2.5">

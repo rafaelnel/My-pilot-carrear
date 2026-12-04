@@ -1,5 +1,6 @@
-import React, { useMemo, useId } from 'react';
+import React, { useMemo, useId, useEffect, useRef } from 'react';
 import { MotorsportCategory, TireCompound, LiveRaceCar, Team } from '../types';
+import type { LiveTrackStandingEntry } from './IsometricRaceCanvas';
 
 interface HelmetVectorProps {
   primaryColor: string;
@@ -926,6 +927,7 @@ interface TrackMapVectorProps {
   currentLap?: number;
   totalLaps?: number;
   preferredDriverName?: string;
+  onLiveTrackStandings?: (entries: LiveTrackStandingEntry[]) => void;
 }
 
 interface SampledTrackPoint {
@@ -948,6 +950,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
   lapProgress = 0,
   teams = [],
   preferredDriverName,
+  onLiveTrackStandings,
 }: TrackMapVectorProps) {
   const rawUid = useId();
   const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1070,6 +1073,12 @@ export const TrackMapVector = React.memo(function TrackMapVector({
 
   let markers: ComputedCarMarker[] = [];
 
+  const lastGpsOrderKeyRef = useRef<string>('');
+  const lastGpsEmitTimeRef = useRef<number>(0);
+  const pendingLiveEntriesRef = useRef<LiveTrackStandingEntry[] | null>(null);
+  const onLiveTrackStandingsRef = useRef(onLiveTrackStandings);
+  onLiveTrackStandingsRef.current = onLiveTrackStandings;
+
   if (hasTelemetryCars) {
     const parseGapToSeconds = (gapStr?: string): number | null => {
       if (!gapStr) return null;
@@ -1147,6 +1156,29 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       livePosMap.set(item.car.driverName, idx + 1);
     });
 
+    const firstActiveGps = sortedByOffset.find((x) => !x.car.dnf);
+    const gpsEntries: LiveTrackStandingEntry[] = sortedByOffset.map((item, idx) => {
+      const livePos = idx + 1;
+      let liveGapStr = 'LÍDER';
+      if (item.car.dnf) {
+        liveGapStr = item.car.dnfReason === 'Falha no Motor' ? 'OUT (MOTOR)' : 'OUT (ACIDENTE)';
+      } else if (livePos === 1 || !firstActiveGps) {
+        liveGapStr = 'LÍDER';
+      } else {
+        const gapSec = Math.max(0, (item.currentOffset - firstActiveGps.currentOffset) * refLapSec);
+        liveGapStr =
+          gapSec >= refLapSec
+            ? `+${Math.floor(gapSec / refLapSec)}V`
+            : `+${Math.max(0.1, gapSec).toFixed(1)}s`;
+      }
+      return {
+        driverName: item.car.driverName,
+        livePos,
+        liveGapStr,
+      };
+    });
+    pendingLiveEntriesRef.current = gpsEntries;
+
     markers = temp.map((item) => {
       const { car, teamColor, endOffset, currentOffset, gainedPositions, lostPositions } = item;
       const livePos = livePosMap.get(car.driverName) ?? car.pos;
@@ -1221,6 +1253,18 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       };
     });
   }
+
+  useEffect(() => {
+    const entries = pendingLiveEntriesRef.current;
+    if (!entries || entries.length === 0 || !onLiveTrackStandingsRef.current) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const orderKey = entries.map((e) => e.driverName).join('|');
+    if (orderKey !== lastGpsOrderKeyRef.current || now - lastGpsEmitTimeRef.current >= 220) {
+      lastGpsOrderKeyRef.current = orderKey;
+      lastGpsEmitTimeRef.current = now;
+      onLiveTrackStandingsRef.current(entries);
+    }
+  });
 
   // Build floating badges ONLY for P1, P2, P3, and the Player's driver ("VOCÊ")
   type FloatingBadge = {

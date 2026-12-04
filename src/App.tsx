@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Trophy, Zap, Award, Play, ChevronLeft, ChevronRight, Activity, 
-  ArrowUpRight, RotateCcw, Newspaper, Timer, User, Calendar, BarChart2, 
+  ArrowUpRight, RotateCcw, Newspaper, User, Calendar, BarChart2, 
   PlusCircle, Trash2, Palette, Wrench, Shield, Flame, AlertTriangle, History, FastForward,
   Target, CheckCircle2, CloudRain, Cloud, Sun, Briefcase, Radio, Headphones, DollarSign, Sparkles, Flag, ChevronUp, ChevronDown,
   Crown, Gift, Lock, Check, Save, LogOut, Settings, Swords, TrendingUp, ShieldAlert, Volume2, VolumeX, HelpCircle,
@@ -22,6 +22,7 @@ import {
 import { HelmetVector, CategoryCarVector, TrackMapVector, TireVector, ChampionshipTrophyVector, VictoryConfettiParticles } from './components/MotorsportVectors';
 import { LiveRaceTrackPanel } from './components/LiveRaceTrackPanel';
 import { FullscreenIsometricRace } from './components/FullscreenIsometricRace';
+import type { LiveTrackStandingEntry } from './components/IsometricRaceCanvas';
 import { TeamDriversAndMarketPanel, TeamDepartmentsFactoryPanel } from './components/TeamManagementHub';
 import { SettingsModal } from './components/SettingsModal';
 import { NewDriverTutorialModal } from './components/NewDriverTutorialModal';
@@ -128,7 +129,6 @@ export default function App() {
   const [creationCareerMode, setCreationCareerMode] = useState<'driver' | 'team'>('driver');
   const [newHelmetPrimary, setNewHelmetPrimary] = useState<string>('#e10600');
   const [newHelmetSecondary, setNewHelmetSecondary] = useState<string>('#1e3a8a');
-  const [newDriverRaceMode, setNewDriverRaceMode] = useState<RaceMode>('rapido');
   const [newDriverTeamId, setNewDriverTeamId] = useState<string>('kart_birel');
   const [isChoosingTeamModalOpen, setIsChoosingTeamModalOpen] = useState<boolean>(false);
 
@@ -270,15 +270,7 @@ export default function App() {
   const [startingTire2, setStartingTire2] = useState<TireCompound>('Médio');
   const [nextPitTire, setNextPitTire] = useState<TireCompound>('Duro');
   const [nextPitTire2, setNextPitTire2] = useState<TireCompound>('Duro');
-  const [raceMode, setRaceMode] = useState<RaceMode>(() => {
-    try {
-      const saved = localStorage.getItem('apex_gp_race_mode_v1');
-      if (saved === 'estrategico' || saved === 'rapido' || saved === 'profissional') return saved;
-    } catch (e) {
-      console.error('Failed to load raceMode', e);
-    }
-    return 'rapido';
-  });
+  const raceMode: RaceMode = 'profissional';
   const [drivingStyle, setDrivingStyle] = useState<'conservador' | 'equilibrado' | 'agressivo'>('equilibrado');
   const [drivingStyle2, setDrivingStyle2] = useState<'conservador' | 'equilibrado' | 'agressivo'>('equilibrado');
   const [autoPitMode, setAutoPitMode] = useState<'conservador' | 'arriscado'>('conservador');
@@ -349,14 +341,6 @@ export default function App() {
     };
   };
 
-  const handleSimulateRemainingQuickRace = () => {
-    if (!isRacing || raceMode !== 'rapido') return;
-    skipToFinishRef.current = true;
-    if (gameSettings.soundEnabled) {
-      startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'info');
-    }
-  };
-
   const [qualifyingResults, setQualifyingResults] = useState<QualifyingResult[]>([]);
   const [isQualifyingRunning, setIsQualifyingRunning] = useState<boolean>(false);
   const [showQualiSummaryModal, setShowQualiSummaryModal] = useState<boolean>(false);
@@ -375,6 +359,29 @@ export default function App() {
     message: string;
   } | null>(null);
   const [racePositions, setRacePositions] = useState<LiveRaceCar[]>([]);
+  const [liveTrackMap, setLiveTrackMap] = useState<Map<string, LiveTrackStandingEntry>>(() => new Map());
+  const handleLiveTrackStandings = useCallback((entries: LiveTrackStandingEntry[]) => {
+    if (!entries || entries.length === 0) return;
+    setLiveTrackMap((prev) => {
+      let changed = prev.size !== entries.length;
+      if (!changed) {
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          const p = prev.get(e.driverName);
+          if (!p || p.livePos !== e.livePos || p.liveGapStr !== e.liveGapStr) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      if (!changed) return prev;
+      const next = new Map<string, LiveTrackStandingEntry>();
+      for (let i = 0; i < entries.length; i++) {
+        next.set(entries[i].driverName, entries[i]);
+      }
+      return next;
+    });
+  }, []);
   const [raceEventsLog, setRaceEventsLog] = useState<RaceEvent[]>([]);
   const [postRaceResult, setPostRaceResult] = useState<{
     position: number;
@@ -574,7 +581,7 @@ export default function App() {
   const simSpeedRef = useRef<1 | 2 | 3>(simSpeed);
   const nextPitTireRef = useRef<TireCompound>('Duro');
   const nextPitTire2Ref = useRef<TireCompound>('Duro');
-  const raceModeRef = useRef<RaceMode>(raceMode);
+  const raceModeRef = useRef<RaceMode>('profissional');
   const raceIntervalRef = useRef<any>(null);
   const raceRafRef = useRef<number | null>(null);
 
@@ -601,15 +608,6 @@ export default function App() {
   useEffect(() => {
     nextPitTire2Ref.current = nextPitTire2;
   }, [nextPitTire2]);
-
-  useEffect(() => {
-    raceModeRef.current = raceMode;
-    try {
-      localStorage.setItem('apex_gp_race_mode_v1', raceMode);
-    } catch (e) {
-      console.error('Failed to save raceMode', e);
-    }
-  }, [raceMode]);
 
   const handleSetActiveDrivingStyle = (style: 'conservador' | 'equilibrado' | 'agressivo') => {
     if (isTeamCareerMode && activeControlledCarSlotRef.current === 2) {
@@ -700,45 +698,6 @@ export default function App() {
         ? 'Rádio Engenheiro: 🤖 AUTO-ERS ligado! Vou disparar o Boost automaticamente em ultrapassagens, defesa, pneu frio ou nas 3 voltas finais.'
         : 'Rádio Engenheiro: Controle manual de Boost ERS reativado.',
       variant: 'info',
-    });
-  };
-
-  const handleToggleRaceMode = (mode?: RaceMode) => {
-    if (isTeamCareerMode) return;
-    if (gameState === 'race' || isRacing || startLineStage !== 'none') {
-      triggerSaveToast('🔒 O modo de corrida não pode ser alterado durante a corrida! Altere no Paddock após a bandeirada.', 'autosave');
-      return;
-    }
-    setRaceMode(prev => {
-      const next: RaceMode =
-        mode ??
-        (prev === 'rapido'
-          ? 'estrategico'
-          : prev === 'estrategico'
-          ? 'profissional'
-          : 'rapido');
-      raceModeRef.current = next;
-      if (selectedSlotIndex !== null) {
-        setSlots(prevSlots => {
-          const copy = [...prevSlots];
-          if (copy[selectedSlotIndex]) {
-            copy[selectedSlotIndex] = {
-              ...copy[selectedSlotIndex]!,
-              raceMode: next,
-              lastSaved: new Date().toISOString()
-            };
-          }
-          return copy;
-        });
-      }
-      if (next === 'profissional') {
-        triggerSaveToast('🏆 MODO PROFISSIONAL: ERS/Desgaste Dinâmico + Bandeira Amarela & Safety Car ativados!', 'autosave');
-      } else if (next === 'estrategico') {
-        triggerSaveToast('🧠 MODO ESTRATÉGICO: Corridas de 1 a 2 min e paradas oficiais (1-2 pits)!', 'autosave');
-      } else {
-        triggerSaveToast('⚡ MODO RÁPIDO: Simulação acelerada ativada!', 'autosave');
-      }
-      return next;
     });
   };
 
@@ -1235,13 +1194,7 @@ export default function App() {
       chosen.sponsorshipEarnings = { money: 0, xp: 0, completedCount: 0 };
     }
     setSelectedSlotIndex(index);
-    if (chosen.careerMode === 'team') {
-      setRaceMode('estrategico');
-      raceModeRef.current = 'estrategico';
-    } else if (chosen.raceMode === 'rapido' || chosen.raceMode === 'estrategico' || chosen.raceMode === 'profissional') {
-      setRaceMode(chosen.raceMode);
-      raceModeRef.current = chosen.raceMode;
-    }
+    raceModeRef.current = 'profissional';
     if (chosen.currentSeason) setCurrentSeason(chosen.currentSeason);
     if (typeof chosen.currentRaceIndex === 'number') setCurrentRaceIndex(chosen.currentRaceIndex);
     if (typeof chosen.trainingPoints === 'number') setTrainingPoints(chosen.trainingPoints);
@@ -1331,7 +1284,7 @@ export default function App() {
             currentSeason,
             currentRaceIndex,
             trainingPoints,
-            raceMode,
+            raceMode: 'profissional',
             savedDriverStandings: driverStandings,
             savedConstructorStandings: constructorStandings,
             lastSaved: new Date().toISOString()
@@ -1439,12 +1392,11 @@ export default function App() {
         seasonGoals: getInitialSeasonGoals(),
         activeSponsors: getInitialSeasonGoals(),
         sponsorshipEarnings: { money: 0, xp: 0, completedCount: 0 },
-        raceMode: 'estrategico',
+        raceMode: 'profissional',
         lastSaved: new Date().toISOString()
       };
 
-      setRaceMode('estrategico');
-      raceModeRef.current = 'estrategico';
+      raceModeRef.current = 'profissional';
 
       const newSlots = [...slots];
       newSlots[creatingSlotId] = newTeamCareerSlot;
@@ -1519,14 +1471,13 @@ export default function App() {
       seasonGoals: getInitialSeasonGoals(),
       activeSponsors: getInitialSeasonGoals(),
       sponsorshipEarnings: { money: 0, xp: 0, completedCount: 0 },
-      raceMode: newDriverRaceMode,
+      raceMode: 'profissional',
       attributePreference: 'equilibrado',
       autoEvolveXp: true,
       lastSaved: new Date().toISOString()
     };
 
-    setRaceMode(newDriverRaceMode);
-    raceModeRef.current = newDriverRaceMode;
+    raceModeRef.current = 'profissional';
 
     const newSlots = [...slots];
     newSlots[creatingSlotId] = newDriver;
@@ -1884,7 +1835,7 @@ export default function App() {
           currentSeason: updated.currentSeason ?? currentSeason,
           currentRaceIndex: updated.currentRaceIndex ?? currentRaceIndex,
           trainingPoints: updated.trainingPoints ?? trainingPoints,
-          raceMode: updated.raceMode ?? copy[selectedSlotIndex]?.raceMode ?? raceMode,
+          raceMode: 'profissional',
           savedDriverStandings: updated.savedDriverStandings ?? driverStandings,
           savedConstructorStandings: updated.savedConstructorStandings ?? constructorStandings,
           seasonGoals: goals,
@@ -2308,13 +2259,17 @@ export default function App() {
     });
   };
 
-  const startRaceFromQualifying = () => {
+  const startRaceFromQualifying = (launchMode: 'live' | 'quick_sim' = 'live') => {
     if (!driver) return;
+    const isQuickSim = launchMode === 'quick_sim';
     setShowQualiSummaryModal(false);
     setRaceLeftTab('comandos');
     setResultViewMode('podio');
-    setGameState('race');
-    setIsRacing(true);
+    setLiveTrackMap(new Map());
+    if (!isQuickSim) {
+      setGameState('race');
+      setIsRacing(true);
+    }
     setCurrentLap(0);
     setMidLapPassed(false);
     lapProgressRef.current = 0;
@@ -2325,7 +2280,7 @@ export default function App() {
     forcePitRef.current = false;
     setForcePitNextLap2(false);
     forcePit2Ref.current = false;
-    skipToFinishRef.current = false;
+    skipToFinishRef.current = isQuickSim;
 
     // Reset Modo Profissional ERS Boost, Tire Temperature & Track Flag states for Car #1 and Car #2
     setErsBattery(100);
@@ -2553,6 +2508,14 @@ export default function App() {
     });
 
     setRacePositions(initialCars);
+    if (isQuickSim) {
+      startLineAudio.stopAll();
+      setStartLineStage('none');
+      setRedLightsCount(0);
+      runLiveRaceSimulation(initialCars, track);
+      return;
+    }
+
     if (startViewModeRef.current === 'isometric') {
       setRaceViewLayout('isometric');
     }
@@ -2567,6 +2530,7 @@ export default function App() {
     if (!driver) return;
     if (raceIntervalRef.current) clearTimeout(raceIntervalRef.current);
     if (raceRafRef.current) cancelAnimationFrame(raceRafRef.current);
+    setLiveTrackMap(new Map());
 
     let lap = 0;
     let cars = initialGrid.map(c => ({ ...c }));
@@ -2632,7 +2596,7 @@ export default function App() {
               text: `Rádio Engenheiro: Bandeira Verde na volta ${lap}! Pneus resfriaram atrás do SC (${tireTempCRef.current}°C) — use Ataque ou ERS para aquecer rápido!`,
               variant: 'info'
             });
-            if (gameSettings.soundEnabled) {
+            if (gameSettings.soundEnabled && !skipToFinishRef.current) {
               startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'info');
             }
           }
@@ -2645,7 +2609,7 @@ export default function App() {
           currentRaceWeather = nextWeather;
           liveWeatherRef.current = nextWeather;
           setLiveWeather(nextWeather);
-          if (gameSettings.soundEnabled) {
+          if (gameSettings.soundEnabled && !skipToFinishRef.current) {
             startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
           }
           setTeamRadioBanner({
@@ -2701,7 +2665,7 @@ export default function App() {
             setErsBoostActiveThisLap(false);
           } else {
             let autoShouldFire = false;
-            if (ersAutoModeRef.current && ersBatteryRef.current >= 25 && playerSnap && !playerSnap.dnf) {
+            if ((ersAutoModeRef.current || skipToFinishRef.current) && ersBatteryRef.current >= 25 && playerSnap && !playerSnap.dnf) {
               const carAhead = cars.find(c => !c.dnf && c.pos === playerSnap.pos - 1);
               const carBehind = cars.find(c => !c.dnf && c.pos === playerSnap.pos + 1);
               const gapAhead = carAhead ? Math.max(0, playerSnap.cumulativeTime - carAhead.cumulativeTime) : 99;
@@ -2758,7 +2722,7 @@ export default function App() {
               setErsBoostActiveThisLap2(false);
             } else {
               let autoShouldFire2 = false;
-              if (ersAutoModeRef.current && ersBattery2Ref.current >= 25 && playerSnap2 && !playerSnap2.dnf) {
+              if ((ersAutoModeRef.current || skipToFinishRef.current) && ersBattery2Ref.current >= 25 && playerSnap2 && !playerSnap2.dnf) {
                 const carAhead2 = cars.find(c => !c.dnf && c.pos === playerSnap2.pos - 1);
                 const carBehind2 = cars.find(c => !c.dnf && c.pos === playerSnap2.pos + 1);
                 const gapAhead2 = carAhead2 ? Math.max(0, playerSnap2.cumulativeTime - carAhead2.cumulativeTime) : 99;
@@ -2847,7 +2811,7 @@ export default function App() {
                 text: `🌡️ Rádio Engenheiro: Pneus superaquecendo (${nextTemp}°C)! Mude o Ritmo para Normal ou Poupar para resfriar.`,
                 variant: 'warning'
               });
-              if (gameSettings.soundEnabled) {
+              if (gameSettings.soundEnabled && !skipToFinishRef.current) {
                 startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
               }
             }
@@ -3820,7 +3784,7 @@ export default function App() {
             setTrackFlagState('sc');
             setScLapsRemaining(scLapsRemainingRef.current);
 
-            if (gameSettings.soundEnabled) {
+            if (gameSettings.soundEnabled && !skipToFinishRef.current) {
               startLineAudio.playSafetyCarAlert('sc', gameSettings.soundVolume);
             }
             setTeamRadioBanner({
@@ -3841,7 +3805,7 @@ export default function App() {
             setTrackFlagState('yellow');
             setScLapsRemaining(1);
 
-            if (gameSettings.soundEnabled) {
+            if (gameSettings.soundEnabled && !skipToFinishRef.current) {
               startLineAudio.playSafetyCarAlert('yellow', gameSettings.soundVolume);
             }
             setTeamRadioBanner({
@@ -4014,7 +3978,8 @@ export default function App() {
           if (allPlayerDnf || skipToFinishRef.current) {
             return 80;
           }
-          const speedMultiplier = simSpeedRef.current || 1;
+          const rawSpeed = simSpeedRef.current || 1;
+          const speedMultiplier = rawSpeed === 1 ? 0.9 : rawSpeed;
           return Math.round(baseLapDurationMs / speedMultiplier);
         };
 
@@ -5199,21 +5164,58 @@ export default function App() {
     [driver?.category]
   );
   const currentTrack = catTracks[currentRaceIndex] || catTracks[0];
+  const displayRacePositions = useMemo(() => {
+    if (racePositions.length === 0) return racePositions;
+    if (liveTrackMap.size === 0 || !isRacing) return racePositions;
+    const active: LiveRaceCar[] = [];
+    const retired: LiveRaceCar[] = [];
+    for (let i = 0; i < racePositions.length; i++) {
+      const c = racePositions[i];
+      if (c.dnf) {
+        retired.push(c);
+      } else {
+        const live = liveTrackMap.get(c.driverName);
+        if (live) {
+          active.push({
+            ...c,
+            pos: live.livePos,
+            gap: live.liveGapStr,
+          });
+        } else {
+          active.push(c);
+        }
+      }
+    }
+    active.sort((a, b) => a.pos - b.pos);
+    const normalizedActive = active.map((c, idx) => ({
+      ...c,
+      pos: idx + 1,
+      gap: idx === 0 ? 'LÍDER' : c.gap,
+    }));
+    const normalizedRetired = retired
+      .sort((a, b) => a.pos - b.pos)
+      .map((c, idx) => ({
+        ...c,
+        pos: normalizedActive.length + idx + 1,
+      }));
+    return [...normalizedActive, ...normalizedRetired];
+  }, [racePositions, liveTrackMap, isRacing]);
+
   const teamCar1 = useMemo(
-    () => racePositions.find(c => c.playerCarSlot === 1) || racePositions.find(c => c.isPlayer),
-    [racePositions]
+    () => displayRacePositions.find(c => c.playerCarSlot === 1) || displayRacePositions.find(c => c.isPlayer),
+    [displayRacePositions]
   );
   const teamCar2 = useMemo(
-    () => racePositions.find(c => c.playerCarSlot === 2),
-    [racePositions]
+    () => displayRacePositions.find(c => c.playerCarSlot === 2),
+    [displayRacePositions]
   );
   const playerRaceCar = useMemo(
     () =>
       isTeamCareerMode
-        ? racePositions.find(c => c.playerCarSlot === activeControlledCarSlot) ||
-          racePositions.find(c => c.isPlayer)
-        : racePositions.find(c => c.isPlayer),
-    [racePositions, isTeamCareerMode, activeControlledCarSlot]
+        ? displayRacePositions.find(c => c.playerCarSlot === activeControlledCarSlot) ||
+          displayRacePositions.find(c => c.isPlayer)
+        : displayRacePositions.find(c => c.isPlayer),
+    [displayRacePositions, isTeamCareerMode, activeControlledCarSlot]
   );
   const sortedSeasonStandings = useMemo(
     () => [...driverStandings].sort((a, b) => b.points - a.points || b.wins - a.wins),
@@ -5415,90 +5417,6 @@ export default function App() {
     };
   };
 
-  const renderRaceModeToggle = () => {
-    if (isTeamCareerMode) return null;
-    const isLockedDuringRace = gameState === 'race' || isRacing || startLineStage !== 'none';
-
-    if (isLockedDuringRace) {
-      return (
-        <button
-          type="button"
-          onClick={() => handleToggleRaceMode()}
-          className={`min-h-[32px] px-2.5 py-1 rounded-xl border text-[10px] font-display font-black italic uppercase flex items-center gap-1 shrink-0 cursor-not-allowed select-none ${
-            raceMode === 'profissional'
-              ? 'bg-amber-400/15 border-amber-400/40 text-amber-400'
-              : raceMode === 'estrategico'
-              ? 'bg-[#38bdf8]/15 border-[#38bdf8]/40 text-[#38bdf8]'
-              : 'bg-[#e6ff55]/15 border-[#e6ff55]/40 text-[#e6ff55]'
-          }`}
-          title="O modo de corrida não pode ser mudado durante a corrida. Altere no Paddock antes da largada."
-        >
-          <Lock className="w-3 h-3 shrink-0" />
-          {raceMode === 'profissional' ? (
-            <>
-              <Shield className="w-3 h-3 shrink-0" />
-              <span>Profissional (Fixo)</span>
-            </>
-          ) : raceMode === 'estrategico' ? (
-            <>
-              <Timer className="w-3 h-3 shrink-0" />
-              <span>Estratégico (Fixo)</span>
-            </>
-          ) : (
-            <>
-              <Zap className="w-3 h-3 shrink-0" />
-              <span>Rápido (Fixo)</span>
-            </>
-          )}
-        </button>
-      );
-    }
-
-    return (
-      <div
-        className="flex items-center bg-[#070709] p-0.5 rounded-xl border border-white/15 shadow-md shrink-0 relative z-30"
-        title="Alternar entre Modo Rápido, Estratégico e Profissional (pode ser alterado antes da corrida; fica travado durante a corrida)"
-      >
-        <button
-          type="button"
-          onClick={() => handleToggleRaceMode('rapido')}
-          className={`min-h-[28px] px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
-            raceMode === 'rapido'
-              ? 'bg-[#e6ff55] text-black shadow'
-              : 'text-[#8e8e9c] hover:text-white'
-          }`}
-        >
-          <Zap className="w-3 h-3 shrink-0" />
-          <span>Rápido</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleToggleRaceMode('estrategico')}
-          className={`min-h-[28px] px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
-            raceMode === 'estrategico'
-              ? 'bg-[#38bdf8] text-black shadow'
-              : 'text-[#8e8e9c] hover:text-white'
-          }`}
-        >
-          <Timer className="w-3 h-3 shrink-0" />
-          <span>Estratégico</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => handleToggleRaceMode('profissional')}
-          className={`min-h-[28px] px-2 py-1 rounded-lg text-[10px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
-            raceMode === 'profissional'
-              ? 'bg-amber-400 text-black shadow'
-              : 'text-[#8e8e9c] hover:text-white'
-          }`}
-        >
-          <Shield className="w-3 h-3 shrink-0" />
-          <span>Profissional</span>
-        </button>
-      </div>
-    );
-  };
-
   return (
     <div
       className={`h-screen max-h-screen overflow-hidden text-[#f1f1f4] font-sans selection:bg-[#e6ff55] selection:text-black flex flex-col relative ${
@@ -5610,8 +5528,6 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {renderRaceModeToggle()}
-
                   {/* Cloud Auth Button / Status on Title Screen */}
                   {currentUser ? (
                     <div className="flex items-center gap-1.5 bg-[#14141c] border border-[#38bdf8]/40 rounded-xl px-2.5 py-1 min-h-[38px] shadow-sm relative z-20">
@@ -5778,7 +5694,6 @@ export default function App() {
                           selectDriverSlot(index);
                         } else {
                           setCreatingSlotId(index);
-                          setNewDriverRaceMode(raceMode);
                           setIsCreatingDriver(true);
                         }
                       }}
@@ -5803,23 +5718,6 @@ export default function App() {
                                 </span>
                               </span>
                               <div className="flex items-center gap-1">
-                                {!isSlotTeamMode && (
-                                  <span
-                                    className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-full border ${
-                                      slot.raceMode === 'profissional'
-                                        ? 'bg-amber-400/15 text-amber-400 border-amber-400/30'
-                                        : slot.raceMode === 'estrategico'
-                                        ? 'bg-[#38bdf8]/15 text-[#38bdf8] border-[#38bdf8]/30'
-                                        : 'bg-[#e6ff55]/15 text-[#e6ff55] border-[#e6ff55]/30'
-                                    }`}
-                                  >
-                                    {slot.raceMode === 'profissional'
-                                      ? '🏆 PRO'
-                                      : slot.raceMode === 'estrategico'
-                                      ? '🧠 ESTRAT.'
-                                      : '⚡ RÁPIDO'}
-                                  </span>
-                                )}
                                 <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white/5 text-white border border-white/10">
                                   OVR {slotAvg}
                                 </span>
@@ -5946,7 +5844,6 @@ export default function App() {
                             onClick={(e) => {
                               e.stopPropagation();
                               setCreatingSlotId(index);
-                              setNewDriverRaceMode(raceMode);
                               setIsCreatingDriver(true);
                             }}
                             className="w-full min-h-[44px] sm:min-h-[48px] bg-[#1e1e28] group-hover:bg-[#e6ff55] group-hover:text-black hover:brightness-110 active:scale-[0.98] text-[#e6ff55] font-display font-black italic uppercase py-2.5 px-3 rounded-xl text-xs sm:text-sm tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-[#e6ff55]/30 shrink-0 relative z-30 pointer-events-auto shadow-md"
@@ -6501,101 +6398,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* RACE MODE SELECTION PRESENTED AT THE START OF DRIVER CAREER ONLY */}
-                {creationCareerMode === 'driver' && (
-                  <div className="bg-[#070709] border border-white/10 rounded-2xl p-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#e6ff55]">
-                        Modo de Corrida Inicial (Escolha para sua Carreira)
-                      </label>
-                      <span className="text-[9px] font-mono text-[#8e8e9c] flex items-center gap-1">
-                        <Lock className="w-3 h-3 text-[#ff5f8f]" />
-                        <span>Fixo durante a corrida</span>
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setNewDriverRaceMode('rapido')}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          newDriverRaceMode === 'rapido'
-                            ? 'bg-[#e6ff55]/15 border-[#e6ff55] ring-2 ring-[#e6ff55]/35 text-white shadow-md'
-                            : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#e6ff55]">
-                            <Zap className="w-3.5 h-3.5 shrink-0" />
-                            <span>Modo Rápido</span>
-                          </span>
-                          {newDriverRaceMode === 'rapido' && (
-                            <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#e6ff55] text-black">
-                              ESCOLHIDO
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] font-mono text-slate-300 mt-1 leading-snug">
-                          Corridas aceleradas e paradas automáticas &lt; 25%.
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setNewDriverRaceMode('estrategico')}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          newDriverRaceMode === 'estrategico'
-                            ? 'bg-[#38bdf8]/15 border-[#38bdf8] ring-2 ring-[#38bdf8]/35 text-white shadow-md'
-                            : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-[#38bdf8]">
-                            <Timer className="w-3.5 h-3.5 shrink-0" />
-                            <span>Modo Estratégico</span>
-                          </span>
-                          {newDriverRaceMode === 'estrategico' && (
-                            <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#38bdf8] text-black">
-                              ESCOLHIDO
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] font-mono text-slate-300 mt-1 leading-snug">
-                          1-2 paradas oficiais, pneus de chuva e riscos reais.
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setNewDriverRaceMode('profissional')}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          newDriverRaceMode === 'profissional'
-                            ? 'bg-amber-400/15 border-amber-400 ring-2 ring-amber-400/35 text-white shadow-md'
-                            : 'bg-[#14141c] border-white/10 text-[#8e8e9c] hover:text-white'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-display font-black italic uppercase flex items-center gap-1 text-amber-400">
-                            <Shield className="w-3.5 h-3.5 shrink-0" />
-                            <span>Modo Profissional</span>
-                          </span>
-                          {newDriverRaceMode === 'profissional' && (
-                            <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400 text-black">
-                              ESCOLHIDO
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] font-mono text-slate-300 mt-1 leading-snug">
-                          Bateria ERS com impacto no desgaste + Bandeira Amarela & Safety Car!
-                        </p>
-                      </button>
-                    </div>
-
-                    <p className="text-[10px] font-mono text-[#8e8e9c] leading-tight">
-                      💡 Pode ser alterado depois no Paddock ou antes da largada. Não pode ser alterado durante a corrida.
-                    </p>
-                  </div>
-                )}
               </div>
 
               {/* Action Buttons Pinned at Bottom */}
@@ -6831,7 +6633,7 @@ export default function App() {
           )}
 
           {/* MAIN HUB CONTENT AREA (SINGLE VIEWPORT NO-SCROLL WORKSPACE) */}
-          <div className={`flex-1 min-h-0 flex flex-col p-2.5 sm:p-3.5 lg:px-5 lg:py-3 overflow-hidden gap-2.5 max-w-[1560px] w-full mx-auto ${!isWidescreenMode ? 'pb-16' : 'pb-16 md:pb-3'}`}>
+          <div className={`flex-1 min-h-0 flex flex-col p-2.5 sm:p-3.5 lg:px-5 lg:py-3 overflow-hidden gap-2.5 max-w-[1560px] w-full mx-auto ${!isWidescreenMode ? 'pb-20' : 'pb-20 md:pb-3'}`}>
             
             {/* TOP BAR & CHAMPIONSHIP PROGRESS - YOUR CAREER COLLAPSIBLE PANEL */}
             {isCareerPanelMinimized ? (
@@ -6867,8 +6669,6 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                  {renderRaceModeToggle()}
-
                   <PWAInstallButton variant="header" />
 
                   <button
@@ -6921,8 +6721,6 @@ export default function App() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                    {renderRaceModeToggle()}
-
                     <button
                       type="button"
                       onClick={() => setIsCareerPanelMinimized(true)}
@@ -7874,42 +7672,43 @@ export default function App() {
                     className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden"
                   >
                     {/* TOP 2-BUTTON TOGGLE BAR: PRÓXIMO GP vs CALENDÁRIO */}
-                    <div className="flex items-center justify-between gap-2 bg-[#14141c] border border-white/10 rounded-2xl p-1.5 shadow-lg shrink-0 relative z-20">
+                    <div className="grid grid-cols-2 gap-1.5 bg-[#14141c] border border-white/10 rounded-2xl p-1 shadow-lg shrink-0 relative z-20">
                       <button
                         type="button"
                         onClick={() => setCalendarViewMode('visao_gp')}
-                        className={`flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
+                        className={`min-w-0 w-full min-h-[38px] py-1.5 px-2 sm:px-3 rounded-xl text-[10px] sm:text-xs font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           calendarViewMode === 'visao_gp'
                             ? 'bg-[#e6ff55] text-black shadow-md'
                             : 'text-[#8e8e9c] hover:text-white hover:bg-white/5'
                         }`}
                       >
-                        <Flag className="w-4 h-4 shrink-0" />
-                        <span>Próximo GP & {isTeamCareerMode ? 'Dupla da Equipe' : 'Atributos'} (Etapa {currentRaceIndex + 1})</span>
+                        <Flag className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate sm:hidden">Próximo GP (E{currentRaceIndex + 1})</span>
+                        <span className="truncate hidden sm:inline">Próximo GP & {isTeamCareerMode ? 'Dupla' : 'Atributos'} (Etapa {currentRaceIndex + 1})</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setCalendarViewMode('etapas')}
-                        className={`flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
+                        className={`min-w-0 w-full min-h-[38px] py-1.5 px-2 sm:px-3 rounded-xl text-[10px] sm:text-xs font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                           calendarViewMode === 'etapas'
                             ? 'bg-[#e6ff55] text-black shadow-md'
                             : 'text-[#8e8e9c] hover:text-white hover:bg-white/5'
                         }`}
                       >
-                        <Calendar className="w-4 h-4 shrink-0" />
-                        <span>Calendário ({catTracks.length} Etapas)</span>
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Calendário ({catTracks.length}<span className="hidden sm:inline"> Etapas</span>)</span>
                       </button>
                     </div>
 
                     {calendarViewMode === 'visao_gp' ? (
                       /* ABA 1: PRÓXIMO GP + ATRIBUTOS DO PILOTO + SOMENTE O BOTÃO DE INICIAR CORRIDA */
-                      <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto lg:overflow-hidden pr-0.5 custom-scrollbar">
+                      <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto lg:overflow-hidden pr-0.5 pb-2 lg:pb-0 custom-scrollbar">
                         {/* TOP SECTION: DESENHO DA PRÓXIMA PISTA */}
-                        <div className="flex-1 min-h-[210px] bg-[#14141c] border border-white/5 rounded-2xl p-3.5 sm:p-4 bg-dark-grid relative overflow-hidden flex flex-col justify-between gap-2.5 shadow-xl">
-                          <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div className="flex-1 min-h-[175px] bg-[#14141c] border border-white/5 rounded-2xl p-3 sm:p-3.5 bg-dark-grid relative overflow-hidden flex flex-col justify-between gap-2 shadow-xl">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
                             <div className="min-w-0">
                               <span className="text-[10px] sm:text-[11px] font-mono uppercase text-[#e6ff55] font-bold block">
-                                Etapa {currentRaceIndex + 1} de {catTracks.length} · {driver.category.toUpperCase()} · {getEffectiveRaceLaps(currentTrack, raceMode)} Voltas{raceMode === 'rapido' ? ' (Modo Rápido -35%)' : ''}
+                                Etapa {currentRaceIndex + 1} de {catTracks.length} · {driver.category.toUpperCase()} · {getEffectiveRaceLaps(currentTrack, raceMode)} Voltas
                               </span>
                               <h4 className="text-base sm:text-xl font-display font-black italic uppercase text-white leading-tight truncate">
                                 {currentTrack.name} ({currentTrack.country})
@@ -7921,17 +7720,17 @@ export default function App() {
                               const wb = getWeatherBadge(rf.initialWeather);
                               const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
                               return (
-                                <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                                  <span className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border flex items-center gap-1 shrink-0 ${tod.badgeClass}`}>
+                                <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1 min-w-0 max-w-full">
+                                  <span className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 ${tod.badgeClass}`}>
                                     <span>{tod.icon}</span>
                                     <span>{tod.label} ({tod.clock})</span>
                                   </span>
-                                  <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-[#1e1e28] text-white border border-white/10 flex items-center gap-1 shrink-0">
+                                  <span className="text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-[#1e1e28] text-white border border-white/10 flex items-center gap-1">
                                     <span>{wb.icon}</span>
                                     <span>{wb.label}</span>
                                   </span>
-                                  <span className={`text-[10px] font-mono font-bold px-2 py-1 rounded-full border flex items-center gap-1 shrink-0 ${rf.badgeClass}`}>
-                                    <CloudRain className="w-3 h-3" />
+                                  <span className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 ${rf.badgeClass}`}>
+                                    <CloudRain className="w-3 h-3 shrink-0" />
                                     <span>{rf.shortLabel}</span>
                                   </span>
                                 </div>
@@ -7939,18 +7738,18 @@ export default function App() {
                             })()}
                           </div>
 
-                          <div className="w-full flex-1 min-h-[130px] flex flex-col items-center justify-center bg-black/50 rounded-2xl p-2 sm:p-3 border border-white/5 overflow-hidden">
+                          <div className="w-full flex-1 min-h-[110px] flex flex-col items-center justify-center bg-black/50 rounded-2xl p-2 border border-white/5 overflow-hidden">
                             <TrackMapVector 
                               svgPath={currentTrack.svgPath} 
                               accentColor="#e6ff55" 
-                              className="w-full h-32 sm:h-40"
+                              className="w-full h-28 sm:h-36"
                               showDirectionArrow={true}
                             />
                           </div>
                         </div>
 
                         {/* MIDDLE SECTION: TELEMETRIA DO PILOTO OU DUPLA DA EQUIPE NA HORIZONTAL */}
-                        <div className="bg-[#14141c] border border-white/5 rounded-2xl p-3 sm:p-3.5 flex flex-col gap-2 shadow-xl shrink-0">
+                        <div className="bg-[#14141c] border border-white/5 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-1.5 shadow-xl shrink-0">
                           <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-1.5">
                             <div className="flex items-center gap-2 min-w-0">
                               <h4 className="text-xs sm:text-sm font-display font-black italic uppercase text-white truncate">
@@ -8082,9 +7881,9 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setIsRaceSetupModalOpen(true)}
-                          className="w-full min-h-[54px] px-6 py-3.5 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 flex items-center justify-center gap-2.5 cursor-pointer shrink-0"
+                          className="w-full min-h-[46px] sm:min-h-[52px] px-5 py-2.5 sm:py-3 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 flex items-center justify-center gap-2 cursor-pointer shrink-0"
                         >
-                          <Play className="w-5 h-5 fill-current" />
+                          <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
                           <span>INICIAR CORRIDA ({getEffectiveRaceLaps(currentTrack, raceMode)} VOLTAS)</span>
                         </button>
                       </div>
@@ -8480,14 +8279,14 @@ export default function App() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-5xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col justify-between gap-3 overflow-hidden"
+            className="max-w-5xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden"
           >
-            {/* TOP HEADER (IGUAL AO MODAL DE CLASSIFICAÇÃO) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/5 shrink-0 relative z-20">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+            {/* TOP HEADER */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/5 shrink-0 relative z-20">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 mb-0.5 flex-wrap min-w-0">
                   <span className="text-[10px] font-mono uppercase tracking-widest text-[#e6ff55] font-bold">
-                    CONFIGURAÇÃO OFICIAL DA CORRIDA // CLIMA & PNEUS (ETAPA {currentRaceIndex + 1}/{catTracks.length})
+                    CONFIGURAÇÃO OFICIAL // ETAPA {currentRaceIndex + 1}/{catTracks.length}
                   </span>
                   {(() => {
                     const rf = getTrackRainChance(currentTrack);
@@ -8495,135 +8294,81 @@ export default function App() {
                     const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
                     return (
                       <>
-                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${tod.badgeClass}`}>
+                        <span className={`text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${tod.badgeClass}`}>
                           <span>{tod.icon}</span>
                           <span>{tod.label} ({tod.clock})</span>
                         </span>
-                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${wb.badgeClass}`}>
+                        <span className={`text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${wb.badgeClass}`}>
                           <span>{wb.icon}</span>
                           <span>{wb.label}</span>
                         </span>
-                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${rf.badgeClass}`}>
-                          <CloudRain className="w-3 h-3" />
+                        <span className={`text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${rf.badgeClass}`}>
+                          <CloudRain className="w-3 h-3 shrink-0" />
                           <span>{rf.shortLabel}</span>
                         </span>
                       </>
                     );
                   })()}
                 </div>
-                <div className="flex items-baseline gap-2.5">
-                  <h3 className="text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight truncate">
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <h3 className="text-base sm:text-xl font-display font-black italic uppercase text-white leading-tight truncate">
                     {currentTrack.name}
                   </h3>
-                  <p className="text-xs text-[#8e8e9c] font-mono shrink-0">{getEffectiveRaceLaps(currentTrack, raceMode)} Voltas</p>
+                  <p className="text-[11px] text-[#8e8e9c] font-mono shrink-0">
+                    {getEffectiveRaceLaps(currentTrack, raceMode)} Voltas · Retas {Math.round(currentTrack.straightWeight * 100)}% · Curvas {Math.round(currentTrack.cornerWeight * 100)}%
+                  </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                {renderRaceModeToggle()}
-
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsRaceSetupModalOpen(false)}
-                  className="min-h-[32px] px-3 py-1 bg-[#191924] hover:bg-[#232332] text-white font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-white/10 flex items-center gap-1.5 shadow-sm shrink-0"
+                  className="min-h-[30px] px-2.5 py-1 bg-[#191924] hover:bg-[#232332] text-white font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-white/10 flex items-center gap-1 shadow-sm shrink-0"
                   title="Voltar para a visão da pista e atributos"
                 >
                   <ChevronLeft className="w-3.5 h-3.5 text-[#e6ff55]" />
                   <span>Voltar p/ Pista</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={handleSaveAndReturnToMenu}
-                  className="min-h-[32px] px-2.5 py-1 bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black text-[#e6ff55] font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-[#e6ff55]/40 flex items-center gap-1.5 shadow-sm shrink-0"
-                  title="Salvar e voltar à página inicial dos slots de pilotos"
-                >
-                  <Home className="w-3 h-3" />
-                  <span>SLOTS</span>
-                </button>
               </div>
             </div>
 
-            {/* MODAL CONTENT AREA (SCROLLABLE LIKE QUALIFYING) */}
-            <div className="flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto pr-1 custom-scrollbar relative z-20">
-              {/* TOP ROW: CLIMA, TELEMETRIA DA PISTA, ENGENHEIRO & RADAR METEOROLÓGICO */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 shrink-0">
-                {/* LEFT 5 COLS: PREVISÃO, RETAS/CURVAS & SUGESTÃO DO ENGENHEIRO CHEFE */}
-                <div className="lg:col-span-5 bg-[#070709] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 shadow-lg">
-                  {(() => {
-                    const rf = getTrackRainChance(currentTrack);
-                    return (
-                      <div className={`p-2.5 rounded-xl border text-xs font-mono flex items-start gap-2.5 ${rf.badgeClass}`}>
-                        <CloudRain className="w-4 h-4 shrink-0 mt-0.5" />
-                        <div className="space-y-0.5">
-                          <div className="font-display font-black italic uppercase text-white flex items-center gap-1.5 flex-wrap">
-                            <span>CLIMA: {rf.shortLabel.toUpperCase()}</span>
-                            {(raceMode === 'estrategico' || raceMode === 'profissional') && (
-                              <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-black/40 text-[#e6ff55] border border-[#e6ff55]/40 font-mono">
-                                {raceMode === 'profissional' ? 'ERS + Safety Car + Temp. Pneu' : 'Clima Dinâmico'}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-200 leading-snug">{rf.forecastText}</p>
-                        </div>
-                      </div>
-                    );
-                  })()}
+            {/* PINNED TOP ACTION BUTTON (SEMPRE VISÍVEL LOGO ABAIXO SEM ROLAGEM) */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsRaceSetupModalOpen(false);
+                startQualifying();
+              }}
+              className="w-full min-h-[44px] sm:min-h-[48px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-2 px-3.5 rounded-2xl text-xs sm:text-sm tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 relative z-20"
+            >
+              <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+              <span className="truncate">
+                {isTeamCareerMode
+                  ? `APROVAR E IR P/ CLASSIFICAÇÃO (#1 ${getCategoryTireShortCode(startingTire, driver.category)} · #2 ${getCategoryTireShortCode(startingTire2, driver.category)})`
+                  : `APROVAR E IR PARA CLASSIFICAÇÃO (${getCategoryTireLabel(startingTire, driver.category).toUpperCase()}${
+                      CATEGORY_RULES[driver.category].hasPitStops
+                        ? ` · BOX: ${getCategoryTireShortCode(nextPitTire, driver.category)}`
+                        : ' · SPRINT'
+                    })`}
+              </span>
+            </button>
 
-                  <div className="bg-[#14141c] border border-white/5 rounded-xl p-2.5 flex flex-wrap justify-around gap-2 text-xs font-mono text-[#8e8e9c]">
-                    <span>Retas: <strong className="text-[#38bdf8]">{Math.round(currentTrack.straightWeight * 100)}%</strong></span>
-                    <span>·</span>
-                    <span>Curvas: <strong className="text-[#ff5f8f]">{Math.round(currentTrack.cornerWeight * 100)}%</strong></span>
-                    <span>·</span>
-                    <span>Voltas: <strong className="text-[#e6ff55]">{getEffectiveRaceLaps(currentTrack, raceMode)}v</strong></span>
-                  </div>
-
-                  {(() => {
-                    const rf = getTrackRainChance(currentTrack);
-                    const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
-                    const tireAdvice = getTeamTireAdvice(
-                      { ...currentTrack, weather: rf.initialWeather },
-                      effLaps,
-                      driver.category
-                    );
-                    return (
-                      <div className="bg-[#14141c] border border-white/5 rounded-xl p-2.5 flex items-center gap-3">
-                        <div className="p-1.5 bg-[#070709] rounded-xl border border-white/10 shrink-0">
-                          <TireVector compound={tireAdvice.recommendedTire} className="w-10 h-10" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-                            <span className="text-[10px] font-display font-black italic uppercase text-[#e6ff55]">
-                              ENGENHEIRO CHEFE ({CATEGORY_RULES[driver.category].badgeLabel})
-                            </span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold ${tireAdvice.badgeStyle}`}>
-                              Ideal: {getCategoryTireLabel(tireAdvice.recommendedTire, driver.category)}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-300 leading-snug">
-                            "{tireAdvice.reason}"
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* RIGHT 7 COLS: RADAR METEOROLÓGICO */}
-                <div className="lg:col-span-7 flex flex-col">
-                  <WeatherRadar
-                    track={currentTrack}
-                    raceIndex={currentRaceIndex}
-                    season={currentSeason}
-                    raceMode={raceMode}
-                    startingTire={isTeamCareerMode && activeControlledCarSlot === 2 ? startingTire2 : startingTire}
-                    nextPitTire={isTeamCareerMode && activeControlledCarSlot === 2 ? nextPitTire2 : nextPitTire}
-                    onSelectStartingTire={handleSelectStartingTire}
-                    onSelectNextPitTire={handleSelectNextPitTire}
-                    onToggleRaceMode={handleToggleRaceMode}
-                    variant="compact"
-                  />
-                </div>
+            {/* MODAL CONTENT AREA (COMPACT & SCROLLABLE) */}
+            <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto pr-1 custom-scrollbar relative z-20">
+              {/* RADAR METEOROLÓGICO (COMPACTO) */}
+              <div className="shrink-0">
+                <WeatherRadar
+                  track={currentTrack}
+                  raceIndex={currentRaceIndex}
+                  season={currentSeason}
+                  raceMode={raceMode}
+                  startingTire={isTeamCareerMode && activeControlledCarSlot === 2 ? startingTire2 : startingTire}
+                  nextPitTire={isTeamCareerMode && activeControlledCarSlot === 2 ? nextPitTire2 : nextPitTire}
+                  onSelectStartingTire={handleSelectStartingTire}
+                  onSelectNextPitTire={handleSelectNextPitTire}
+                  variant="compact"
+                />
               </div>
 
               {/* MIDDLE ROW: ESCOLHA DE PNEUS, 1º PIT STOP, RITMO E POSTURA DE BOX (PROGRESSIVO POR CATEGORIA) */}
@@ -9011,27 +8756,6 @@ export default function App() {
                   );
                 })()}
               </div>
-
-              {/* BOTTOM ACTION BUTTON (IGUAL AO BOTÃO DO MODAL DE CLASSIFICAÇÃO) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsRaceSetupModalOpen(false);
-                  startQualifying();
-                }}
-                className="w-full min-h-[52px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-3 rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 relative z-20"
-              >
-                <CheckCircle2 className="w-5 h-5" />
-                <span>
-                  {isTeamCareerMode
-                    ? `APROVAR ESTRATÉGIA DOS 2 CARROS E IR P/ CLASSIFICAÇÃO (#1 ${getCategoryTireShortCode(startingTire, driver.category)} · #2 ${getCategoryTireShortCode(startingTire2, driver.category)})`
-                    : `APROVAR E IR PARA CLASSIFICAÇÃO (LARGADA: ${getCategoryTireLabel(startingTire, driver.category).toUpperCase()}${
-                        CATEGORY_RULES[driver.category].hasPitStops
-                          ? ` · 1º BOX: ${getCategoryTireLabel(nextPitTire, driver.category).toUpperCase()}`
-                          : ' · SPRINT DIRETA'
-                      })`}
-                </span>
-              </button>
             </div>
           </motion.div>
         </div>
@@ -9043,23 +8767,23 @@ export default function App() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-5xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col justify-between gap-3 overflow-hidden"
+            className="max-w-5xl w-full max-h-[96vh] bg-[#14141c] border border-white/10 rounded-3xl p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden"
           >
             {/* TOP HEADER */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/5 shrink-0 relative z-20">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/5 shrink-0 relative z-20">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#e6ff55] font-bold">RESULTADO DA CLASSIFICAÇÃO OFICIAL // Q3</span>
+                <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#e6ff55] font-bold">CLASSIFICAÇÃO // Q3</span>
                   {(() => {
                     const rf = getTrackRainChance(currentTrack);
                     const wb = getWeatherBadge(rf.initialWeather);
                     return (
                       <>
-                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${wb.badgeClass}`}>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${wb.badgeClass}`}>
                           <span>{wb.icon}</span>
                           <span>{wb.label}</span>
                         </span>
-                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${rf.badgeClass}`}>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-mono font-bold flex items-center gap-1 ${rf.badgeClass}`}>
                           <CloudRain className="w-3 h-3" />
                           <span>{rf.shortLabel}</span>
                         </span>
@@ -9067,41 +8791,12 @@ export default function App() {
                     );
                   })()}
                 </div>
-                <div className="flex items-baseline gap-2.5">
-                  <h3 className="text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight truncate">
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-base sm:text-xl font-display font-black italic uppercase text-white leading-tight truncate">
                     {currentTrack.name}
                   </h3>
-                  <p className="text-xs text-[#8e8e9c] font-mono shrink-0">{getEffectiveRaceLaps(currentTrack, raceMode)} Voltas</p>
+                  <p className="text-[11px] text-[#8e8e9c] font-mono shrink-0">{getEffectiveRaceLaps(currentTrack, raceMode)} Voltas</p>
                 </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                {!isQualifyingRunning && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGameState('hub');
-                      setActiveTab('calendario');
-                      setCalendarViewMode('visao_gp');
-                      setIsRaceSetupModalOpen(true);
-                    }}
-                    className="min-h-[32px] px-3 py-1 bg-[#191924] hover:bg-[#232332] text-white font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-white/10 flex items-center gap-1.5 shadow-sm shrink-0"
-                    title="Voltar para o modal de clima, pneu e estratégia"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5 text-[#e6ff55]" />
-                    <span>Voltar p/ Pneus</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleSaveAndReturnToMenu}
-                  className="min-h-[32px] px-2.5 py-1 bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black text-[#e6ff55] font-display font-black italic uppercase rounded-xl text-[10px] transition-all cursor-pointer border border-[#e6ff55]/40 flex items-center gap-1.5 shadow-sm shrink-0"
-                  title="Salvar e voltar à página inicial dos slots de pilotos"
-                >
-                  <Home className="w-3 h-3" />
-                  <span>SLOTS</span>
-                </button>
               </div>
             </div>
 
@@ -9113,235 +8808,252 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <div className="flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto pr-1 custom-scrollbar relative z-20">
-                {/* TOP ROW: SUA LARGADA vs RIVAL + TOP 3 POLE POSITION + RESUMO DA CONFIGURAÇÃO APROVADA */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 shrink-0">
-                  {/* LEFT 5 COLS: SUA LARGADA & RIVAL / DUPLA + CONFIGURAÇÃO APROVADA */}
-                  <div className="lg:col-span-5 bg-[#070709] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-lg">
-                    {(() => {
-                      if (!driver) return null;
-                      if (isTeamCareerMode && driver.customTeam) {
-                        const car1Res = qualifyingResults.find(q => q.playerCarSlot === 1) || qualifyingResults.find(q => q.isPlayer);
-                        const car1Pos = car1Res ? qualifyingResults.findIndex(q => q.driverName === car1Res.driverName) + 1 : 1;
-                        const car2Res = qualifyingResults.find(q => q.playerCarSlot === 2);
-                        const car2Pos = car2Res ? qualifyingResults.findIndex(q => q.driverName === car2Res.driverName) + 1 : 2;
-                        return (
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <div className="p-3 rounded-xl border bg-[#1e1e2c] border-[#e6ff55]">
-                              <div className="text-[10px] font-mono text-[#e6ff55] uppercase font-bold">Carro #1 ({driver.customTeam.shortName})</div>
-                              <div className="flex items-baseline justify-between mt-1">
-                                <span className="text-2xl font-display font-black italic text-[#e6ff55]">P{car1Pos}</span>
-                                <span className="text-xs font-mono font-bold text-white tabular-nums">{car1Res?.lapTime}</span>
+              <>
+                {/* PINNED IMMEDIATE ACTION BAR: IR PARA CORRIDA + SIMULAÇÃO RÁPIDA + CÂMERA (SEMPRE VISÍVEL SEM ROLAGEM) */}
+                <div className="shrink-0 space-y-1.5 relative z-20">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startRaceFromQualifying('live')}
+                      className="w-full min-h-[44px] sm:min-h-[46px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-2 px-3.5 rounded-2xl text-xs sm:text-sm tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Play className="w-4 h-4 fill-current shrink-0" />
+                      <span className="truncate">
+                        IR PARA CORRIDA ({getEffectiveRaceLaps(currentTrack, raceMode)}V · {getCategoryTireShortCode(startingTire, driver?.category || 'f1')})
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => startRaceFromQualifying('quick_sim')}
+                      className="w-full min-h-[40px] sm:min-h-[46px] bg-[#191924] hover:bg-[#38bdf8] text-[#38bdf8] hover:text-black border-2 border-[#38bdf8]/70 font-display font-black italic uppercase py-1.5 px-3.5 rounded-2xl text-xs sm:text-sm tracking-wider transition-all shadow-lg shadow-[#38bdf8]/15 cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <FastForward className="w-4 h-4 shrink-0" />
+                      <span className="truncate">SIMULAÇÃO RÁPIDA (RESULTADO DIRETO)</span>
+                    </button>
+                  </div>
+
+                  {/* COMPACT INLINE START CAMERA CHOICE */}
+                  <div className="bg-[#09090d] border border-white/10 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Video className="w-3.5 h-3.5 text-[#e6ff55] shrink-0" />
+                      <span className="text-[10px] font-mono font-bold uppercase text-slate-300">
+                        Largada:
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 flex-1 sm:flex-initial">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStartViewMode('isometric');
+                          setRaceViewLayout('isometric');
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1 border truncate ${
+                          startViewMode === 'isometric'
+                            ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-sm'
+                            : 'bg-[#14141c] text-[#8e8e9c] border-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span className="truncate">🏎️ Na Pista (Iso)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStartViewMode('vertical')}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1 border truncate ${
+                          startViewMode === 'vertical'
+                            ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-sm'
+                            : 'bg-[#14141c] text-[#8e8e9c] border-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span className="truncate">⬆️ Por Cima</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* SCROLLABLE QUALIFYING SUMMARY & FULL 20-CAR GRID */}
+                <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto pr-1 custom-scrollbar relative z-20">
+                  {/* COMPACT ROW: SUA LARGADA vs RIVAL + TOP 3 POLE POSITION + ESTRATÉGIA */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 shrink-0">
+                    {/* LEFT 5 COLS: SUA LARGADA & RIVAL / DUPLA + CONFIGURAÇÃO APROVADA */}
+                    <div className="lg:col-span-5 bg-[#070709] border border-white/10 rounded-2xl p-2.5 flex flex-col justify-between gap-2 shadow-lg">
+                      {(() => {
+                        if (!driver) return null;
+                        if (isTeamCareerMode && driver.customTeam) {
+                          const car1Res = qualifyingResults.find(q => q.playerCarSlot === 1) || qualifyingResults.find(q => q.isPlayer);
+                          const car1Pos = car1Res ? qualifyingResults.findIndex(q => q.driverName === car1Res.driverName) + 1 : 1;
+                          const car2Res = qualifyingResults.find(q => q.playerCarSlot === 2);
+                          const car2Pos = car2Res ? qualifyingResults.findIndex(q => q.driverName === car2Res.driverName) + 1 : 2;
+                          return (
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="p-2 rounded-xl border bg-[#1e1e2c] border-[#e6ff55]">
+                                <div className="text-[9px] font-mono text-[#e6ff55] uppercase font-bold">Carro #1 ({driver.customTeam.shortName})</div>
+                                <div className="flex items-baseline justify-between mt-0.5">
+                                  <span className="text-xl font-display font-black italic text-[#e6ff55]">P{car1Pos}</span>
+                                  <span className="text-[11px] font-mono font-bold text-white tabular-nums">{car1Res?.lapTime}</span>
+                                </div>
+                                <div className="text-[11px] font-bold text-white truncate">{car1Res?.driverName}</div>
                               </div>
-                              <div className="text-xs font-bold text-white truncate mt-0.5">{car1Res?.driverName}</div>
+                              <div className="p-2 rounded-xl border bg-[#1e1e2c] border-[#38bdf8]">
+                                <div className="text-[9px] font-mono text-[#38bdf8] uppercase font-bold">Carro #2 ({driver.customTeam.shortName})</div>
+                                <div className="flex items-baseline justify-between mt-0.5">
+                                  <span className="text-xl font-display font-black italic text-[#38bdf8]">P{car2Pos}</span>
+                                  <span className="text-[11px] font-mono font-bold text-white tabular-nums">{car2Res?.lapTime}</span>
+                                </div>
+                                <div className="text-[11px] font-bold text-white truncate">{car2Res?.driverName}</div>
+                              </div>
                             </div>
-                            <div className="p-3 rounded-xl border bg-[#1e1e2c] border-[#38bdf8]">
-                              <div className="text-[10px] font-mono text-[#38bdf8] uppercase font-bold">Carro #2 ({driver.customTeam.shortName})</div>
-                              <div className="flex items-baseline justify-between mt-1">
-                                <span className="text-2xl font-display font-black italic text-[#38bdf8]">P{car2Pos}</span>
-                                <span className="text-xs font-mono font-bold text-white tabular-nums">{car2Res?.lapTime}</span>
+                          );
+                        }
+
+                        const rivalTargetName = driver.seasonGoals?.find(g => g.targetRivalName)?.targetRivalName 
+                          || getCategoryRivals(driver.category)[0]?.name;
+                        const playerResult = qualifyingResults.find(q => q.isPlayer);
+                        const playerPos = qualifyingResults.findIndex(q => q.isPlayer) + 1;
+                        const rivalResult = qualifyingResults.find(q => q.driverName === rivalTargetName) 
+                          || qualifyingResults.find(q => !q.isPlayer);
+                        const rivalPos = rivalResult ? qualifyingResults.findIndex(q => q.driverName === rivalResult.driverName) + 1 : 0;
+
+                        if (!playerResult || !rivalResult) return null;
+                        const isPlayerFaster = playerResult.rawTime < rivalResult.rawTime;
+
+                        return (
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className={`p-2 rounded-xl border ${isPlayerFaster ? 'bg-[#1e1e2c] border-[#e6ff55]' : 'bg-[#14141c] border-[#e6ff55]/40'}`}>
+                              <div className="text-[9px] font-mono text-[#e6ff55] uppercase font-bold">Sua Largada</div>
+                              <div className="flex items-baseline justify-between mt-0.5">
+                                <span className="text-xl font-display font-black italic text-[#e6ff55]">P{playerPos}</span>
+                                <span className="text-[11px] font-mono font-bold text-white tabular-nums">{playerResult.lapTime}</span>
                               </div>
-                              <div className="text-xs font-bold text-white truncate mt-0.5">{car2Res?.driverName}</div>
+                              <div className="text-[11px] font-bold text-white truncate">{playerResult.driverName}</div>
+                            </div>
+
+                            <div className={`p-2 rounded-xl border ${!isPlayerFaster ? 'bg-[#1e1e2c] border-[#ff5f8f]' : 'bg-[#14141c] border-white/10'}`}>
+                              <div className="text-[9px] font-mono text-[#ff5f8f] uppercase font-bold">Rival Direto</div>
+                              <div className="flex items-baseline justify-between mt-0.5">
+                                <span className="text-xl font-display font-black italic text-[#ff5f8f]">P{rivalPos}</span>
+                                <span className="text-[11px] font-mono font-bold text-white tabular-nums">{rivalResult.lapTime}</span>
+                              </div>
+                              <div className="text-[11px] font-bold text-white truncate">{rivalResult.driverName}</div>
                             </div>
                           </div>
                         );
-                      }
+                      })()}
 
-                      const rivalTargetName = driver.seasonGoals?.find(g => g.targetRivalName)?.targetRivalName 
-                        || getCategoryRivals(driver.category)[0]?.name;
-                      const playerResult = qualifyingResults.find(q => q.isPlayer);
-                      const playerPos = qualifyingResults.findIndex(q => q.isPlayer) + 1;
-                      const rivalResult = qualifyingResults.find(q => q.driverName === rivalTargetName) 
-                        || qualifyingResults.find(q => !q.isPlayer);
-                      const rivalPos = rivalResult ? qualifyingResults.findIndex(q => q.driverName === rivalResult.driverName) + 1 : 0;
-
-                      if (!playerResult || !rivalResult) return null;
-                      const isPlayerFaster = playerResult.rawTime < rivalResult.rawTime;
-
-                      return (
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <div className={`p-3 rounded-xl border ${isPlayerFaster ? 'bg-[#1e1e2c] border-[#e6ff55]' : 'bg-[#14141c] border-[#e6ff55]/40'}`}>
-                            <div className="text-[10px] font-mono text-[#e6ff55] uppercase font-bold">Sua Largada</div>
-                            <div className="flex items-baseline justify-between mt-1">
-                              <span className="text-2xl font-display font-black italic text-[#e6ff55]">P{playerPos}</span>
-                              <span className="text-xs font-mono font-bold text-white tabular-nums">{playerResult.lapTime}</span>
-                            </div>
-                            <div className="text-xs font-bold text-white truncate mt-0.5">{playerResult.driverName}</div>
-                          </div>
-
-                          <div className={`p-3 rounded-xl border ${!isPlayerFaster ? 'bg-[#1e1e2c] border-[#ff5f8f]' : 'bg-[#14141c] border-white/10'}`}>
-                            <div className="text-[10px] font-mono text-[#ff5f8f] uppercase font-bold">Rival Direto</div>
-                            <div className="flex items-baseline justify-between mt-1">
-                              <span className="text-2xl font-display font-black italic text-[#ff5f8f]">P{rivalPos}</span>
-                              <span className="text-xs font-mono font-bold text-white tabular-nums">{rivalResult.lapTime}</span>
-                            </div>
-                            <div className="text-xs font-bold text-white truncate mt-0.5">{rivalResult.driverName}</div>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* APPROVED STRATEGY SUMMARY BAR WITH TIRE WEAR PER LAP */}
-                    {(() => {
-                      const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
-                      const rf = getTrackRainChance(currentTrack);
-                      const qualWearEst = getEstimatedTireWearPerLap({
-                        track: currentTrack,
-                        totalLaps: effLaps,
-                        category: driver?.category || 'f1',
-                        compound: startingTire,
-                        drivingStyle,
-                        raceMode,
-                        weather: rf.initialWeather,
-                        chassiLevel: driver?.customTeam?.departments.chassi,
-                      });
-                      return (
-                        <div className="bg-[#14141c] border border-white/5 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs font-mono">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <TireVector compound={startingTire} className="w-8 h-8 shrink-0" />
+                      {/* APPROVED STRATEGY SUMMARY BAR WITH TIRE WEAR PER LAP */}
+                      {(() => {
+                        const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
+                        const rf = getTrackRainChance(currentTrack);
+                        const qualWearEst = getEstimatedTireWearPerLap({
+                          track: currentTrack,
+                          totalLaps: effLaps,
+                          category: driver?.category || 'f1',
+                          compound: startingTire,
+                          drivingStyle,
+                          raceMode,
+                          weather: rf.initialWeather,
+                          chassiLevel: driver?.customTeam?.departments.chassi,
+                        });
+                        return (
+                          <div className="bg-[#14141c] border border-white/5 rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px] font-mono">
+                            <TireVector compound={startingTire} className="w-6 h-6 shrink-0" />
                             <div className="min-w-0">
-                              <div className="text-[10px] text-[#8e8e9c] uppercase flex items-center gap-2">
-                                <span>Estratégia Aprovada</span>
-                                <span className="text-[#e6ff55] font-bold">· Desgaste: {qualWearEst.formatted} (~{qualWearEst.estTotalLapsFromFresh}v)</span>
+                              <div className="text-[9px] text-[#8e8e9c] uppercase flex items-center gap-1.5 truncate">
+                                <span>Estratégia</span>
+                                <span className="text-[#e6ff55] font-bold">· {qualWearEst.formatted} (~{qualWearEst.estTotalLapsFromFresh}v)</span>
                               </div>
                               <div className="text-white font-bold truncate">
                                 {isTeamCareerMode
                                   ? `#1: ${startingTire} (${drivingStyle}) · #2: ${startingTire2} (${drivingStyle2})`
-                                  : `Pneu ${startingTire} · 1º Box: ${nextPitTire} · Ritmo: ${drivingStyle.toUpperCase()}`}
+                                  : `${startingTire} · 1º Box: ${nextPitTire} · ${drivingStyle.toUpperCase()}`}
                               </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  {/* RIGHT 7 COLS: TOP 3 DO GRID DE LARGADA */}
-                  <div className="lg:col-span-7 bg-[#070709] border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-2 shadow-lg">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-display font-black italic uppercase text-[#e6ff55] flex items-center gap-1.5">
-                        <Crown className="w-4 h-4" />
-                        TOP 3 DO GRID DE LARGADA (POLE POSITION)
-                      </span>
-                      <span className="text-[11px] font-mono text-[#8e8e9c]">
-                        Grid Oficial de 20 Carros Abaixo
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {qualifyingResults.slice(0, 3).map((q, idx) => {
-                        const gapToPole = idx === 0 ? 'POLE POSITION' : `+${(q.rawTime - qualifyingResults[0].rawTime).toFixed(3)}s`;
-                        const teamColor = getDriverTeamColor(q.teamId);
-                        return (
-                          <div
-                            key={q.driverName}
-                            className={`p-3 rounded-xl border flex flex-col justify-between gap-1.5 ${
-                              q.isPlayer
-                                ? 'bg-[#1e1e2c] border-[#e6ff55] text-white'
-                                : 'bg-[#14141c] border-white/5 text-slate-200'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className={`px-2 py-0.5 rounded text-xs font-mono font-bold ${
-                                idx === 0 ? 'bg-[#e6ff55] text-black' : idx === 1 ? 'bg-slate-300 text-black' : 'bg-amber-600 text-white'
-                              }`}>
-                                P{idx + 1}
-                              </span>
-                              <span className="text-[10px] font-mono text-[#8e8e9c]">{gapToPole}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: teamColor }} />
-                              <span className="font-display font-black italic uppercase text-xs sm:text-sm truncate">
-                                {q.driverName} {q.isPlayer && (q.playerCarSlot ? `(#${q.playerCarSlot})` : '(VOCÊ)')}
-                              </span>
-                            </div>
-                            <div className="text-xs font-mono font-bold text-[#e6ff55] tabular-nums">{q.lapTime}</div>
-                          </div>
                         );
-                      })}
+                      })()}
+                    </div>
+
+                    {/* RIGHT 7 COLS: TOP 3 DO GRID DE LARGADA */}
+                    <div className="lg:col-span-7 bg-[#070709] border border-white/10 rounded-2xl p-2.5 flex flex-col justify-between gap-2 shadow-lg">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-display font-black italic uppercase text-[#e6ff55] flex items-center gap-1.5">
+                          <Crown className="w-3.5 h-3.5" />
+                          TOP 3 DA CLASSIFICAÇÃO (POLE)
+                        </span>
+                        <span className="text-[10px] font-mono text-[#8e8e9c]">
+                          20 Carros no Grid
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                        {qualifyingResults.slice(0, 3).map((q, idx) => {
+                          const gapToPole = idx === 0 ? 'POLE' : `+${(q.rawTime - qualifyingResults[0].rawTime).toFixed(3)}s`;
+                          const teamColor = getDriverTeamColor(q.teamId);
+                          return (
+                            <div
+                              key={q.driverName}
+                              className={`p-2 rounded-xl border flex flex-col justify-between gap-1 min-w-0 ${
+                                q.isPlayer
+                                  ? 'bg-[#1e1e2c] border-[#e6ff55] text-white'
+                                  : 'bg-[#14141c] border-white/5 text-slate-200'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-1">
+                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                                  idx === 0 ? 'bg-[#e6ff55] text-black' : idx === 1 ? 'bg-slate-300 text-black' : 'bg-amber-600 text-white'
+                                }`}>
+                                  P{idx + 1}
+                                </span>
+                                <span className="text-[9px] font-mono text-[#8e8e9c] truncate">{gapToPole}</span>
+                              </div>
+                              <div className="flex items-center gap-1 min-w-0">
+                                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: teamColor }} />
+                                <span className="font-display font-black italic uppercase text-[10px] sm:text-xs truncate">
+                                  {q.driverName} {q.isPlayer && (q.playerCarSlot ? `(#${q.playerCarSlot})` : '(VOCÊ)')}
+                                </span>
+                              </div>
+                              <div className="text-[10px] sm:text-xs font-mono font-bold text-[#e6ff55] tabular-nums">{q.lapTime}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* FULL 20-CAR STARTING GRID */}
+                  <div className="bg-[#070709] border border-white/10 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2 shrink-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-display font-black italic uppercase text-white">
+                        GRID COMPLETO DE LARGADA (20 PILOTOS)
+                      </span>
+                      <span className="text-[10px] font-mono text-[#8e8e9c] shrink-0">
+                        Tempos oficiais Q3
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
+                      {qualifyingResults.map((q, idx) => (
+                        <div 
+                          key={q.driverName}
+                          className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 transition-all min-w-0 ${
+                            q.isPlayer 
+                              ? 'bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white font-bold shadow-md' 
+                              : 'bg-[#14141c] border-white/5 text-[#8e8e9c]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={`w-5 font-bold tabular-nums shrink-0 ${idx < 3 ? 'text-[#e6ff55]' : 'text-[#8e8e9c]'}`}>P{idx + 1}</span>
+                            <span className={`truncate ${q.isPlayer ? 'text-[#e6ff55]' : 'text-white'}`}>
+                              {q.driverName} {q.playerCarSlot ? `(#${q.playerCarSlot})` : ''}
+                            </span>
+                          </div>
+                          <span className="text-[#e6ff55] font-bold tabular-nums shrink-0 text-[10px]">{q.lapTime}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
-
-                {/* FULL 20-CAR STARTING GRID */}
-                <div className="bg-[#070709] border border-white/10 rounded-2xl p-3.5 flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-display font-black italic uppercase text-white">
-                      GRID COMPLETO DE LARGADA (20 PILOTOS)
-                    </span>
-                    <span className="text-[11px] font-mono text-[#8e8e9c]">
-                      Tempos oficiais da classificação
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs overflow-y-auto pr-0.5 custom-scrollbar">
-                    {qualifyingResults.map((q, idx) => (
-                      <div 
-                        key={q.driverName}
-                        className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all min-w-0 ${
-                          q.isPlayer 
-                            ? 'bg-[#1e1e2c] border-[#e6ff55] ring-1 ring-[#e6ff55]/40 text-white font-bold shadow-md' 
-                            : 'bg-[#14141c] border-white/5 text-[#8e8e9c]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className={`w-6 font-bold tabular-nums shrink-0 ${idx < 3 ? 'text-[#e6ff55]' : 'text-[#8e8e9c]'}`}>P{idx + 1}</span>
-                          <span className={`truncate ${q.isPlayer ? 'text-[#e6ff55]' : 'text-white'}`}>
-                            {q.driverName} {q.playerCarSlot ? `(#${q.playerCarSlot})` : ''}
-                          </span>
-                        </div>
-                        <span className="text-[#e6ff55] font-bold tabular-nums shrink-0 text-[11px]">{q.lapTime}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* PRE-RACE CAMERA CHOICE FOR THE START (ISOMETRIC ON TRACK vs TOP-DOWN VERTICAL GRID) */}
-                <div className="bg-[#14141c] border border-white/10 rounded-2xl p-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <Video className="w-4 h-4 text-[#e6ff55] shrink-0" />
-                    <span className="text-[11px] font-mono font-bold uppercase text-white tracking-wider">
-                      Câmera da Largada:
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStartViewMode('isometric');
-                        setRaceViewLayout('isometric');
-                      }}
-                      className={`px-3 py-2 rounded-xl text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 border ${
-                        startViewMode === 'isometric'
-                          ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
-                          : 'bg-[#09090d] text-[#8e8e9c] border-white/10 hover:text-white'
-                      }`}
-                    >
-                      <span>🏎️ Na Pista (Visão Isométrica)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStartViewMode('vertical')}
-                      className={`px-3 py-2 rounded-xl text-[11px] font-display font-black italic uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 border ${
-                        startViewMode === 'vertical'
-                          ? 'bg-[#e6ff55] text-black border-[#e6ff55] shadow-md shadow-[#e6ff55]/20'
-                          : 'bg-[#09090d] text-[#8e8e9c] border-white/10 hover:text-white'
-                      }`}
-                    >
-                      <span>⬆️ Por Cima (Corredores Subindo)</span>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={startRaceFromQualifying}
-                  className="w-full min-h-[52px] bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase py-3 rounded-2xl text-sm sm:text-base tracking-wider transition-all shadow-lg shadow-[#e6ff55]/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 relative z-20"
-                >
-                  <Play className="w-5 h-5 fill-current" />
-                  <span>CONTINUAR PARA A CORRIDA ({getEffectiveRaceLaps(currentTrack, raceMode)} VOLTAS · PNEU {startingTire})</span>
-                </button>
-              </div>
+              </>
             )}
           </motion.div>
         </div>
@@ -9772,7 +9484,9 @@ export default function App() {
               raceMode={raceMode}
               isRacing={isRacing}
               playerRaceCar={playerRaceCar}
-              racePositions={racePositions}
+              racePositions={displayRacePositions}
+              rawRacePositions={racePositions}
+              onLiveTrackStandings={handleLiveTrackStandings}
               teams={getActiveCategoryTeams(driver.category, driver)}
               currentLap={currentLap}
               totalLaps={getEffectiveRaceLaps(currentTrack, raceMode)}
@@ -9801,7 +9515,6 @@ export default function App() {
               onToggleErsAuto={handleToggleErsAuto}
               simSpeed={simSpeed}
               onSetSimSpeed={setSimSpeed}
-              onSimulateRemainingQuickRace={handleSimulateRemainingQuickRace}
               onSwitchToClassicView={() => setRaceViewLayout('classic')}
               teamRadioBanner={teamRadioBanner}
               onDismissTeamRadio={() => setTeamRadioBanner(null)}
@@ -9890,8 +9603,6 @@ export default function App() {
 
             <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 font-mono w-full lg:w-auto min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                {renderRaceModeToggle()}
-
                 <div
                   className="flex items-center gap-0.5 bg-[#070709] p-1 rounded-xl border border-white/15 shadow-md shrink-0"
                   title="Velocidade da Corrida (1x = Normal ~15s/volta, 2x = Rápida ~7.5s/volta, 3x = Ultra ~5s/volta)"
@@ -9912,25 +9623,13 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-
-                {raceMode === 'rapido' && startLineStage === 'none' && (
-                  <button
-                    type="button"
-                    onClick={handleSimulateRemainingQuickRace}
-                    title="Resolver imediatamente todas as voltas restantes do Modo Rápido"
-                    className="min-h-[34px] px-2.5 py-1 rounded-xl bg-amber-400 hover:brightness-110 text-black font-display font-black italic uppercase text-[11px] flex items-center gap-1 shadow-md shadow-amber-400/20 cursor-pointer shrink-0"
-                  >
-                    <Zap className="w-3.5 h-3.5 fill-current" />
-                    <span>Simular até o Fim</span>
-                  </button>
-                )}
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
                 <div className="text-right">
                   <div className="text-[8px] text-[#8e8e9c] uppercase leading-none font-mono">Posição</div>
                   <div className="text-sm sm:text-lg font-display font-black italic text-white tabular-nums leading-tight">
-                    P{playerRaceCar ? (!midLapPassed ? (playerRaceCar.prevPos || playerRaceCar.pos) : playerRaceCar.pos) : '-'}
+                    {playerRaceCar ? (playerRaceCar.dnf ? 'OUT' : `P${playerRaceCar.pos}`) : '-'}
                   </div>
                 </div>
                 <div className="w-px h-5 bg-white/10"></div>
@@ -9959,6 +9658,7 @@ export default function App() {
                     isRacing={isRacing}
                     playerRaceCar={playerRaceCar}
                     racePositions={racePositions}
+                    onLiveTrackStandings={handleLiveTrackStandings}
                     teams={getActiveCategoryTeams(driver.category, driver)}
                     currentLap={currentLap}
                     totalLaps={getEffectiveRaceLaps(currentTrack, raceMode)}
@@ -10068,11 +9768,7 @@ export default function App() {
                     <span className="text-xs font-mono text-[#8e8e9c]">
                       {isTeamCareerMode
                         ? 'Modo Equipe (2 Carros)'
-                        : raceMode === 'profissional'
-                        ? 'Modo Profissional (Boost ERS + Safety Car + Temp.)'
-                        : raceMode === 'estrategico'
-                        ? 'Modo Estratégico (1-2m)'
-                        : 'Modo Rápido (-35% Voltas)'} · V.{currentLap}/{getEffectiveRaceLaps(currentTrack, raceMode)}
+                        : 'Modo Profissional (ERS + Safety Car + Temp.)'} · V.{currentLap}/{getEffectiveRaceLaps(currentTrack, raceMode)}
                     </span>
                   </div>
 
@@ -10611,7 +10307,7 @@ export default function App() {
                 </div>
 
                 <div className={`flex-1 min-h-0 grid ${raceTowerCols === 2 ? 'grid-cols-1 md:grid-cols-2 gap-1.5 content-start' : 'grid-cols-1 gap-1 content-start'} overflow-y-auto font-mono custom-scrollbar pr-0.5`}>
-                  {racePositions.map((car) => {
+                  {displayRacePositions.map((car) => {
                     const carTeam = TEAMS.find(t => t.id === car.teamId);
                     const tireColor = car.tireHealth > 55 ? 'bg-[#e6ff55]' : car.tireHealth > 30 ? 'bg-amber-400' : 'bg-[#ff5f8f]';
                     const posBadgeStyle = car.dnf
@@ -11670,8 +11366,6 @@ export default function App() {
       <NewDriverTutorialModal
         isOpen={isTutorialOpen}
         driverName={driver?.name || 'Piloto'}
-        raceMode={raceMode}
-        onSelectRaceMode={(mode) => handleToggleRaceMode(mode)}
         onClose={() => setIsTutorialOpen(false)}
       />
 

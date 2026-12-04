@@ -14,6 +14,12 @@ export interface IsometricRaceCanvasHandle {
   renderProgress: (lapProgress: number) => void;
 }
 
+export interface LiveTrackStandingEntry {
+  driverName: string;
+  livePos: number;
+  liveGapStr: string;
+}
+
 interface IsometricRaceCanvasProps {
   trackId?: string;
   trackName?: string;
@@ -36,6 +42,7 @@ interface IsometricRaceCanvasProps {
   startLineStage?: 'none' | 'grid_intro' | 'lights_count' | 'lights_out';
   redLightsCount?: number;
   preferredDriverName?: string;
+  onLiveTrackStandings?: (entries: LiveTrackStandingEntry[]) => void;
 }
 
 // ============================================================================
@@ -48,7 +55,7 @@ const SPRITE_ANGLES = 240;
 const SPRITE_SIZE = 128;
 const CAR_RENDER_SCALE = 0.45;
 
-const ZOOM_PRESETS = [0.85, 1.15, 1.48] as const;
+const ZOOM_PRESETS = [0.85, 1.15, 2.15] as const;
 const ZOOM_LABELS = ['AMPLO', 'MÉDIO', 'PERTO'] as const;
 
 interface CategoryScaleConfig {
@@ -2444,6 +2451,7 @@ export const IsometricRaceCanvas = React.memo(
       startLineStage = 'none',
       redLightsCount = 0,
       preferredDriverName,
+      onLiveTrackStandings,
     },
     ref
   ) {
@@ -2519,6 +2527,12 @@ export const IsometricRaceCanvas = React.memo(
     const trackDataRef = useRef(trackData);
     trackDataRef.current = trackData;
 
+    const [liveStandingsMap, setLiveStandingsMap] = useState<Map<string, LiveTrackStandingEntry>>(
+      () => new Map()
+    );
+    const lastEmittedPosKeyRef = useRef<string>('');
+    const lastGapEmitTimeRef = useRef<number>(0);
+
     const propsRef = useRef({
       isRacing,
       racePositions,
@@ -2532,6 +2546,7 @@ export const IsometricRaceCanvas = React.memo(
       category,
       startLineStage,
       redLightsCount,
+      onLiveTrackStandings,
     });
     propsRef.current = {
       isRacing,
@@ -2546,6 +2561,7 @@ export const IsometricRaceCanvas = React.memo(
       category,
       startLineStage,
       redLightsCount,
+      onLiveTrackStandings,
     };
 
     const carStatesMapRef = useRef<Map<string, SimCarState>>(new Map());
@@ -2568,6 +2584,9 @@ export const IsometricRaceCanvas = React.memo(
       simMetaRef.current.camVelY = 0;
       carStatesMapRef.current.clear();
       sparksRef.current = [];
+      lastEmittedPosKeyRef.current = '';
+      lastGapEmitTimeRef.current = 0;
+      setLiveStandingsMap(new Map());
     }, [trackId, svgPath]);
 
     const ensureSurfacePatterns = (ctx: CanvasRenderingContext2D) => {
@@ -2752,6 +2771,7 @@ export const IsometricRaceCanvas = React.memo(
             startOffset: frozenOffset,
             endOffset: frozenOffset,
             currentOffset: frozenOffset,
+            effectiveOffset: frozenOffset,
             t: frozenT,
           };
         }
@@ -2824,6 +2844,7 @@ export const IsometricRaceCanvas = React.memo(
         let pitProgress = 0;
         let pitExactLane: number | null = null;
         let approachingPit = false;
+        let pitUnwrappedFrac: number | null = null;
 
         // Proportional Pit Stop Animation at Real Track Speed for ALL 20 Drivers:
         // Smooth C1-continuous entry deceleration, stationary tire change for pitLossFrac,
@@ -2905,7 +2926,9 @@ export const IsometricRaceCanvas = React.memo(
           if (lapProgress < pEnter) {
             // Driving on main track toward pit entry at normal track speed
             const u = lapProgress / Math.max(0.0005, pEnter);
-            const tf = (((startTrackFrac + (fCarEntryUnwrapped - startTrackFrac) * u) % 1) + 1) % 1;
+            const tfRaw = startTrackFrac + (fCarEntryUnwrapped - startTrackFrac) * u;
+            pitUnwrappedFrac = tfRaw;
+            const tf = ((tfRaw % 1) + 1) % 1;
             t = timeFractionToSplineT(cumTime, finishLineIdx, tf);
             pitPhase = 'none';
             if (pEnter - lapProgress < 0.025) {
@@ -2916,6 +2939,7 @@ export const IsometricRaceCanvas = React.memo(
             const u = Math.max(0, Math.min(1, (lapProgress - pEnter) / Math.max(0.001, peelInDur)));
             const sEnter = 1.65 * u - 0.65 * u * u; // s(0)=0, s(1)=1, s'(0)=1.65 (main track speed) -> s'(1)=0.35 (box approach)
             t = lerpSplineT(carEntryStartT, boxT, sEnter);
+            pitUnwrappedFrac = fCarEntryUnwrapped + (fBoxUnwrapped - fCarEntryUnwrapped) * sEnter;
             pitPhase = sEnter < 0.72 ? 'entering' : 'stopping';
 
             const entryTotalSamples = Math.max(
@@ -2940,6 +2964,7 @@ export const IsometricRaceCanvas = React.memo(
           } else if (lapProgress < pStopEnd) {
             // Phase 3: Stationary in team pit box for strictly pitLossFrac (= pitPenaltySeconds / refLapSec of the lap!)
             t = boxT;
+            pitUnwrappedFrac = fBoxUnwrapped;
             pitPhase = 'stopped';
             pitProgress = Math.max(
               0,
@@ -2951,6 +2976,7 @@ export const IsometricRaceCanvas = React.memo(
             const u = Math.max(0, Math.min(1, (lapProgress - pStopEnd) / Math.max(0.001, exitDur)));
             const sExit = 0.35 * u + 0.65 * u * u; // s(0)=0, s(1)=1, s'(0)=0.35 (box pull-out) -> s'(1)=1.65 (full main straight speed!)
             t = lerpSplineT(boxT, rejoinTrackT, sExit);
+            pitUnwrappedFrac = fBoxUnwrapped + (fRejoinUnwrapped - fBoxUnwrapped) * sExit;
             pitPhase = 'exiting';
 
             const totalExitSamples = Math.max(18, rejoinTrackIdx - teamBox.sampleIdx);
@@ -2983,17 +3009,24 @@ export const IsometricRaceCanvas = React.memo(
               Math.min(1, (lapProgress - pExitEnd) / Math.max(0.001, 1 - pExitEnd))
             );
             const postPitTrackTime = fRejoinUnwrapped + (endTrackFrac - fRejoinUnwrapped) * u;
+            pitUnwrappedFrac = postPitTrackTime;
             const tf = ((postPitTrackTime % 1) + 1) % 1;
             t = timeFractionToSplineT(cumTime, finishLineIdx, tf);
             pitPhase = 'none';
           }
         }
 
+        const effectiveOffset =
+          pitUnwrappedFrac !== null
+            ? Math.floor(startOffset) + (clampedLapProg - pitUnwrappedFrac)
+            : currentOffset;
+
         return {
           car,
           startOffset,
           endOffset,
           currentOffset,
+          effectiveOffset,
           t,
           pitPhase,
           pitProgress,
@@ -3003,12 +3036,16 @@ export const IsometricRaceCanvas = React.memo(
         };
       });
 
+      const isParkedOnStartGrid =
+        activeStartStage === 'grid_intro' ||
+        activeStartStage === 'lights_count' ||
+        (curLap === 0 && lapProgress <= 0.0005);
+      const isLaunchPhase = !isParkedOnStartGrid && curLap <= 1 && lapProgress < 0.062;
+
       const sortedByOffset = [...preCars].sort((a, b) => {
         if (Boolean(a.car.dnf) !== Boolean(b.car.dnf)) return a.car.dnf ? 1 : -1;
         return a.currentOffset - b.currentOffset;
       });
-      const rankMap = new Map<string, number>();
-      sortedByOffset.forEach((item, idx) => rankMap.set(item.car.driverName, idx + 1));
 
       // Under Safety Car, keep non-pit cars in a clean single-file train behind the SC
       // instead of bunching 4-wide when intervals drop to 0.25s (< 1 visual car length)
@@ -3020,6 +3057,7 @@ export const IsometricRaceCanvas = React.memo(
           if (entry.car.dnf || entry.car.inPit) continue;
           if (prevOffset > -Infinity && entry.currentOffset < prevOffset + minScSpacingTime) {
             entry.currentOffset = prevOffset + minScSpacingTime;
+            entry.effectiveOffset = entry.currentOffset;
             const scCarTimeFrac = (((lapProgress - entry.currentOffset) % 1) + 1) % 1;
             entry.t = timeFractionToSplineT(cumTime, finishLineIdx, scCarTimeFrac);
           }
@@ -3027,43 +3065,117 @@ export const IsometricRaceCanvas = React.memo(
         }
       }
 
+      // Compute final longitudinal spline position (including 20-box grid & launch) BEFORE ranking
+      const resolvedTrackCars = preCars.map((item) => {
+        const gridIdx = Math.max(0, Math.min(19, (item.car.startGridPos || item.car.pos) - 1));
+        const gridSlotT =
+          (((finishLineT - (gridLeadDist + gridIdx * gridStepDist) / totalTrackLength) % 1) + 1) % 1;
+        const gridSlotLane = gridIdx % 2 === 0 ? -gridLatOffset : gridLatOffset;
+
+        let finalT = item.t;
+        if (isParkedOnStartGrid) {
+          finalT = gridSlotT;
+        } else if (isLaunchPhase) {
+          const u = Math.max(0, Math.min(1, lapProgress / 0.062));
+          const sm = u * u * (3 - 2 * u);
+          const d = signedTrackDelta(gridSlotT, item.t);
+          finalT = (((gridSlotT + d * sm) % 1) + 1) % 1;
+        }
+
+        const launchDelta = signedTrackDelta(finalT, finishLineT);
+        return {
+          ...item,
+          finalT,
+          gridSlotLane,
+          launchDelta,
+        };
+      });
+
+      // Single Source of Truth: rank all 20 cars directly from physical track order
+      const sortedLive = [...resolvedTrackCars].sort((a, b) => {
+        if (Boolean(a.car.dnf) !== Boolean(b.car.dnf)) return a.car.dnf ? 1 : -1;
+        if (a.car.dnf && b.car.dnf) return a.car.pos - b.car.pos;
+        if (isParkedOnStartGrid) {
+          return (a.car.startGridPos || a.car.pos) - (b.car.startGridPos || b.car.pos);
+        }
+        if (lapProgress > 1) {
+          return a.endOffset - b.endOffset || a.car.pos - b.car.pos;
+        }
+        if (isLaunchPhase) {
+          return a.launchDelta - b.launchDelta;
+        }
+        return a.effectiveOffset - b.effectiveOffset;
+      });
+
+      const rankMap = new Map<string, number>();
+      const liveStandingsEntries: LiveTrackStandingEntry[] = [];
+      const firstActive = sortedLive.find((x) => !x.car.dnf);
+
+      sortedLive.forEach((item, idx) => {
+        const livePos = idx + 1;
+        rankMap.set(item.car.driverName, livePos);
+
+        let liveGapStr: string;
+        if (item.car.dnf) {
+          liveGapStr = item.car.dnfReason === 'Falha no Motor' ? 'OUT (MOTOR)' : 'OUT (ACIDENTE)';
+        } else if (isParkedOnStartGrid) {
+          liveGapStr = livePos === 1 ? 'LÍDER' : `+${((livePos - 1) * 0.4).toFixed(1)}s`;
+        } else if (lapProgress > 1) {
+          liveGapStr = livePos === 1 ? 'LÍDER' : item.car.gap;
+        } else if (livePos === 1 || !firstActive) {
+          liveGapStr = 'LÍDER';
+        } else if (isLaunchPhase) {
+          const gapSec = Math.max(0, (item.launchDelta - firstActive.launchDelta) * refLapSec);
+          liveGapStr = `+${Math.max(0.1, gapSec).toFixed(1)}s`;
+        } else {
+          const gapSec = Math.max(0, (item.effectiveOffset - firstActive.effectiveOffset) * refLapSec);
+          liveGapStr =
+            gapSec >= refLapSec
+              ? `+${Math.floor(gapSec / refLapSec)}V`
+              : `+${Math.max(0.1, gapSec).toFixed(1)}s`;
+        }
+
+        liveStandingsEntries.push({
+          driverName: item.car.driverName,
+          livePos,
+          liveGapStr,
+        });
+      });
+
+      // Emit standings immediately (0ms lag) whenever ANY car swaps position on track,
+      // and throttle gap-only updates (~220ms) for smooth gap ticking
+      if (liveStandingsEntries.length > 0) {
+        const posKey = liveStandingsEntries.map((e) => e.driverName).join('|');
+        const orderChanged = posKey !== lastEmittedPosKeyRef.current;
+        const gapRefreshDue = nowMs - lastGapEmitTimeRef.current >= 220;
+        if (orderChanged || gapRefreshDue) {
+          lastEmittedPosKeyRef.current = posKey;
+          lastGapEmitTimeRef.current = nowMs;
+          const nextMap = new Map<string, LiveTrackStandingEntry>();
+          for (let i = 0; i < liveStandingsEntries.length; i++) {
+            nextMap.set(liveStandingsEntries[i].driverName, liveStandingsEntries[i]);
+          }
+          setLiveStandingsMap(nextMap);
+          propsRef.current.onLiveTrackStandings?.(liveStandingsEntries);
+        }
+      }
+
       const pitStartT = pitStartIdx / NUM_SPLINE_SAMPLES;
       const pitEndT = pitEndIdx / NUM_SPLINE_SAMPLES;
 
-      for (let i = 0; i < preCars.length; i++) {
+      for (let i = 0; i < resolvedTrackCars.length; i++) {
         const {
           car,
           startOffset,
           endOffset,
-          t: rawT,
+          finalT: t,
+          gridSlotLane,
           pitPhase = 'none',
           pitProgress = 0,
           pitExactLane = null,
           approachingPit = false,
           hasCrossedFinish = false,
-        } = preCars[i];
-
-        const gridIdx = Math.max(0, Math.min(19, (car.startGridPos || car.pos) - 1));
-        const gridSlotT =
-          (((finishLineT - (gridLeadDist + gridIdx * gridStepDist) / totalTrackLength) % 1) + 1) % 1;
-        const gridSlotLane = gridIdx % 2 === 0 ? -gridLatOffset : gridLatOffset;
-
-        const isParkedOnStartGrid =
-          activeStartStage === 'grid_intro' ||
-          activeStartStage === 'lights_count' ||
-          (curLap === 0 && lapProgress <= 0.0005);
-
-        let t = rawT;
-        if (isParkedOnStartGrid) {
-          // Pre-race starting grid formation: all 20 cars parked cleanly inside their 20 staggered grid boxes
-          t = gridSlotT;
-        } else if (curLap <= 1 && lapProgress < 0.062) {
-          // Smooth launch directly out of each car's 2x2 grid slot across the start line
-          const u = Math.max(0, Math.min(1, lapProgress / 0.062));
-          const sm = u * u * (3 - 2 * u);
-          const d = signedTrackDelta(gridSlotT, rawT);
-          t = (((gridSlotT + d * sm) % 1) + 1) % 1;
-        }
+        } = resolvedTrackCars[i];
 
         const currSample = getSampleAtT(samples, t);
         const lookAheadSample = getSampleAtT(samples, t + 0.007);
@@ -3162,15 +3274,15 @@ export const IsometricRaceCanvas = React.memo(
           const oneSecTrackDist = totalTrackLength / Math.max(20, refLapSec);
           const isCarOnStraight =
             Math.abs(currSample.curvature) <= 0.14 && currSample.idealSpeed >= 242;
-          for (let j = 0; j < preCars.length; j++) {
-            if (i === j || preCars[j].car.dnf) continue;
-            const otherSt = statesMap.get(preCars[j].car.driverName);
+          for (let j = 0; j < resolvedTrackCars.length; j++) {
+            if (i === j || resolvedTrackCars[j].car.dnf) continue;
+            const otherSt = statesMap.get(resolvedTrackCars[j].car.driverName);
             const otherLane = otherSt ? otherSt.laneOffset : lookAheadSample.idealLane;
-            const longDist = signedTrackDelta(t, preCars[j].t) * totalTrackLength;
+            const longDist = signedTrackDelta(t, resolvedTrackCars[j].finalT) * totalTrackLength;
             const latDiff = st.laneOffset - otherLane;
             const latDist = Math.abs(latDiff);
             const isClosingOrOvertaking =
-              closingRate > preCars[j].startOffset - preCars[j].endOffset - 0.002 ||
+              closingRate > resolvedTrackCars[j].startOffset - resolvedTrackCars[j].endOffset - 0.002 ||
               (car.prevPos || car.pos) > car.pos;
 
             if (
@@ -5333,8 +5445,24 @@ export const IsometricRaceCanvas = React.memo(
     };
 
     const sortedLeaderboard = useMemo(() => {
-      return [...racePositions].sort((a, b) => a.pos - b.pos);
-    }, [racePositions]);
+      if (liveStandingsMap.size === 0) {
+        return [...racePositions].sort((a, b) => a.pos - b.pos);
+      }
+      return racePositions
+        .map((car) => {
+          const live = liveStandingsMap.get(car.driverName);
+          if (!live || car.dnf) return car;
+          return {
+            ...car,
+            pos: live.livePos,
+            gap: live.liveGapStr,
+          };
+        })
+        .sort((a, b) => {
+          if (Boolean(a.dnf) !== Boolean(b.dnf)) return a.dnf ? 1 : -1;
+          return a.pos - b.pos;
+        });
+    }, [racePositions, liveStandingsMap]);
 
     const categoryBadgeLabel =
       category === 'kart'
@@ -5382,29 +5510,29 @@ export const IsometricRaceCanvas = React.memo(
           aria-label="Simulador de corrida isométrico 2.5D ao vivo"
         />
 
-        {/* Controles no Canto Superior Esquerdo (Câmera + Posição do Piloto Sempre Visível + Classificação Retrátil) */}
-        <div className="pointer-events-auto absolute left-2.5 top-2.5 sm:left-4 sm:top-4 z-30 flex flex-col items-start gap-1.5 max-w-[calc(100%-150px)] sm:max-w-[280px]">
-          {/* Seletor de Modo de Câmera com os 3 tipos de câmera (AMPLO / MÉDIO / PERTO) */}
+        {/* Controles no Canto Superior Esquerdo (Câmera + Circuito/Horário + Posição + Classificação Retrátil) */}
+        <div className="pointer-events-auto absolute left-2 top-2 sm:left-3.5 sm:top-3.5 z-30 flex flex-col items-start gap-1 max-w-[calc(100%-124px)] sm:max-w-[440px]">
+          {/* Seletor de Modo de Câmera em Linha Única (AMPLO / MÉDIO / PERTO) */}
           <div
-            className="p-1 rounded-xl flex items-center gap-1 flex-wrap"
+            className="p-0.5 sm:p-1 rounded-xl flex items-center gap-0.5 sm:gap-1 flex-nowrap w-fit max-w-full"
             style={{
               background: 'rgba(17, 24, 39, 0.90)',
               backdropFilter: 'blur(8px)',
               border: '1px solid rgba(255, 255, 255, 0.16)',
-              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.32)',
+              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.32)',
             }}
           >
             <button
               type="button"
               onClick={() => setZoomIdx((prev) => (prev + 1) % ZOOM_PRESETS.length)}
-              className="px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer"
+              className="px-1.5 py-1 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer shrink-0"
               title="Alternar modo de câmera"
             >
               <Camera className="w-3.5 h-3.5 shrink-0" />
-              <span>CÂMERA:</span>
+              <span className="hidden sm:inline">CÂMERA</span>
             </button>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5 sm:gap-1">
               {ZOOM_LABELS.map((label, idx) => {
                 const isActive = zoomIdx === idx;
                 return (
@@ -5412,7 +5540,7 @@ export const IsometricRaceCanvas = React.memo(
                     key={label}
                     type="button"
                     onClick={() => setZoomIdx(idx)}
-                    className={`px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase transition cursor-pointer ${
+                    className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase transition cursor-pointer whitespace-nowrap ${
                       isActive
                         ? 'bg-[#e6ff55] text-black shadow-sm'
                         : 'bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white'
@@ -5425,118 +5553,113 @@ export const IsometricRaceCanvas = React.memo(
             </div>
           </div>
 
-          {/* Linha de Categoria/Circuito, Horário e Botão de Retorno ao Piloto Principal */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Linha Única Compacta: Categoria · Circuito · Horário (+ Botão Focar Você) */}
+          <div className="flex items-center gap-1 flex-wrap max-w-full">
             <span
-              className="px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-[#e6ff55] truncate max-w-full"
+              className="px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase text-[#e6ff55] truncate max-w-full flex items-center gap-1"
               style={{
                 background: 'rgba(17, 24, 39, 0.86)',
                 backdropFilter: 'blur(8px)',
                 border: '1px solid rgba(255, 255, 255, 0.14)',
-                boxShadow: '0 10px 25px rgba(0, 0, 0, 0.28)',
+                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.25)',
               }}
             >
-              {categoryBadgeLabel} {trackName ? `· ${trackName}` : ''}
-            </span>
-
-            <span
-              className={`px-2 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase border ${timeOfDayBadge.colorClass}`}
-              style={{
-                background: 'rgba(17, 24, 39, 0.86)',
-                backdropFilter: 'blur(8px)',
-              }}
-            >
-              {timeOfDayBadge.icon} {timeOfDayBadge.label}
+              <span className="truncate">
+                {categoryBadgeLabel}
+                {trackName ? ` · ${trackName}` : ''}
+              </span>
+              <span className="text-slate-500 shrink-0">·</span>
+              <span className={`shrink-0 ${timeOfDayBadge.colorClass.split(' ').find((c) => c.startsWith('text-')) || 'text-amber-300'}`}>
+                {timeOfDayBadge.icon} {timeOfDayBadge.label}
+              </span>
             </span>
 
             {focusedDriverName !== playerDriverName && playerDriverName && (
               <button
                 type="button"
                 onClick={() => setFocusedDriverName(playerDriverName)}
-                className="px-2.5 py-1 rounded-xl text-[10px] sm:text-[11px] font-extrabold tracking-wider uppercase text-black bg-amber-400 hover:bg-amber-300 transition cursor-pointer shadow-lg"
+                className="px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-extrabold tracking-wider uppercase text-black bg-amber-400 hover:bg-amber-300 transition cursor-pointer shadow-lg shrink-0"
               >
                 FOCAR VOCÊ
               </button>
             )}
           </div>
 
-          {/* POSIÇÃO DO PILOTO DO JOGADOR — SEMPRE VISÍVEL NA TELA */}
+          {/* POSIÇÃO DO PILOTO DO JOGADOR — COMPACTA & ALINHADA À CLASSIFICAÇÃO */}
           {playerRow && (
             <button
               type="button"
               onClick={() => setFocusedDriverName(playerRow.driverName)}
-              className="w-full max-w-[235px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left transition hover:brightness-110 cursor-pointer"
+              className="w-44 sm:w-52 flex items-center justify-between gap-1.5 px-2 py-1 rounded-xl text-left transition hover:brightness-110 cursor-pointer"
               style={{
                 background: 'rgba(17, 24, 39, 0.92)',
                 backdropFilter: 'blur(8px)',
                 border: '1.5px solid rgba(230, 255, 85, 0.55)',
-                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.35)',
+                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.35)',
               }}
               title="Sua posição atual na corrida (clique para centralizar no seu carro)"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="px-2 py-0.5 rounded-lg font-display font-black italic text-sm sm:text-base leading-none text-black bg-[#e6ff55] tabular-nums shrink-0"
-                >
+              <div className="flex items-center gap-1.5 min-w-0 w-full">
+                <span className="px-1.5 py-0.5 rounded-md font-display font-black italic text-xs sm:text-sm leading-none text-black bg-[#e6ff55] tabular-nums shrink-0">
                   {playerRow.dnf ? 'OUT' : `P${playerRow.pos}`}
                 </span>
                 <span
-                  className="w-1.5 h-5 rounded-full shrink-0"
+                  className="w-1 h-4 rounded-full shrink-0"
                   style={{ background: playerTeamColor }}
                 />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-white truncate">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wide text-white truncate">
                       {getDriverCode(playerRow.driverName)} · VOCÊ
                     </span>
-                    {playerDelta > 0 && <span className="text-emerald-400 text-[10px] font-bold">▲{playerDelta}</span>}
-                    {playerDelta < 0 && <span className="text-rose-400 text-[10px] font-bold">▼{Math.abs(playerDelta)}</span>}
+                    {playerDelta > 0 && <span className="text-emerald-400 text-[9px] font-bold shrink-0">▲{playerDelta}</span>}
+                    {playerDelta < 0 && <span className="text-rose-400 text-[9px] font-bold shrink-0">▼{Math.abs(playerDelta)}</span>}
                   </div>
-                  <span className="text-[10px] font-mono text-slate-300 tabular-nums block leading-tight">
+                  <span className="text-[9px] font-mono text-slate-300 tabular-nums block leading-tight truncate">
                     {playerRow.dnf
                       ? 'Abandono'
                       : playerRow.pos === 1
-                      ? `Líder · ${sortedLeaderboard.length} carros`
-                      : `${playerRow.gap} · / ${sortedLeaderboard.length}`}
+                      ? `Líder · P1/${sortedLeaderboard.length}`
+                      : `${playerRow.gap} · P${playerRow.pos}/${sortedLeaderboard.length}`}
                   </span>
                 </div>
               </div>
             </button>
           )}
 
-          {/* Aba de Classificação Retrátil (Sempre visível e clicável — nunca escondida atrás do menu inferior) */}
+          {/* Aba de Classificação Retrátil */}
           <div
-            className="w-48 sm:w-56 rounded-2xl text-white transition-all duration-200 overflow-hidden"
+            className="w-44 sm:w-52 rounded-xl text-white transition-all duration-200 overflow-hidden"
             style={{
               background: 'rgba(17, 24, 39, 0.88)',
               backdropFilter: 'blur(8px)',
               border: '1px solid rgba(255, 255, 255, 0.16)',
-              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.32)',
+              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.32)',
             }}
           >
             <button
               type="button"
               onClick={() => setIsLeaderboardOpen((prev) => !prev)}
-              className="w-full flex items-center justify-between px-2.5 py-2 hover:bg-white/10 transition cursor-pointer"
+              className="w-full flex items-center justify-between px-2 py-1.5 hover:bg-white/10 transition cursor-pointer"
             >
-              <div className="flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span className="text-[10px] font-extrabold tracking-wider text-slate-200 uppercase">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Trophy className="w-3 h-3 text-amber-300 shrink-0" />
+                <span className="text-[9px] sm:text-[10px] font-extrabold tracking-wider text-slate-200 uppercase truncate">
                   CLASSIFICAÇÃO ({sortedLeaderboard.length})
                 </span>
               </div>
-              <div className="flex items-center gap-1 text-[9px] text-emerald-400 font-bold">
+              <div className="flex items-center gap-0.5 text-[9px] text-emerald-400 font-bold shrink-0">
                 <span>{isLeaderboardOpen ? 'OCULTAR' : 'VER'}</span>
                 {isLeaderboardOpen ? (
-                  <ChevronUp className="w-3.5 h-3.5" />
+                  <ChevronUp className="w-3 h-3" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5" />
+                  <ChevronDown className="w-3 h-3" />
                 )}
               </div>
             </button>
 
             {isLeaderboardOpen && (
-              <div className="px-2 pb-2 pt-1 border-t border-white/10">
+              <div className="px-1.5 pb-1.5 pt-1 border-t border-white/10">
                 <div className="max-h-36 sm:max-h-52 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 text-xs">
                   {sortedLeaderboard.map((car) => {
                     const isFocused = car.driverName === focusedDriverName;
@@ -5550,26 +5673,26 @@ export const IsometricRaceCanvas = React.memo(
                         key={car.driverName}
                         type="button"
                         onClick={() => setFocusedDriverName(car.driverName)}
-                        className={`w-full flex items-center justify-between px-1.5 py-1 rounded-lg transition text-left cursor-pointer ${
+                        className={`w-full flex items-center justify-between px-1.5 py-0.5 rounded-lg transition text-left cursor-pointer ${
                           isFocused
                             ? 'bg-white/15 ring-1 ring-amber-400/70'
                             : 'hover:bg-white/10'
                         }`}
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="flex items-center gap-1 min-w-0">
                           <span
-                            className={`w-4 text-right text-[11px] font-extrabold tabular-nums ${
+                            className={`w-4 text-right text-[10px] font-extrabold tabular-nums ${
                               car.pos <= 3 ? 'text-amber-300' : 'text-slate-400'
                             }`}
                           >
                             {car.pos}
                           </span>
                           <span
-                            className="w-1.5 h-3.5 rounded-full shrink-0"
+                            className="w-1 h-3 rounded-full shrink-0"
                             style={{ background: teamColor }}
                           />
                           <span
-                            className={`font-bold text-[11px] tracking-wide truncate ${
+                            className={`font-bold text-[10px] tracking-wide truncate ${
                               car.isPlayer ? 'text-[#e6ff55]' : 'text-slate-100'
                             }`}
                           >
@@ -5584,7 +5707,7 @@ export const IsometricRaceCanvas = React.memo(
                           {delta > 0 && <span className="text-emerald-400 text-[9px]">▲</span>}
                           {delta < 0 && <span className="text-rose-400 text-[9px]">▼</span>}
                         </div>
-                        <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                        <span className="font-mono text-[9px] text-slate-400 tabular-nums shrink-0">
                           {car.dnf ? 'OUT' : car.pos === 1 ? `V${Math.min(currentLap, totalLaps)}` : car.gap}
                         </span>
                       </button>
@@ -5596,27 +5719,35 @@ export const IsometricRaceCanvas = React.memo(
           </div>
         </div>
 
-        {/* Minimapa Canvas (Canto Superior Direito - Estilo do Simulador HTML) */}
-        <div className="pointer-events-none absolute right-3 top-3 sm:right-4 sm:top-4 z-20">
+        {/* Minimapa Canvas + Contador de Voltas em Destaque (Canto Superior Direito) */}
+        <div className="pointer-events-none absolute right-2 top-2 sm:right-3.5 sm:top-3.5 z-20">
           <div
-            className="rounded-2xl p-2 flex flex-col items-center gap-1"
+            className="rounded-xl p-1.5 flex flex-col items-center gap-1"
             style={{
-              background: 'rgba(17, 24, 39, 0.86)',
+              background: 'rgba(17, 24, 39, 0.90)',
               backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.28)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.32)',
             }}
           >
             <canvas
               ref={minimapCanvasRef}
-              width={126}
-              height={92}
-              className="block rounded-xl bg-black/30"
+              width={112}
+              height={74}
+              className="block rounded-lg bg-black/35 w-[104px] h-[66px] sm:w-[116px] sm:h-[76px]"
             />
-            <span className="text-[9px] font-mono font-bold tracking-widest text-slate-300 uppercase">
-              V.{Math.min(currentLap, totalLaps)}/{totalLaps} ·{' '}
-              <span className="text-emerald-400">AO VIVO</span>
-            </span>
+            <div className="w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-black/60 border border-[#e6ff55]/45 shadow-inner">
+              <span className="flex items-center gap-1 text-[9px] sm:text-[10px] font-mono font-extrabold tracking-wider text-slate-200 uppercase leading-none">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <span>VOLTA</span>
+              </span>
+              <span className="font-display font-black italic text-sm sm:text-base text-[#e6ff55] tabular-nums leading-none">
+                {Math.min(currentLap, totalLaps)}
+                <span className="text-[10px] sm:text-xs font-mono font-bold not-italic text-slate-400">
+                  /{totalLaps}
+                </span>
+              </span>
+            </div>
           </div>
         </div>
       </div>

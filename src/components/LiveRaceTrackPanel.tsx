@@ -9,7 +9,11 @@ import {
   WeatherCondition,
 } from '../types';
 import { TrackMapVector } from './MotorsportVectors';
-import { IsometricRaceCanvas, IsometricRaceCanvasHandle } from './IsometricRaceCanvas';
+import {
+  IsometricRaceCanvas,
+  IsometricRaceCanvasHandle,
+  LiveTrackStandingEntry,
+} from './IsometricRaceCanvas';
 
 interface LiveRaceTrackPanelProps {
   trackId?: string;
@@ -31,6 +35,7 @@ interface LiveRaceTrackPanelProps {
   driverHelmetSecondaryColor?: string;
   ersBoostActiveThisLap?: boolean;
   category?: MotorsportCategory;
+  onLiveTrackStandings?: (entries: LiveTrackStandingEntry[]) => void;
 }
 
 export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
@@ -53,6 +58,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
   driverHelmetSecondaryColor,
   ersBoostActiveThisLap = false,
   category = 'f1',
+  onLiveTrackStandings,
 }: LiveRaceTrackPanelProps) {
   const [viewMode, setViewMode] = useState<'isometric' | 'gps'>('isometric');
   const [cameraTarget, setCameraTarget] = useState<'player' | 'leader'>('player');
@@ -65,14 +71,14 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
   const lastProgressRef = useRef<number>(initialLapProgress);
   const lastGpsPushRef = useRef<number>(0);
 
-  // Keep player prevPos/pos accessible inside imperative listener without re-binding on every lap
+  // Keep player live pos accessible inside imperative listener without re-binding on every lap
   const playerPosMetaRef = useRef({
     pos: playerRaceCar.pos,
-    prevPos: playerRaceCar.prevPos || playerRaceCar.pos,
+    dnf: Boolean(playerRaceCar.dnf),
   });
   playerPosMetaRef.current = {
     pos: playerRaceCar.pos,
-    prevPos: playerRaceCar.prevPos || playerRaceCar.pos,
+    dnf: Boolean(playerRaceCar.dnf),
   };
 
   useEffect(() => {
@@ -89,8 +95,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
       }
       if (livePosTextRef.current) {
         const meta = playerPosMetaRef.current;
-        const livePos = nextProgress < 0.48 ? meta.prevPos : meta.pos;
-        livePosTextRef.current.textContent = `P${livePos}`;
+        livePosTextRef.current.textContent = meta.dnf ? 'OUT' : `P${meta.pos}`;
       }
 
       if (viewMode === 'isometric') {
@@ -126,8 +131,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
   }, [playerRaceCar.driverName]);
 
   const initialPct = Math.min(100, Math.max(0, lastProgressRef.current * 100));
-  const initialLivePos =
-    lastProgressRef.current < 0.48 ? playerRaceCar.prevPos || playerRaceCar.pos : playerRaceCar.pos;
+  const initialLivePosText = playerRaceCar.dnf ? 'OUT' : `P${playerRaceCar.pos}`;
 
   return (
     <>
@@ -206,6 +210,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
               category={category}
               cameraTarget={cameraTarget}
               preferredDriverName={playerRaceCar.driverName}
+              onLiveTrackStandings={onLiveTrackStandings}
             />
           </div>
         ) : (
@@ -238,6 +243,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
                 currentLap={currentLap}
                 totalLaps={totalLaps}
                 preferredDriverName={playerRaceCar.driverName}
+                onLiveTrackStandings={onLiveTrackStandings}
                 className="w-full h-44 sm:h-52"
               />
             </div>
@@ -258,7 +264,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
               <span>
                 Pos:{' '}
                 <strong ref={livePosTextRef} className="text-[#e6ff55]">
-                  P{initialLivePos}
+                  {initialLivePosText}
                 </strong>
               </span>
               <span>·</span>
