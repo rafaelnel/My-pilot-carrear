@@ -3439,20 +3439,6 @@ export const IsometricRaceCanvas = React.memo(
         }
       }
 
-      // On the final lap after the focused car has crossed the finish line, automatically follow
-      // the next car still racing toward the finish line so the player watches all cars finish!
-      if (
-        curLap >= maxLaps &&
-        lapProgress > 1 &&
-        focusedCar?.hasCrossedFinish &&
-        focusName === playerDriverName
-      ) {
-        const nextFinishingCar = rankedActive.find((c) => !c.dnf && !c.hasCrossedFinish);
-        if (nextFinishingCar) {
-          focusedCar = nextFinishingCar;
-        }
-      }
-
       if (focusedCar) {
         const targetIso = worldToIso(focusedCar.wx, focusedCar.wy, 0);
         meta.camIsoX = targetIso.x;
