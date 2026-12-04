@@ -120,6 +120,11 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
     }
   }, [viewMode]);
 
+  // Ao alternar entre os dois pilotos no Modo Equipe, focar imediatamente no piloto selecionado
+  useEffect(() => {
+    setCameraTarget('player');
+  }, [playerRaceCar.driverName]);
+
   const initialPct = Math.min(100, Math.max(0, lastProgressRef.current * 100));
   const initialLivePos =
     lastProgressRef.current < 0.48 ? playerRaceCar.prevPos || playerRaceCar.pos : playerRaceCar.pos;
@@ -200,6 +205,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
               ersBoostActiveThisLap={ersBoostActiveThisLap}
               category={category}
               cameraTarget={cameraTarget}
+              preferredDriverName={playerRaceCar.driverName}
             />
           </div>
         ) : (
@@ -231,6 +237,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
                 teams={teams}
                 currentLap={currentLap}
                 totalLaps={totalLaps}
+                preferredDriverName={playerRaceCar.driverName}
                 className="w-full h-44 sm:h-52"
               />
             </div>

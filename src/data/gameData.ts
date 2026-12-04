@@ -11,6 +11,10 @@ import {
   RaceMode,
   WeatherCondition,
   TrackFlagState,
+  TeamContractDriver,
+  TeamDepartments,
+  CustomTeamCareerData,
+  DriverAttributes,
 } from '../types';
 
 export const getTimeOfDayMeta = (timeOfDay: TimeOfDay = 'tarde') => {
@@ -1854,6 +1858,7 @@ export const getEstimatedTireWearPerLap = (params: {
   ersBoostActive?: boolean;
   tireTempC?: number;
   currentTireHealth?: number;
+  chassiLevel?: number;
 }): TireWearPerLapEstimate => {
   const {
     track,
@@ -1941,7 +1946,14 @@ export const getEstimatedTireWearPerLap = (params: {
   }
 
   const proWearFactor = catRules.hasErs || catRules.hasTireTemp ? proWearMult : 1.0;
-  const rawWear = baseWearUnit * track.tireAbrasion * wearStyleMult * compoundWearMult * proWearFactor;
+  const chassiWearMult = Math.max(0.76, 1 - ((params.chassiLevel ?? 1) - 1) * 0.025);
+  const rawWear =
+    baseWearUnit *
+    track.tireAbrasion *
+    wearStyleMult *
+    compoundWearMult *
+    proWearFactor *
+    chassiWearMult;
   const wearPerLap = Math.max(0.5, Number(rawWear.toFixed(1)));
 
   const pitThreshold = !catRules.hasPitStops ? 42 : 25;
@@ -2065,3 +2077,543 @@ export const CAREER_MILESTONES: CareerMilestone[] = [
     categoryTag: 'Experiência & Riqueza'
   }
 ];
+
+// ================= MODO CARREIRA DE EQUIPE: MERCADO DE PILOTOS, CONTRATOS E ENGENHARIA =================
+
+export interface MarketDriverCandidate {
+  id: string;
+  name: string;
+  nationality: string;
+  category: MotorsportCategory;
+  tierLabel: 'Jovem Promessa' | 'Titular Sólido' | 'Estrela da Categoria';
+  age: number;
+  helmetColor: string;
+  helmetSecondaryColor: string;
+  attributes: DriverAttributes;
+  potential: number;
+  baseSalaryPerSeason: number; // $M por temporada
+  signingBonus: number;        // $M luvas de assinatura
+  buyoutMultiplier: number;    // Multiplicador para multa rescisória
+}
+
+export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
+  // ---- KART MARKET ----
+  {
+    id: 'mkt_kart_1',
+    name: 'Enzo Câmara',
+    nationality: 'Brasil 🇧🇷',
+    category: 'kart',
+    tierLabel: 'Jovem Promessa',
+    age: 15,
+    helmetColor: '#10b981',
+    helmetSecondaryColor: '#facc15',
+    attributes: { speed: 51, overtaking: 50, defense: 47, consistency: 49, starts: 50 },
+    potential: 89,
+    baseSalaryPerSeason: 0.15,
+    signingBonus: 0.08,
+    buyoutMultiplier: 1.4,
+  },
+  {
+    id: 'mkt_kart_2',
+    name: 'Matteo Rossi',
+    nationality: 'Itália 🇮🇹',
+    category: 'kart',
+    tierLabel: 'Jovem Promessa',
+    age: 15,
+    helmetColor: '#ef4444',
+    helmetSecondaryColor: '#ffffff',
+    attributes: { speed: 50, overtaking: 51, defense: 48, consistency: 48, starts: 49 },
+    potential: 88,
+    baseSalaryPerSeason: 0.15,
+    signingBonus: 0.08,
+    buyoutMultiplier: 1.4,
+  },
+  {
+    id: 'mkt_kart_3',
+    name: 'Lucas Ferreira',
+    nationality: 'Portugal 🇵🇹',
+    category: 'kart',
+    tierLabel: 'Titular Sólido',
+    age: 16,
+    helmetColor: '#38bdf8',
+    helmetSecondaryColor: '#1e3a8a',
+    attributes: { speed: 54, overtaking: 53, defense: 52, consistency: 53, starts: 52 },
+    potential: 85,
+    baseSalaryPerSeason: 0.22,
+    signingBonus: 0.12,
+    buyoutMultiplier: 1.5,
+  },
+  {
+    id: 'mkt_kart_4',
+    name: 'Liam O’Connor',
+    nationality: 'Reino Unido 🇬🇧',
+    category: 'kart',
+    tierLabel: 'Titular Sólido',
+    age: 16,
+    helmetColor: '#a855f7',
+    helmetSecondaryColor: '#f8fafc',
+    attributes: { speed: 53, overtaking: 54, defense: 51, consistency: 52, starts: 54 },
+    potential: 86,
+    baseSalaryPerSeason: 0.22,
+    signingBonus: 0.12,
+    buyoutMultiplier: 1.5,
+  },
+  {
+    id: 'mkt_kart_5',
+    name: 'Kenji Takahashi',
+    nationality: 'Japão 🇯🇵',
+    category: 'kart',
+    tierLabel: 'Estrela da Categoria',
+    age: 17,
+    helmetColor: '#f97316',
+    helmetSecondaryColor: '#111827',
+    attributes: { speed: 57, overtaking: 56, defense: 55, consistency: 56, starts: 55 },
+    potential: 90,
+    baseSalaryPerSeason: 0.30,
+    signingBonus: 0.18,
+    buyoutMultiplier: 1.6,
+  },
+  {
+    id: 'mkt_kart_6',
+    name: 'Hugo Moreau',
+    nationality: 'França 🇫🇷',
+    category: 'kart',
+    tierLabel: 'Estrela da Categoria',
+    age: 17,
+    helmetColor: '#e6ff55',
+    helmetSecondaryColor: '#0f172a',
+    attributes: { speed: 56, overtaking: 57, defense: 54, consistency: 55, starts: 56 },
+    potential: 89,
+    baseSalaryPerSeason: 0.28,
+    signingBonus: 0.16,
+    buyoutMultiplier: 1.6,
+  },
+
+  // ---- F3 MARKET ----
+  {
+    id: 'mkt_f3_1',
+    name: 'Rafael Câmara Jr',
+    nationality: 'Brasil 🇧🇷',
+    category: 'f3',
+    tierLabel: 'Jovem Promessa',
+    age: 18,
+    helmetColor: '#22c55e',
+    helmetSecondaryColor: '#facc15',
+    attributes: { speed: 71, overtaking: 70, defense: 68, consistency: 69, starts: 70 },
+    potential: 91,
+    baseSalaryPerSeason: 0.35,
+    signingBonus: 0.20,
+    buyoutMultiplier: 1.5,
+  },
+  {
+    id: 'mkt_f3_2',
+    name: 'Tuukka Taponen',
+    nationality: 'Finlândia 🇫🇮',
+    category: 'f3',
+    tierLabel: 'Jovem Promessa',
+    age: 18,
+    helmetColor: '#38bdf8',
+    helmetSecondaryColor: '#ffffff',
+    attributes: { speed: 70, overtaking: 69, defense: 70, consistency: 71, starts: 69 },
+    potential: 90,
+    baseSalaryPerSeason: 0.34,
+    signingBonus: 0.18,
+    buyoutMultiplier: 1.5,
+  },
+  {
+    id: 'mkt_f3_3',
+    name: 'Arvid Lindblade',
+    nationality: 'Reino Unido 🇬🇧',
+    category: 'f3',
+    tierLabel: 'Titular Sólido',
+    age: 19,
+    helmetColor: '#ef4444',
+    helmetSecondaryColor: '#1e3a8a',
+    attributes: { speed: 74, overtaking: 74, defense: 72, consistency: 73, starts: 74 },
+    potential: 91,
+    baseSalaryPerSeason: 0.48,
+    signingBonus: 0.26,
+    buyoutMultiplier: 1.6,
+  },
+  {
+    id: 'mkt_f3_4',
+    name: 'Charlie Wurz',
+    nationality: 'Áustria 🇦🇹',
+    category: 'f3',
+    tierLabel: 'Titular Sólido',
+    age: 19,
+    helmetColor: '#f43f5e',
+    helmetSecondaryColor: '#f8fafc',
+    attributes: { speed: 73, overtaking: 72, defense: 73, consistency: 73, starts: 72 },
+    potential: 88,
+    baseSalaryPerSeason: 0.45,
+    signingBonus: 0.24,
+    buyoutMultiplier: 1.5,
+  },
+  {
+    id: 'mkt_f3_5',
+    name: 'Leonardo Fornarolli',
+    nationality: 'Itália 🇮🇹',
+    category: 'f3',
+    tierLabel: 'Estrela da Categoria',
+    age: 20,
+    helmetColor: '#0284c7',
+    helmetSecondaryColor: '#facc15',
+    attributes: { speed: 76, overtaking: 77, defense: 75, consistency: 76, starts: 75 },
+    potential: 92,
+    baseSalaryPerSeason: 0.62,
+    signingBonus: 0.35,
+    buyoutMultiplier: 1.7,
+  },
+  {
+    id: 'mkt_f3_6',
+    name: 'Gabriele Minni',
+    nationality: 'Itália 🇮🇹',
+    category: 'f3',
+    tierLabel: 'Estrela da Categoria',
+    age: 20,
+    helmetColor: '#e10600',
+    helmetSecondaryColor: '#ffffff',
+    attributes: { speed: 77, overtaking: 75, defense: 74, consistency: 75, starts: 75 },
+    potential: 92,
+    baseSalaryPerSeason: 0.60,
+    signingBonus: 0.34,
+    buyoutMultiplier: 1.7,
+  },
+
+  // ---- F2 MARKET ----
+  {
+    id: 'mkt_f2_1',
+    name: 'Enzo Fittipalde',
+    nationality: 'Brasil 🇧🇷',
+    category: 'f2',
+    tierLabel: 'Titular Sólido',
+    age: 21,
+    helmetColor: '#10b981',
+    helmetSecondaryColor: '#facc15',
+    attributes: { speed: 81, overtaking: 80, defense: 80, consistency: 80, starts: 80 },
+    potential: 91,
+    baseSalaryPerSeason: 0.78,
+    signingBonus: 0.40,
+    buyoutMultiplier: 1.6,
+  },
+  {
+    id: 'mkt_f2_2',
+    name: 'Pepe Marti',
+    nationality: 'Espanha 🇪🇸',
+    category: 'f2',
+    tierLabel: 'Jovem Promessa',
+    age: 19,
+    helmetColor: '#f97316',
+    helmetSecondaryColor: '#111827',
+    attributes: { speed: 80, overtaking: 81, defense: 78, consistency: 79, starts: 79 },
+    potential: 92,
+    baseSalaryPerSeason: 0.70,
+    signingBonus: 0.35,
+    buyoutMultiplier: 1.5,
+  },
+  {
+    id: 'mkt_f2_3',
+    name: 'Paul Aronn',
+    nationality: 'Estônia 🇪🇪',
+    category: 'f2',
+    tierLabel: 'Estrela da Categoria',
+    age: 20,
+    helmetColor: '#38bdf8',
+    helmetSecondaryColor: '#0f172a',
+    attributes: { speed: 83, overtaking: 84, defense: 81, consistency: 82, starts: 80 },
+    potential: 93,
+    baseSalaryPerSeason: 0.95,
+    signingBonus: 0.50,
+    buyoutMultiplier: 1.7,
+  },
+  {
+    id: 'mkt_f2_4',
+    name: 'Isack Hajar',
+    nationality: 'França 🇫🇷',
+    category: 'f2',
+    tierLabel: 'Estrela da Categoria',
+    age: 20,
+    helmetColor: '#f59e0b',
+    helmetSecondaryColor: '#1e3a8a',
+    attributes: { speed: 85, overtaking: 83, defense: 82, consistency: 82, starts: 81 },
+    potential: 94,
+    baseSalaryPerSeason: 1.05,
+    signingBonus: 0.55,
+    buyoutMultiplier: 1.8,
+  },
+  {
+    id: 'mkt_f2_5',
+    name: 'Victor Martinz',
+    nationality: 'França 🇫🇷',
+    category: 'f2',
+    tierLabel: 'Titular Sólido',
+    age: 22,
+    helmetColor: '#8b5cf6',
+    helmetSecondaryColor: '#ffffff',
+    attributes: { speed: 83, overtaking: 82, defense: 79, consistency: 80, starts: 80 },
+    potential: 90,
+    baseSalaryPerSeason: 0.85,
+    signingBonus: 0.45,
+    buyoutMultiplier: 1.6,
+  },
+  {
+    id: 'mkt_f2_6',
+    name: 'Jak Crauford',
+    nationality: 'Estados Unidos 🇺🇸',
+    category: 'f2',
+    tierLabel: 'Jovem Promessa',
+    age: 19,
+    helmetColor: '#2563eb',
+    helmetSecondaryColor: '#f43f5e',
+    attributes: { speed: 81, overtaking: 80, defense: 80, consistency: 80, starts: 81 },
+    potential: 91,
+    baseSalaryPerSeason: 0.75,
+    signingBonus: 0.38,
+    buyoutMultiplier: 1.5,
+  },
+
+  // ---- F1 MARKET ----
+  {
+    id: 'mkt_f1_1',
+    name: 'Gabriel Bortolatto',
+    nationality: 'Brasil 🇧🇷',
+    category: 'f1',
+    tierLabel: 'Jovem Promessa',
+    age: 20,
+    helmetColor: '#22c55e',
+    helmetSecondaryColor: '#facc15',
+    attributes: { speed: 88, overtaking: 89, defense: 86, consistency: 87, starts: 85 },
+    potential: 95,
+    baseSalaryPerSeason: 1.40,
+    signingBonus: 0.75,
+    buyoutMultiplier: 1.7,
+  },
+  {
+    id: 'mkt_f1_2',
+    name: 'Kimi Antonelo',
+    nationality: 'Itália 🇮🇹',
+    category: 'f1',
+    tierLabel: 'Jovem Promessa',
+    age: 19,
+    helmetColor: '#2dd4bf',
+    helmetSecondaryColor: '#ffffff',
+    attributes: { speed: 90, overtaking: 87, defense: 83, consistency: 85, starts: 88 },
+    potential: 96,
+    baseSalaryPerSeason: 1.45,
+    signingBonus: 0.80,
+    buyoutMultiplier: 1.7,
+  },
+  {
+    id: 'mkt_f1_3',
+    name: 'Carlos Saenz',
+    nationality: 'Espanha 🇪🇸',
+    category: 'f1',
+    tierLabel: 'Titular Sólido',
+    age: 29,
+    helmetColor: '#ef4444',
+    helmetSecondaryColor: '#facc15',
+    attributes: { speed: 89, overtaking: 90, defense: 91, consistency: 91, starts: 88 },
+    potential: 93,
+    baseSalaryPerSeason: 2.10,
+    signingBonus: 1.10,
+    buyoutMultiplier: 1.8,
+  },
+  {
+    id: 'mkt_f1_4',
+    name: 'Pierre Gasli',
+    nationality: 'França 🇫🇷',
+    category: 'f1',
+    tierLabel: 'Titular Sólido',
+    age: 28,
+    helmetColor: '#0284c7',
+    helmetSecondaryColor: '#ec4899',
+    attributes: { speed: 88, overtaking: 88, defense: 88, consistency: 87, starts: 86 },
+    potential: 91,
+    baseSalaryPerSeason: 1.75,
+    signingBonus: 0.90,
+    buyoutMultiplier: 1.7,
+  },
+  {
+    id: 'mkt_f1_5',
+    name: 'Lando Norrix',
+    nationality: 'Reino Unido 🇬🇧',
+    category: 'f1',
+    tierLabel: 'Estrela da Categoria',
+    age: 25,
+    helmetColor: '#e6ff55',
+    helmetSecondaryColor: '#ff8000',
+    attributes: { speed: 93, overtaking: 92, defense: 88, consistency: 89, starts: 88 },
+    potential: 96,
+    baseSalaryPerSeason: 2.80,
+    signingBonus: 1.50,
+    buyoutMultiplier: 2.0,
+  },
+  {
+    id: 'mkt_f1_6',
+    name: 'Charles Leclaire',
+    nationality: 'Mônaco 🇲🇨',
+    category: 'f1',
+    tierLabel: 'Estrela da Categoria',
+    age: 26,
+    helmetColor: '#e10600',
+    helmetSecondaryColor: '#ffffff',
+    attributes: { speed: 95, overtaking: 92, defense: 85, consistency: 87, starts: 91 },
+    potential: 96,
+    baseSalaryPerSeason: 2.95,
+    signingBonus: 1.60,
+    buyoutMultiplier: 2.0,
+  },
+];
+
+export const getDriverMarketCandidates = (
+  category: MotorsportCategory,
+  excludeNames: string[] = []
+): MarketDriverCandidate[] => {
+  const excluded = new Set(excludeNames.map((n) => n.toLowerCase()));
+  const primary = DRIVER_MARKET_POOL.filter(
+    (c) => c.category === category && !excluded.has(c.name.toLowerCase())
+  );
+  // Also allow scouting top young talents from 1 category below if needed
+  const lowerCat: MotorsportCategory | null =
+    category === 'f1' ? 'f2' : category === 'f2' ? 'f3' : category === 'f3' ? 'kart' : null;
+  const secondary = lowerCat
+    ? DRIVER_MARKET_POOL.filter(
+        (c) => c.category === lowerCat && !excluded.has(c.name.toLowerCase())
+      ).slice(0, 2)
+    : [];
+  return [...primary, ...secondary];
+};
+
+export const buildContractFromCandidate = (
+  candidate: MarketDriverCandidate,
+  years: 1 | 2 | 3,
+  currentSeason: number
+): TeamContractDriver => {
+  // Multi-year contract offers slight annual discount per season, higher buyout fee
+  const yearMult = years === 1 ? 1.05 : years === 2 ? 1.0 : 0.94;
+  const salaryPerSeason = Number((candidate.baseSalaryPerSeason * yearMult).toFixed(2));
+  const buyoutFee = Number((salaryPerSeason * years * candidate.buyoutMultiplier * 0.65).toFixed(2));
+  // Infer natural preference from candidate's strongest trait if clearly ahead, else equilibrado
+  const attrKeys: (keyof DriverAttributes)[] = ['speed', 'overtaking', 'defense', 'consistency', 'starts'];
+  const avgAttr = attrKeys.reduce((acc, k) => acc + candidate.attributes[k], 0) / 5;
+  const strongestKey = [...attrKeys].sort((a, b) => candidate.attributes[b] - candidate.attributes[a])[0];
+  const initialPreference =
+    candidate.attributes[strongestKey] >= avgAttr + 2 ? strongestKey : 'equilibrado';
+  return {
+    id: `${candidate.id}_${currentSeason}_${Math.floor(Math.random() * 999)}`,
+    name: candidate.name,
+    nationality: candidate.nationality,
+    age: candidate.age,
+    helmetColor: candidate.helmetColor,
+    helmetSecondaryColor: candidate.helmetSecondaryColor,
+    attributes: { ...candidate.attributes },
+    potential: candidate.potential,
+    xpProgress: 0,
+    attributePreference: initialPreference,
+    contract: {
+      salaryPerSeason,
+      yearsRemaining: years,
+      buyoutFee,
+      signedSeason: currentSeason,
+    },
+    seasonStats: {
+      points: 0,
+      wins: 0,
+      podiums: 0,
+      poles: 0,
+    },
+  };
+};
+
+export const getDepartmentUpgradeCost = (
+  dept: keyof TeamDepartments,
+  currentLevel: number,
+  category: MotorsportCategory
+): number => {
+  const catBaseMult =
+    category === 'kart' ? 0.35 : category === 'f3' ? 0.65 : category === 'f2' ? 1.0 : 1.45;
+  const deptWeight =
+    dept === 'motor'
+      ? 1.15
+      : dept === 'aero'
+      ? 1.1
+      : dept === 'chassi'
+      ? 1.05
+      : dept === 'centroTreino'
+      ? 1.0
+      : 0.9;
+  return Number((catBaseMult * deptWeight * (0.85 + currentLevel * 0.55)).toFixed(2));
+};
+
+export const getDepartmentPerformanceEffects = (
+  departments: TeamDepartments,
+  category: MotorsportCategory
+) => {
+  const baseCarPerf =
+    category === 'kart' ? 50 : category === 'f3' ? 69 : category === 'f2' ? 79 : 81;
+  const baseReliability =
+    category === 'kart' ? 92 : category === 'f3' ? 88 : category === 'f2' ? 86 : 84;
+
+  const carPerformance = Math.min(
+    99,
+    Math.round(
+      baseCarPerf +
+        (departments.motor - 1) * 1.4 +
+        (departments.aero - 1) * 1.3 +
+        (departments.chassi - 1) * 0.9
+    )
+  );
+  const reliability = Math.min(99, Math.round(baseReliability + (departments.chassi - 1) * 1.2));
+  const pitStopReductionSec = Number(((departments.box - 1) * 0.24).toFixed(2));
+  const tireWearReductionPct = Math.round((departments.chassi - 1) * 2.5);
+  const chassiWearMult = Number(Math.max(0.75, 1 - tireWearReductionPct / 100).toFixed(3));
+  const tireWearMultiplier = chassiWearMult;
+  const pitErrorReduction = Number(Math.min(0.65, (departments.box - 1) * 0.07).toFixed(2));
+  const pitErrorRiskMult = Number(Math.max(0.35, 1 - pitErrorReduction).toFixed(2));
+  const trainingXpPerRace = 28 + (departments.centroTreino - 1) * 14;
+  const driverXpMultiplier = Number((1 + (departments.centroTreino - 1) * 0.18).toFixed(2));
+
+  const attributeBonuses: Partial<DriverAttributes> = {
+    speed: Math.max(1, Math.round(departments.motor * 0.8)),
+    overtaking: Math.max(1, Math.round(departments.aero * 0.8)),
+    consistency: Math.max(1, Math.round(departments.chassi * 0.75)),
+    defense: Math.max(1, Math.round((departments.aero + departments.chassi) * 0.35)),
+    starts: Math.max(1, Math.round((departments.motor + departments.box) * 0.35)),
+  };
+
+  return {
+    carPerformance,
+    reliability,
+    pitStopReductionSec,
+    tireWearReductionPct,
+    chassiWearMult,
+    tireWearMultiplier,
+    pitErrorReduction,
+    pitErrorRiskMult,
+    trainingXpPerRace,
+    driverXpMultiplier,
+    attributeBonuses,
+  };
+};
+
+export const getCustomTeamVirtualTeam = (
+  customTeam: CustomTeamCareerData,
+  category: MotorsportCategory
+): Team => {
+  const effects = getDepartmentPerformanceEffects(customTeam.departments, category);
+  return {
+    id: customTeam.teamId,
+    name: customTeam.teamName,
+    shortName: customTeam.shortName,
+    color: customTeam.primaryColor,
+    secondaryColor: customTeam.secondaryColor,
+    category,
+    carPerformance: effects.carPerformance,
+    reliability: effects.reliability,
+    bonusType: `Motor Nv.${customTeam.departments.motor} · Aero Nv.${customTeam.departments.aero} · Chassi Nv.${customTeam.departments.chassi}`,
+    prestige: Math.min(10, Math.round((effects.carPerformance - 40) / 6)),
+    attributeBonuses: effects.attributeBonuses,
+  };
+};
+

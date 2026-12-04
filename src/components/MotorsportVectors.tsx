@@ -925,6 +925,7 @@ interface TrackMapVectorProps {
   teams?: Team[];
   currentLap?: number;
   totalLaps?: number;
+  preferredDriverName?: string;
 }
 
 interface SampledTrackPoint {
@@ -946,6 +947,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
   racePositions = [],
   lapProgress = 0,
   teams = [],
+  preferredDriverName,
 }: TrackMapVectorProps) {
   const rawUid = useId();
   const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1248,11 +1250,18 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       const isP1 = m.livePos === 1 && !m.car.dnf;
       const isP2 = m.livePos === 2 && !m.car.dnf;
       const isP3 = m.livePos === 3 && !m.car.dnf;
-      const isPlayer = m.car.isPlayer;
+      const isFocusedPlayer = preferredDriverName
+        ? m.car.driverName === preferredDriverName
+        : m.car.isPlayer;
+      const isTeammatePlayer = m.car.isPlayer && !isFocusedPlayer;
+      const isPlayer = isFocusedPlayer;
 
       let label = `P${m.livePos}`;
-      if (isPlayer) {
+      if (isFocusedPlayer) {
         label = m.car.dnf ? 'VOCÊ (OUT)' : `VOCÊ · P${m.livePos}`;
+      } else if (isTeammatePlayer) {
+        const shortName = m.car.driverName.split(' ').pop()?.slice(0, 3).toUpperCase() || 'EQP';
+        label = m.car.dnf ? `${shortName} (OUT)` : `${shortName} · P${m.livePos}`;
       } else if (isP1) {
         label = 'P1';
       } else if (isP2) {
@@ -1265,10 +1274,14 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       let fg = '#ffffff';
       let border = m.teamColor;
 
-      if (isPlayer) {
+      if (isFocusedPlayer) {
         bg = '#e6ff55';
         fg = '#070709';
         border = '#ffffff';
+      } else if (isTeammatePlayer) {
+        bg = '#1e293b';
+        fg = '#38bdf8';
+        border = '#38bdf8';
       } else if (isP1) {
         bg = '#facc15';
         fg = '#070709';
@@ -1283,7 +1296,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
         border = '#fecdd3';
       }
 
-      const width = isPlayer ? 50 : 24;
+      const width = isFocusedPlayer ? 50 : isTeammatePlayer ? 44 : 24;
       const height = 14;
 
       // Stagger initial badge anchor direction so P1, P2, P3, and VOCÊ naturally fan out

@@ -138,8 +138,65 @@ export interface GameSettings {
   aiDifficulty: 'Normal' | 'Desafiador' | 'Hardcore';
 }
 
+export type AttributePreference =
+  | 'equilibrado'
+  | 'speed'
+  | 'overtaking'
+  | 'defense'
+  | 'consistency'
+  | 'starts';
+
+export interface TeamContractDriver {
+  id: string;
+  name: string;
+  nationality: string;
+  age: number;
+  helmetColor: string;
+  helmetSecondaryColor: string;
+  attributes: DriverAttributes;
+  potential: number;
+  xpProgress: number; // 0..100; at 100, driver gains attribute points
+  attributePreference?: AttributePreference;
+  lastRaceGrowth?: Partial<DriverAttributes>;
+  lastRaceXpBreakdown?: string;
+  contract: {
+    salaryPerSeason: number; // $M per season
+    yearsRemaining: number;  // 1..3 seasons
+    buyoutFee: number;       // $M termination penalty
+    signedSeason: number;
+  };
+  seasonStats: {
+    points: number;
+    wins: number;
+    podiums: number;
+    poles: number;
+  };
+}
+
+export interface TeamDepartments {
+  motor: number;        // 1..10: Velocidade de Reta & Potência
+  aero: number;         // 1..10: Curvas & Ultrapassagem
+  chassi: number;       // 1..10: Menor Desgaste de Pneu & Confiabilidade
+  box: number;          // 1..10: Tempo de Pit Stop & Segurança da Equipe
+  centroTreino: number; // 1..10: Velocidade de Evolução dos 2 Pilotos Contratados
+}
+
+export interface CustomTeamCareerData {
+  teamId: string;
+  teamName: string;
+  shortName: string;
+  founderName: string;
+  nationality: string;
+  primaryColor: string;
+  secondaryColor: string;
+  hiredDrivers: [TeamContractDriver, TeamContractDriver];
+  departments: TeamDepartments;
+}
+
 export interface Driver {
   id: number; // Slot 1, 2, 3, 4
+  careerMode?: 'driver' | 'team';
+  customTeam?: CustomTeamCareerData;
   name: string;
   nationality: string;
   helmetColor: string;
@@ -176,6 +233,8 @@ export interface Driver {
   };
   claimedMilestones?: string[]; // IDs das conquistas resgatadas
   raceMode?: RaceMode; // Modo de corrida selecionado na carreira (Rápido ou Estratégico)
+  attributePreference?: AttributePreference; // Preferência de atributo para evolução automática de XP
+  autoEvolveXp?: boolean; // Se verdadeiro (padrão), distribui XP automaticamente após cada corrida
   seasonAttributeHistory?: Record<number, DriverAttributes>; // Evolução dos atributos por etapa da temporada (0 = Início, 1..5 = Etapas)
   lastSaved?: string;
 }
@@ -220,6 +279,9 @@ export interface QualifyingResult {
   lapTime: string; 
   rawTime: number; 
   isPlayer: boolean;
+  playerCarSlot?: 1 | 2;
+  helmetColor?: string;
+  helmetSecondaryColor?: string;
 }
 
 export interface LiveRaceCar {
@@ -229,6 +291,7 @@ export interface LiveRaceCar {
   prevPos: number;
   startGridPos: number;
   isPlayer: boolean;
+  playerCarSlot?: 1 | 2;
   gap: string;
   gapSeconds?: number;
   prevGapSeconds?: number;
@@ -257,6 +320,8 @@ export interface LiveRaceCar {
   willFailEngineLap?: number;
   aggressiveRainLaps?: number;
   tireTempC?: number;
+  helmetColor?: string;
+  helmetSecondaryColor?: string;
 }
 
 export interface RaceEvent {

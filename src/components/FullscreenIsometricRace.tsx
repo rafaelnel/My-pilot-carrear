@@ -76,6 +76,15 @@ interface FullscreenIsometricRaceProps {
   onDismissTeamRadio: () => void;
   startLineStage?: 'none' | 'grid_intro' | 'lights_count' | 'lights_out';
   redLightsCount?: number;
+  // Team Career Mode (Dual Car Separate Commands)
+  isTeamCareerMode?: boolean;
+  teamCar1?: LiveRaceCar;
+  teamCar2?: LiveRaceCar;
+  activeControlledCarSlot?: 1 | 2;
+  onSelectControlledCarSlot?: (slot: 1 | 2) => void;
+  car1ForcePit?: boolean;
+  car2ForcePit?: boolean;
+  chassiLevel?: number;
 }
 
 const TIRE_OPTIONS: {
@@ -134,6 +143,14 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   onDismissTeamRadio,
   startLineStage = 'none',
   redLightsCount = 0,
+  isTeamCareerMode = false,
+  teamCar1,
+  teamCar2,
+  activeControlledCarSlot = 1,
+  onSelectControlledCarSlot,
+  car1ForcePit = false,
+  car2ForcePit = false,
+  chassiLevel = 1,
 }: FullscreenIsometricRaceProps) {
   const isoCanvasRef = useRef<IsometricRaceCanvasHandle | null>(null);
   const [isDrawerExpanded, setIsDrawerExpanded] = useState<boolean>(false);
@@ -181,20 +198,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
     ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
     tireTempC,
     currentTireHealth: playerRaceCar.tireHealth,
-  });
-
-  const nextPitTireWearEst = getEstimatedTireWearPerLap({
-    track: currentTrack,
-    totalLaps,
-    category,
-    compound: nextPitTire,
-    drivingStyle,
-    raceMode,
-    weather: liveWeather,
-    trackFlagState: 'green',
-    ersBoostActive: false,
-    tireTempC: 90,
-    currentTireHealth: 100,
+    chassiLevel,
   });
 
   return (
@@ -226,6 +230,12 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
           fullscreenMode={true}
           startLineStage={startLineStage}
           redLightsCount={redLightsCount}
+          preferredDriverName={
+            isTeamCareerMode
+              ? (activeControlledCarSlot === 2 ? teamCar2?.driverName : teamCar1?.driverName) ||
+                playerRaceCar?.driverName
+              : playerRaceCar?.driverName
+          }
         />
       </div>
 
@@ -262,6 +272,72 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             <span className="text-[#e6ff55] font-bold shrink-0">📻 RÁDIO:</span>
             <span className="truncate">{teamRadioBanner.text}</span>
             <span className="text-[9px] text-slate-400 ml-1 shrink-0">✕</span>
+          </div>
+        )}
+
+        {/* MODO EQUIPE: BARRA DE SELEÇÃO RÁPIDA E TELEMETRIA DOS 2 CARROS (COMANDO SEPARADO) */}
+        {isTeamCareerMode && (teamCar1 || teamCar2) && (
+          <div
+            className="pointer-events-auto w-full max-w-4xl mb-1.5 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-white shadow-lg"
+            style={{
+              background: 'rgba(14, 18, 25, 0.92)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid rgba(230, 255, 85, 0.35)',
+            }}
+          >
+            <span className="text-[10px] font-display font-black italic uppercase text-[#e6ff55] tracking-wider shrink-0">
+              🏁 PIT WALL MODO EQUIPE · COMANDO SEPARADO:
+            </span>
+            <div className="grid grid-cols-2 gap-1.5 flex-1 max-w-2xl">
+              {([
+                { slot: 1 as const, car: teamCar1, forcePit: car1ForcePit, badge: 'CARRO #1' },
+                { slot: 2 as const, car: teamCar2, forcePit: car2ForcePit, badge: 'CARRO #2' },
+              ]).map((item) => {
+                if (!item.car) return null;
+                const isSelected = activeControlledCarSlot === item.slot;
+                const cShort = getCategoryTireShortCode(item.car.tireCompound, category);
+                return (
+                  <button
+                    key={item.slot}
+                    type="button"
+                    onClick={() => onSelectControlledCarSlot?.(item.slot)}
+                    className={`px-2.5 py-1 rounded-lg border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
+                      isSelected
+                        ? 'bg-[#e6ff55] text-black border-white shadow-md font-bold'
+                        : 'bg-white/5 hover:bg-white/10 text-white border-white/15'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-extrabold tabular-nums ${
+                          isSelected ? 'bg-black text-[#e6ff55]' : 'bg-[#e6ff55]/20 text-[#e6ff55]'
+                        }`}
+                      >
+                        {item.car.dnf ? 'OUT' : `P${item.car.pos}`}
+                      </span>
+                      <span className="text-[10px] font-display font-black italic uppercase truncate">
+                        #{item.slot} {item.car.driverName.split(' ')[0]}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] tabular-nums">
+                      <span>
+                        {cShort} {item.car.tireHealth}%
+                      </span>
+                      {item.forcePit && (
+                        <span className="px-1 py-0.2 rounded bg-[#ff5f8f] text-black text-[8px] font-extrabold">
+                          BOX
+                        </span>
+                      )}
+                      {isSelected && (
+                        <span className="text-[8px] uppercase font-extrabold underline">
+                          COMANDANDO
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -423,9 +499,15 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
               {playerRaceCar.dnf ? 'OUT' : `P${playerRaceCar.pos}`}
             </div>
             <div className="leading-tight font-mono">
-              <span className="text-[9px] text-slate-400 uppercase block">POSIÇÃO</span>
-              <span className="text-[10px] font-bold text-white tabular-nums">
-                {playerRaceCar.dnf ? 'DNF' : `${playerRaceCar.pos}/${racePositions.length}`}
+              <span className="text-[9px] text-slate-400 uppercase block">
+                {isTeamCareerMode ? `CARRO #${activeControlledCarSlot}` : 'POSIÇÃO'}
+              </span>
+              <span className="text-[10px] font-bold text-white tabular-nums truncate max-w-[85px] block">
+                {isTeamCareerMode
+                  ? playerRaceCar.driverName.split(' ')[0]
+                  : playerRaceCar.dnf
+                  ? 'DNF'
+                  : `${playerRaceCar.pos}/${racePositions.length}`}
               </span>
             </div>
           </div>
@@ -494,6 +576,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                     drivingStyle,
                     raceMode,
                     weather: liveWeather,
+                    chassiLevel,
                   });
                   return (
                     <button
@@ -575,6 +658,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                     trackFlagState,
                     ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
                     tireTempC,
+                    chassiLevel,
                   });
                   return (
                     <button

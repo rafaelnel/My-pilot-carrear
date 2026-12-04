@@ -35,6 +35,7 @@ interface IsometricRaceCanvasProps {
   fullscreenMode?: boolean;
   startLineStage?: 'none' | 'grid_intro' | 'lights_count' | 'lights_out';
   redLightsCount?: number;
+  preferredDriverName?: string;
 }
 
 // ============================================================================
@@ -93,51 +94,51 @@ function getCategoryScaleConfig(category: MotorsportCategory): CategoryScaleConf
 function getTargetTrackLength(circuitKey: string, category: MotorsportCategory): number {
   if (category === 'kart') {
     const kartLengths: Record<string, number> = {
-      lonato: 5400,
-      zuera: 5750,
-      kristianstad: 5550,
-      genk: 5850,
-      interlagos_kart: 6100,
+      lonato: 8600,
+      zuera: 9150,
+      kristianstad: 8850,
+      genk: 9350,
+      interlagos_kart: 9800,
     };
-    return kartLengths[circuitKey] ?? 5700;
+    return kartLengths[circuitKey] ?? 9100;
   }
   if (category === 'f3') {
     const f3Lengths: Record<string, number> = {
-      monaco: 7400,
-      interlagos: 7750,
-      bahrain: 7950,
-      silverstone: 8250,
-      monza: 8150,
+      monaco: 11800,
+      interlagos: 12400,
+      bahrain: 12700,
+      silverstone: 13200,
+      monza: 13000,
     };
-    return f3Lengths[circuitKey] ?? 7850;
+    return f3Lengths[circuitKey] ?? 12500;
   }
   if (category === 'f2') {
     const f2Lengths: Record<string, number> = {
-      monaco: 7750,
-      canada: 7900,
-      interlagos: 8100,
-      bahrain: 8300,
-      austin: 8400,
-      monza: 8500,
-      silverstone: 8600,
-      spa: 8800,
+      monaco: 12400,
+      canada: 12700,
+      interlagos: 13000,
+      bahrain: 13300,
+      austin: 13500,
+      monza: 13650,
+      silverstone: 13850,
+      spa: 14200,
     };
-    return f2Lengths[circuitKey] ?? 8250;
+    return f2Lengths[circuitKey] ?? 13200;
   }
   const f1Lengths: Record<string, number> = {
-    monaco: 8750,
-    canada: 8950,
-    interlagos: 9250,
-    abudhabi: 9500,
-    singapore: 9600,
-    bahrain: 9650,
-    austin: 9750,
-    suzuka: 10000,
-    monza: 10100,
-    silverstone: 10250,
-    spa: 10800,
+    monaco: 14000,
+    canada: 14350,
+    interlagos: 14850,
+    abudhabi: 15250,
+    singapore: 15400,
+    bahrain: 15500,
+    austin: 15650,
+    suzuka: 16100,
+    monza: 16250,
+    silverstone: 16500,
+    spa: 17400,
   };
-  return f1Lengths[circuitKey] ?? 9600;
+  return f1Lengths[circuitKey] ?? 15400;
 }
 
 type CircuitTheme = 'grass' | 'desert' | 'street';
@@ -668,6 +669,9 @@ interface BuiltTrackData {
   carSafeWid: number;
   finishLineIdx: number;
   finishLineT: number;
+  gridLeadDist: number;
+  gridStepDist: number;
+  gridLatOffset: number;
   pitSide: 1 | -1;
   pitStartIdx: number;
   pitEndIdx: number;
@@ -861,12 +865,15 @@ function buildTrackDataForCircuit(
     }));
   }
 
-  const samples: TrackSample[] = [];
+  // 1. Dense Catmull-Rom closed spline + exact uniform arc-length resampling
+  //    Guarantees equal physical distance between every sample (zero grid compression in curves!)
   const n = controlPoints.length;
+  const RAW_SAMPLES = NUM_SPLINE_SAMPLES * 2;
+  const rawPts: { x: number; y: number }[] = [];
+  const rawCumS: number[] = new Array(RAW_SAMPLES + 1).fill(0);
 
-  // 1. Sample Catmull-Rom closed spline
-  for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
-    const u = (i / NUM_SPLINE_SAMPLES) * n;
+  for (let i = 0; i < RAW_SAMPLES; i++) {
+    const u = (i / RAW_SAMPLES) * n;
     const seg = Math.floor(u) % n;
     const localT = u - Math.floor(u);
 
@@ -876,6 +883,97 @@ function buildTrackDataForCircuit(
     const p3 = controlPoints[(seg + 2) % n];
 
     const pt = catmullRom(p0, p1, p2, p3, localT);
+    rawPts.push(pt);
+    if (i > 0) {
+      rawCumS[i] = rawCumS[i - 1] + Math.hypot(pt.x - rawPts[i - 1].x, pt.y - rawPts[i - 1].y);
+    }
+  }
+  const rawTotalLen =
+    rawCumS[RAW_SAMPLES - 1] +
+    Math.hypot(rawPts[0].x - rawPts[RAW_SAMPLES - 1].x, rawPts[0].y - rawPts[RAW_SAMPLES - 1].y);
+  rawCumS[RAW_SAMPLES] = rawTotalLen;
+
+  const uniformPts: { x: number; y: number }[] = [];
+  let rawCursor = 0;
+  for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
+    const targetS = (i / NUM_SPLINE_SAMPLES) * rawTotalLen;
+    while (rawCursor < RAW_SAMPLES - 1 && rawCumS[rawCursor + 1] < targetS) {
+      rawCursor++;
+    }
+    const s0 = rawCumS[rawCursor];
+    const s1 = rawCumS[rawCursor + 1];
+    const alpha = s1 > s0 ? (targetS - s0) / (s1 - s0) : 0;
+    const pA = rawPts[rawCursor];
+    const pB = rawPts[(rawCursor + 1) % RAW_SAMPLES];
+    uniformPts.push({
+      x: pA.x + (pB.x - pA.x) * alpha,
+      y: pA.y + (pB.y - pA.y) * alpha,
+    });
+  }
+
+  // 1b. Compute local curvature on uniform spline to locate the LONGEST STRAIGHT for the 20-car starting grid
+  const tempTx = new Array<number>(NUM_SPLINE_SAMPLES);
+  const tempTy = new Array<number>(NUM_SPLINE_SAMPLES);
+  for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
+    const prev = uniformPts[(i - 1 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
+    const next = uniformPts[(i + 1) % NUM_SPLINE_SAMPLES];
+    const dx = next.x - prev.x;
+    const dy = next.y - prev.y;
+    const len = Math.hypot(dx, dy) || 1;
+    tempTx[i] = dx / len;
+    tempTy[i] = dy / len;
+  }
+  const tempCurv = new Array<number>(NUM_SPLINE_SAMPLES);
+  for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
+    const pIdx = (i - 12 + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+    const nIdx = (i + 12) % NUM_SPLINE_SAMPLES;
+    tempCurv[i] = tempTx[pIdx] * tempTy[nIdx] - tempTy[pIdx] * tempTx[nIdx];
+  }
+
+  // Spacious 20-car staggered 2x2 starting grid metrics
+  const gridLatOffset = Math.round(trackHalfWidth * 0.44);
+  const gridStepDist = Math.max(28, carSafeLen * 1.58);
+  const gridLeadDist = Math.max(38, carSafeLen * 1.95);
+  const totalGridDist = gridLeadDist + 19 * gridStepDist;
+  const gridSpanSamples = Math.ceil((totalGridDist / Math.max(200, rawTotalLen)) * NUM_SPLINE_SAMPLES);
+
+  // Pick the finish-line candidate whose entire 20-car starting grid sits on the straightest section
+  let bestStraightFinIdx = 0;
+  let bestStraightScore = Infinity;
+  for (let candFin = 0; candFin < NUM_SPLINE_SAMPLES; candFin++) {
+    let gridMaxCurv = 0;
+    let gridSumCurv = 0;
+    const winStart = -gridSpanSamples - 6;
+    const winEnd = 8;
+    const winCount = winEnd - winStart + 1;
+    for (let k = winStart; k <= winEnd; k++) {
+      const c = Math.abs(tempCurv[(candFin + k + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES]);
+      if (c > gridMaxCurv) gridMaxCurv = c;
+      gridSumCurv += c;
+    }
+    let aheadSumCurv = 0;
+    for (let k = 2; k <= 76; k += 2) {
+      aheadSumCurv += Math.abs(tempCurv[(candFin + k) % NUM_SPLINE_SAMPLES]);
+    }
+    const score =
+      gridMaxCurv * 5.0 +
+      (gridSumCurv / winCount) * 8.0 +
+      (aheadSumCurv / 38) * 1.4;
+    if (score < bestStraightScore) {
+      bestStraightScore = score;
+      bestStraightFinIdx = candFin;
+    }
+  }
+
+  // Rotate uniform spline so the optimal straight finish line lands cleanly at finishLineIdx (no index wraparound!)
+  const finishLineIdx = Math.max(92, gridSpanSamples + 24);
+  const finishLineT = finishLineIdx / NUM_SPLINE_SAMPLES;
+  const rotateShift =
+    (bestStraightFinIdx - finishLineIdx + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES;
+
+  const samples: TrackSample[] = [];
+  for (let i = 0; i < NUM_SPLINE_SAMPLES; i++) {
+    const pt = uniformPts[(i + rotateShift) % NUM_SPLINE_SAMPLES];
     samples.push({
       x: pt.x,
       y: pt.y,
@@ -923,10 +1021,10 @@ function buildTrackDataForCircuit(
   const totalTrackLength =
     accumDist + Math.hypot(samples[0].x - samples[NUM_SPLINE_SAMPLES - 1].x, samples[0].y - samples[NUM_SPLINE_SAMPLES - 1].y);
 
-  // Test midpoint of main straight against polygon centroid to guarantee outward/inward normal orientation
+  // Test finish line on main straight against polygon centroid to guarantee outward/inward normal orientation
   const centerX = (minX + maxX) * 0.5;
   const centerY = (minY + maxY) * 0.5;
-  const straightTest = samples[40];
+  const straightTest = samples[finishLineIdx];
   const dotOut = (straightTest.x - centerX) * straightTest.nx + (straightTest.y - centerY) * straightTest.ny;
   const outwardSide: 1 | -1 = dotOut >= 0 ? 1 : -1;
   const inwardSide: 1 | -1 = outwardSide === 1 ? -1 : 1;
@@ -1064,9 +1162,7 @@ function buildTrackDataForCircuit(
     samples[i].idealSpeed = Math.max(TIGHT_CORNER_MIN_SPEED, Math.min(MAX_TRACK_SPEED, sum / 9));
   }
 
-  // Finish line anchor (also used as t=0 anchor for cumTime)
-  const finishLineIdx = 24;
-  const finishLineT = finishLineIdx / NUM_SPLINE_SAMPLES;
+  // Finish line anchor (already placed on the longest straight above; used as t=0 anchor for cumTime)
 
   // 5b. Precompute normalized cumulative time table (dt = segmentLength / idealSpeed)
   //     and straight-only overtaking progress table (cumStraight advances ONLY on straights!)
@@ -1157,11 +1253,14 @@ function buildTrackDataForCircuit(
   // 7. Build Circuit-Specific 3D Track Props (Gantry, Pit Lane/Wall/Garages, Tower, Jumbotron, Grandstands, Barriers, Trees, Skyline)
   const props: TrackProp[] = [];
 
+  const pitStartIdx = finishLineIdx + 2;
+  const pitEndIdx = Math.min(NUM_SPLINE_SAMPLES - 30, pitStartIdx + 92);
+
   // Determine Pit Side: prefer inwardSide along main straight if clear, else outwardSide
   const checkPitClearance = (side: 1 | -1) => {
     let ok = 0;
-    for (let idx = 6; idx <= 116; idx += 14) {
-      const s = samples[idx % NUM_SPLINE_SAMPLES];
+    for (let idx = pitStartIdx - 12; idx <= pitEndIdx + 6; idx += 14) {
+      const s = samples[(idx + NUM_SPLINE_SAMPLES) % NUM_SPLINE_SAMPLES];
       const wx = s.x + s.nx * side * (trackHalfWidth + 60);
       const wy = s.y + s.ny * side * (trackHalfWidth + 60);
       if (getMinDistToTrackCenter(wx, wy) > trackHalfWidth + 32) ok++;
@@ -1171,9 +1270,6 @@ function buildTrackDataForCircuit(
   const pitSide: 1 | -1 =
     checkPitClearance(inwardSide) >= checkPitClearance(outwardSide) ? inwardSide : outwardSide;
   const standMainSide: 1 | -1 = pitSide === 1 ? -1 : 1;
-
-  const pitStartIdx = 26;
-  const pitEndIdx = 118;
 
   // Resolve the 10 teams of the active category so EVERY team gets its own dedicated Pit Garage & Pit Box!
   const categoryTeams = teams.filter((t) => t.category === category);
@@ -1285,7 +1381,7 @@ function buildTrackDataForCircuit(
   }
 
   // 7.5 Jumbotron Screen along Sector 1/2
-  for (let probe = 150; probe < 420; probe += 28) {
+  for (let probe = pitEndIdx + 32; probe < pitEndIdx + 300; probe += 28) {
     const s = samples[probe % NUM_SPLINE_SAMPLES];
     const wx = s.x + s.nx * outwardSide * (trackHalfWidth + 48);
     const wy = s.y + s.ny * outwardSide * (trackHalfWidth + 48);
@@ -1341,13 +1437,13 @@ function buildTrackDataForCircuit(
     return true;
   };
 
-  // Main Straight Grandstands opposite the Pit Lane
-  for (let k = 0; k < 4; k++) {
-    tryPlaceGrandstand(pitStartIdx + 6 + k * 24, standMainSide, roofPalette[0]);
+  // Main Straight Grandstands opposite the Pit Lane & along the 20-car starting grid
+  for (let k = -2; k < 4; k++) {
+    tryPlaceGrandstand(finishLineIdx + k * 24, standMainSide, roofPalette[0]);
   }
   // Additional Grandstands distributed cleanly around the circuit's straights & wide corners
   let standGroup = 1;
-  for (let baseIdx = 130; baseIdx < NUM_SPLINE_SAMPLES - 60; baseIdx += 110) {
+  for (let baseIdx = pitEndIdx + 28; baseIdx < NUM_SPLINE_SAMPLES - 45; baseIdx += 110) {
     if (Math.abs(samples[baseIdx].curvature) < 0.28) {
       const col = roofPalette[standGroup % roofPalette.length];
       const placed1 = tryPlaceGrandstand(baseIdx, outwardSide, col);
@@ -1536,6 +1632,9 @@ function buildTrackDataForCircuit(
     carSafeWid,
     finishLineIdx,
     finishLineT,
+    gridLeadDist,
+    gridStepDist,
+    gridLatOffset,
     pitSide,
     pitStartIdx,
     pitEndIdx,
@@ -2344,6 +2443,7 @@ export const IsometricRaceCanvas = React.memo(
       fullscreenMode = false,
       startLineStage = 'none',
       redLightsCount = 0,
+      preferredDriverName,
     },
     ref
   ) {
@@ -2358,9 +2458,13 @@ export const IsometricRaceCanvas = React.memo(
     }>({ asphalt: null, wetAsphalt: null, gravel: null });
 
     const playerDriverName = useMemo(() => {
+      if (preferredDriverName) {
+        const preferred = racePositions.find((c) => c.driverName === preferredDriverName);
+        if (preferred) return preferred.driverName;
+      }
       const p = racePositions.find((c) => c.isPlayer);
       return p ? p.driverName : racePositions[0]?.driverName || '';
-    }, [racePositions]);
+    }, [racePositions, preferredDriverName]);
 
     const [focusedDriverName, setFocusedDriverName] = useState<string>(playerDriverName);
     const [zoomIdx, setZoomIdx] = useState<number>(1); // Default MÉDIO (1.15)
@@ -2371,10 +2475,20 @@ export const IsometricRaceCanvas = React.memo(
     zoomIdxRef.current = zoomIdx;
 
     useEffect(() => {
+      if (!preferredDriverName) return;
+      const exists = racePositions.some((c) => c.driverName === preferredDriverName);
+      if (exists) {
+        focusedDriverRef.current = preferredDriverName;
+        setFocusedDriverName(preferredDriverName);
+      }
+    }, [preferredDriverName]);
+
+    useEffect(() => {
       if (cameraTarget === 'leader') {
         const leader = racePositions.find((c) => c.pos === 1) || racePositions[0];
         if (leader) setFocusedDriverName(leader.driverName);
       } else if (playerDriverName) {
+        focusedDriverRef.current = playerDriverName;
         setFocusedDriverName(playerDriverName);
       }
     }, [cameraTarget, playerDriverName]);
@@ -2383,6 +2497,7 @@ export const IsometricRaceCanvas = React.memo(
       if (!playerDriverName) return;
       const exists = racePositions.some((c) => c.driverName === focusedDriverName);
       if (!focusedDriverName || !exists) {
+        focusedDriverRef.current = playerDriverName;
         setFocusedDriverName(playerDriverName);
       }
     }, [playerDriverName, racePositions, focusedDriverName]);
@@ -2531,6 +2646,9 @@ export const IsometricRaceCanvas = React.memo(
         carSafeWid,
         finishLineIdx,
         finishLineT,
+        gridLeadDist,
+        gridStepDist,
+        gridLatOffset,
         pitSide,
         pitStartIdx,
         pitEndIdx,
@@ -2895,7 +3013,7 @@ export const IsometricRaceCanvas = React.memo(
       // Under Safety Car, keep non-pit cars in a clean single-file train behind the SC
       // instead of bunching 4-wide when intervals drop to 0.25s (< 1 visual car length)
       if (flagState === 'sc') {
-        const minScSpacingTime = (carSafeLen * 1.55) / Math.max(1, totalTrackLength);
+        const minScSpacingTime = (carSafeLen * 1.95) / Math.max(1, totalTrackLength);
         let prevOffset = -Infinity;
         for (let i = 0; i < sortedByOffset.length; i++) {
           const entry = sortedByOffset[i];
@@ -2911,8 +3029,6 @@ export const IsometricRaceCanvas = React.memo(
 
       const pitStartT = pitStartIdx / NUM_SPLINE_SAMPLES;
       const pitEndT = pitEndIdx / NUM_SPLINE_SAMPLES;
-      const gridLatOffset = Math.round(trackHalfWidth * 0.28);
-      const gridStepDist = Math.max(16, carSafeLen * 0.82);
 
       for (let i = 0; i < preCars.length; i++) {
         const {
@@ -2927,18 +3043,23 @@ export const IsometricRaceCanvas = React.memo(
           hasCrossedFinish = false,
         } = preCars[i];
 
-        const gridIdx = Math.max(0, (car.startGridPos || car.pos) - 1);
+        const gridIdx = Math.max(0, Math.min(19, (car.startGridPos || car.pos) - 1));
         const gridSlotT =
-          (((finishLineT - 0.008 - (gridIdx * gridStepDist) / totalTrackLength) % 1) + 1) % 1;
+          (((finishLineT - (gridLeadDist + gridIdx * gridStepDist) / totalTrackLength) % 1) + 1) % 1;
         const gridSlotLane = gridIdx % 2 === 0 ? -gridLatOffset : gridLatOffset;
 
+        const isParkedOnStartGrid =
+          activeStartStage === 'grid_intro' ||
+          activeStartStage === 'lights_count' ||
+          (curLap === 0 && lapProgress <= 0.0005);
+
         let t = rawT;
-        if (curLap === 0) {
-          // Pre-race starting grid formation: all 20 cars parked in their exact 2x2 grid slots
+        if (isParkedOnStartGrid) {
+          // Pre-race starting grid formation: all 20 cars parked cleanly inside their 20 staggered grid boxes
           t = gridSlotT;
-        } else if (curLap === 1 && lapProgress < 0.048) {
+        } else if (curLap <= 1 && lapProgress < 0.062) {
           // Smooth launch directly out of each car's 2x2 grid slot across the start line
-          const u = Math.max(0, Math.min(1, lapProgress / 0.048));
+          const u = Math.max(0, Math.min(1, lapProgress / 0.062));
           const sm = u * u * (3 - 2 * u);
           const d = signedTrackDelta(gridSlotT, rawT);
           t = (((gridSlotT + d * sm) % 1) + 1) % 1;
@@ -2950,7 +3071,9 @@ export const IsometricRaceCanvas = React.memo(
         const primary = colorsMap.get(car.teamId) || (car.isPlayer ? '#ec4899' : '#2563eb');
         const livery = getTeamLiveryPalette(primary, car.teamId);
         const tireColor = TIRE_RING_COLORS[car.tireCompound] || '#eab308';
-        const helmet = car.isPlayer
+        const helmet = car.helmetColor
+          ? car.helmetColor
+          : car.isPlayer
           ? playerHelmet
           : RIVAL_HELMET_PALETTE[h % RIVAL_HELMET_PALETTE.length];
         const livePos = rankMap.get(car.driverName) ?? car.pos;
@@ -3018,7 +3141,7 @@ export const IsometricRaceCanvas = React.memo(
         let desiredLane = lookAheadSample.idealLane;
         let maxLaneClamp = maxLaneOffset;
 
-        if (curLap === 0) {
+        if (isParkedOnStartGrid) {
           desiredLane = gridSlotLane;
           st.targetLane = gridSlotLane;
           st.laneOffset = gridSlotLane;
@@ -3067,13 +3190,13 @@ export const IsometricRaceCanvas = React.memo(
           }
         }
 
-        if (curLap === 1 && lapProgress < 0.048) {
-          const u = Math.max(0, Math.min(1, lapProgress / 0.048));
+        if (!isParkedOnStartGrid && curLap <= 1 && lapProgress < 0.062) {
+          const u = Math.max(0, Math.min(1, lapProgress / 0.062));
           const sm = u * u * (3 - 2 * u);
           desiredLane = gridSlotLane + (desiredLane - gridSlotLane) * sm;
         }
 
-        if (curLap !== 0 && !(car.inPit && pitPhase !== 'none' && pitExactLane !== null)) {
+        if (!isParkedOnStartGrid && !(car.inPit && pitPhase !== 'none' && pitExactLane !== null)) {
           st.targetLane = Math.max(-maxLaneClamp, Math.min(maxLaneClamp, desiredLane));
 
           // 2nd-Order Spring-Damper Lateral Motion
@@ -3094,7 +3217,7 @@ export const IsometricRaceCanvas = React.memo(
         activeList.push(st);
       }
 
-      // Hard anti-contact lateral separation pass so cars never overlap
+      // Hard anti-contact lateral separation pass so cars maintain clean spacing and never overlap
       for (let pass = 0; pass < 2; pass++) {
         for (let i = 0; i < activeList.length; i++) {
           for (let j = i + 1; j < activeList.length; j++) {
@@ -3105,8 +3228,10 @@ export const IsometricRaceCanvas = React.memo(
             const absLong = Math.abs(dLong);
             const dLat = b.laneOffset - a.laneOffset;
             const absLat = Math.abs(dLat);
-            if (absLong < carSafeLen && absLat < carSafeWid) {
-              const push = (carSafeWid - absLat) * 0.55;
+            const safeL = carSafeLen * 1.15;
+            const safeW = carSafeWid * 1.18;
+            if (absLong < safeL && absLat < safeW) {
+              const push = (safeW - absLat) * 0.58;
               const dir = dLat >= 0 ? 1 : -1;
               a.laneOffset = Math.max(-maxLaneOffset, Math.min(maxLaneOffset, a.laneOffset - dir * push));
               b.laneOffset = Math.max(-maxLaneOffset, Math.min(maxLaneOffset, b.laneOffset + dir * push));
@@ -3712,26 +3837,60 @@ export const IsometricRaceCanvas = React.memo(
         ctx.fill();
       }
 
-      // 4.9 Starting Grid White Brackets (All 20 Grid Slots in 2x2 Staggered Formation)
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)';
-      ctx.lineWidth = Math.max(1, 1.8 * zoom);
+      // 4.9 Starting Grid White FIA Brackets (All 20 Spacious Grid Slots in Staggered 2x2 Formation on Main Straight)
+      const boxFront = Math.max(9.5, carSafeLen * 0.54);
+      const boxBack = -Math.max(4.5, carSafeLen * 0.22);
+      const boxHalfW = Math.max(6.2, carSafeWid * 0.62);
       for (let g = 0; g < 20; g++) {
-        const gt = finishLineT - 0.008 - (g * gridStepDist) / totalTrackLength;
+        const gt =
+          (((finishLineT - (gridLeadDist + g * gridStepDist) / totalTrackLength) % 1) + 1) % 1;
         const s = getSampleAtT(samples, gt);
         const lat = g % 2 === 0 ? -gridLatOffset : gridLatOffset;
         const bx = s.x + s.nx * lat;
         const by = s.y + s.ny * lat;
 
-        const fl = toScreen(bx + s.tx * 7 - s.nx * 5.5, by + s.ty * 7 - s.ny * 5.5);
-        const fr = toScreen(bx + s.tx * 7 + s.nx * 5.5, by + s.ty * 7 + s.ny * 5.5);
-        const bl = toScreen(bx + s.tx * 1 - s.nx * 5.5, by + s.ty * 1 - s.ny * 5.5);
-        const br = toScreen(bx + s.tx * 1 + s.nx * 5.5, by + s.ty * 1 + s.ny * 5.5);
+        const fl = toScreen(bx + s.tx * boxFront - s.nx * boxHalfW, by + s.ty * boxFront - s.ny * boxHalfW);
+        const fr = toScreen(bx + s.tx * boxFront + s.nx * boxHalfW, by + s.ty * boxFront + s.ny * boxHalfW);
+        const bl = toScreen(bx + s.tx * boxBack - s.nx * boxHalfW, by + s.ty * boxBack - s.ny * boxHalfW);
+        const br = toScreen(bx + s.tx * boxBack + s.nx * boxHalfW, by + s.ty * boxBack + s.ny * boxHalfW);
+
+        // Crisp white FIA starting box bracket
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.88)';
+        ctx.lineWidth = Math.max(1.2, 2.0 * zoom);
         ctx.beginPath();
         ctx.moveTo(bl.x, bl.y);
         ctx.lineTo(fl.x, fl.y);
         ctx.lineTo(fr.x, fr.y);
         ctx.lineTo(br.x, br.y);
         ctx.stroke();
+
+        // Yellow FIA front-axle reference line across each of the 20 grid slots
+        const yfL = toScreen(
+          bx + s.tx * (boxFront - 2.6) - s.nx * (boxHalfW - 0.8),
+          by + s.ty * (boxFront - 2.6) - s.ny * (boxHalfW - 0.8)
+        );
+        const yfR = toScreen(
+          bx + s.tx * (boxFront - 2.6) + s.nx * (boxHalfW - 0.8),
+          by + s.ty * (boxFront - 2.6) + s.ny * (boxHalfW - 0.8)
+        );
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.78)';
+        ctx.lineWidth = Math.max(1, 1.5 * zoom);
+        ctx.beginPath();
+        ctx.moveTo(yfL.x, yfL.y);
+        ctx.lineTo(yfR.x, yfR.y);
+        ctx.stroke();
+
+        // Subtle painted grid position number (1..20) behind each box
+        if (zoom >= 0.8) {
+          const numPos = toScreen(bx + s.tx * (boxBack - 4.2), by + s.ty * (boxBack - 4.2));
+          ctx.save();
+          ctx.font = `700 ${Math.max(7, Math.round(7.5 * zoom))}px ui-monospace, monospace`;
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.48)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${g + 1}`, numPos.x, numPos.y);
+          ctx.restore();
+        }
       }
 
       // 4.10 Checkered 2x10 Start/Finish Line
@@ -4816,39 +4975,7 @@ export const IsometricRaceCanvas = React.memo(
             frameIdx
           );
 
-          // Nighttime car headlight / track-illumination cones projecting forward on the asphalt
-          if (isNight && !car.dnf) {
-            const cosY = Math.cos(car.yaw);
-            const sinY = Math.sin(car.yaw);
-            const nose = toScreen(car.wx + cosY * 7.5, car.wy + sinY * 7.5, 1.5);
-            const beamLen = item.isSafetyCar ? 48 : activeCategory === 'kart' ? 38 : 30;
-            const beamSpread = item.isSafetyCar ? 15 : 11;
-            const tipL = toScreen(
-              car.wx + cosY * beamLen - sinY * beamSpread,
-              car.wy + sinY * beamLen + cosY * beamSpread,
-              0
-            );
-            const tipR = toScreen(
-              car.wx + cosY * beamLen + sinY * beamSpread,
-              car.wy + sinY * beamLen - cosY * beamSpread,
-              0
-            );
-            const tipMid = toScreen(car.wx + cosY * beamLen, car.wy + sinY * beamLen, 0);
-
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-            const hlGrad = ctx.createLinearGradient(nose.x, nose.y, tipMid.x, tipMid.y);
-            hlGrad.addColorStop(0, item.isSafetyCar ? 'rgba(255, 252, 220, 0.52)' : 'rgba(255, 250, 224, 0.34)');
-            hlGrad.addColorStop(1, 'rgba(255, 250, 224, 0)');
-            ctx.fillStyle = hlGrad;
-            ctx.beginPath();
-            ctx.moveTo(nose.x, nose.y);
-            ctx.lineTo(tipL.x, tipL.y);
-            ctx.lineTo(tipR.x, tipR.y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-          }
+          // Race cars (F1/F2/F3/Kart) do not have headlights; night tracks are illuminated by circuit floodlights.
 
           const drawSize = SPRITE_SIZE * CAR_RENDER_SCALE * zoom;
           // Lift car slightly on pneumatic jacks while stopped in the pit box changing tires!
@@ -5226,8 +5353,12 @@ export const IsometricRaceCanvas = React.memo(
         : { icon: '☀️', label: 'TARDE', colorClass: 'text-sky-200 border-sky-400/35' };
 
     const playerRow = useMemo(() => {
+      if (playerDriverName) {
+        const match = sortedLeaderboard.find((c) => c.driverName === playerDriverName);
+        if (match) return match;
+      }
       return sortedLeaderboard.find((c) => c.isPlayer) || null;
-    }, [sortedLeaderboard]);
+    }, [sortedLeaderboard, playerDriverName]);
 
     const playerTeamColor = playerRow
       ? teamColorMap.get(playerRow.teamId) || '#e6ff55'
