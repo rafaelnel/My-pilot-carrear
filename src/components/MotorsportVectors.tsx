@@ -1414,7 +1414,7 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      style={{ minHeight: '110px', display: 'block' }}
+      style={{ display: 'block' }}
     >
       <defs>
         <marker

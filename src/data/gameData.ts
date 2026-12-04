@@ -2094,6 +2094,7 @@ export interface MarketDriverCandidate {
   baseSalaryPerSeason: number; // $M por temporada
   signingBonus: number;        // $M luvas de assinatura
   buyoutMultiplier: number;    // Multiplicador para multa rescisória
+  defaultPreference?: 'equilibrado' | 'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts';
 }
 
 export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
@@ -2485,6 +2486,49 @@ export const getDriverMarketCandidates = (
   return [...primary, ...secondary];
 };
 
+const MARKET_DEFAULT_PREFERENCE_BY_ID: Record<
+  string,
+  'equilibrado' | 'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts'
+> = {
+  mkt_kart_1: 'speed',
+  mkt_kart_2: 'overtaking',
+  mkt_kart_3: 'equilibrado',
+  mkt_kart_4: 'starts',
+  mkt_kart_5: 'defense',
+  mkt_kart_6: 'consistency',
+  mkt_f3_1: 'speed',
+  mkt_f3_2: 'consistency',
+  mkt_f3_3: 'starts',
+  mkt_f3_4: 'defense',
+  mkt_f3_5: 'overtaking',
+  mkt_f3_6: 'equilibrado',
+  mkt_f2_1: 'equilibrado',
+  mkt_f2_2: 'overtaking',
+  mkt_f2_3: 'consistency',
+  mkt_f2_4: 'speed',
+  mkt_f2_5: 'starts',
+  mkt_f2_6: 'defense',
+  mkt_f1_1: 'overtaking',
+  mkt_f1_2: 'speed',
+  mkt_f1_3: 'defense',
+  mkt_f1_4: 'equilibrado',
+  mkt_f1_5: 'consistency',
+  mkt_f1_6: 'starts',
+};
+
+export const getCandidateDefaultPreference = (
+  candidate: MarketDriverCandidate
+): 'equilibrado' | 'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts' => {
+  if (candidate.defaultPreference) return candidate.defaultPreference;
+  if (MARKET_DEFAULT_PREFERENCE_BY_ID[candidate.id]) {
+    return MARKET_DEFAULT_PREFERENCE_BY_ID[candidate.id];
+  }
+  const attrKeys: (keyof DriverAttributes)[] = ['speed', 'overtaking', 'defense', 'consistency', 'starts'];
+  const avgAttr = attrKeys.reduce((acc, k) => acc + candidate.attributes[k], 0) / 5;
+  const strongestKey = [...attrKeys].sort((a, b) => candidate.attributes[b] - candidate.attributes[a])[0];
+  return candidate.attributes[strongestKey] >= avgAttr + 2 ? strongestKey : 'equilibrado';
+};
+
 export const buildContractFromCandidate = (
   candidate: MarketDriverCandidate,
   years: 1 | 2 | 3,
@@ -2494,12 +2538,7 @@ export const buildContractFromCandidate = (
   const yearMult = years === 1 ? 1.05 : years === 2 ? 1.0 : 0.94;
   const salaryPerSeason = Number((candidate.baseSalaryPerSeason * yearMult).toFixed(2));
   const buyoutFee = Number((salaryPerSeason * years * candidate.buyoutMultiplier * 0.65).toFixed(2));
-  // Infer natural preference from candidate's strongest trait if clearly ahead, else equilibrado
-  const attrKeys: (keyof DriverAttributes)[] = ['speed', 'overtaking', 'defense', 'consistency', 'starts'];
-  const avgAttr = attrKeys.reduce((acc, k) => acc + candidate.attributes[k], 0) / 5;
-  const strongestKey = [...attrKeys].sort((a, b) => candidate.attributes[b] - candidate.attributes[a])[0];
-  const initialPreference =
-    candidate.attributes[strongestKey] >= avgAttr + 2 ? strongestKey : 'equilibrado';
+  const initialPreference = getCandidateDefaultPreference(candidate);
   return {
     id: `${candidate.id}_${currentSeason}_${Math.floor(Math.random() * 999)}`,
     name: candidate.name,

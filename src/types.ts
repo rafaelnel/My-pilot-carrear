@@ -317,6 +317,7 @@ export interface LiveRaceCar {
   statusTag?: string;       // e.g. '⬆️ +1', '🔧 BOX', '🛡️ DEF'
   dnf?: boolean;
   dnfReason?: 'Acidente (Derrapagem)' | 'Acidente (Ultrapassagem)' | 'Falha no Motor';
+  dnfDetail?: string;
   willFailEngineLap?: number;
   aggressiveRainLaps?: number;
   tireTempC?: number;

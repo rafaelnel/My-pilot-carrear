@@ -6,7 +6,7 @@ import {
   PlusCircle, Trash2, Palette, Wrench, Shield, Flame, AlertTriangle, History, FastForward,
   Target, CheckCircle2, CloudRain, Cloud, Sun, Briefcase, Radio, Headphones, DollarSign, Sparkles, Flag, ChevronUp, ChevronDown,
   Crown, Gift, Lock, Check, Save, LogOut, Settings, Swords, TrendingUp, ShieldAlert, Volume2, VolumeX, HelpCircle,
-  Home, Video, X
+  Home, Video, X, Eye
 } from 'lucide-react';
 import { 
   Driver, Track, DriverStanding, ConstructorStanding, RaceEvent, 
@@ -298,6 +298,23 @@ export default function App() {
   const [tireTempC2, setTireTempC2] = useState<number>(92);
   const tireTempC2Ref = useRef<number>(92);
   const skipToFinishRef = useRef<boolean>(false);
+  const racePausedForDnfRef = useRef<boolean>(false);
+  const [playerDnfModal, setPlayerDnfModal] = useState<{
+    driverName: string;
+    carSlot?: 1 | 2;
+    lap: number;
+    totalLaps: number;
+    positionBeforeDnf: number;
+    dnfType: 'engine' | 'skid_solo' | 'skid_collision' | 'overtake_collision';
+    badgeLabel: string;
+    title: string;
+    description: string;
+    otherDriverName?: string;
+    secondaryDnfSummary?: string;
+    allPlayerCarsDnf: boolean;
+    survivingCarSlot?: 1 | 2;
+    survivingDriverName?: string;
+  } | null>(null);
   const [trackFlagState, setTrackFlagState] = useState<TrackFlagState>('green');
   const trackFlagStateRef = useRef<TrackFlagState>('green');
   const [scLapsRemaining, setScLapsRemaining] = useState<number>(0);
@@ -306,6 +323,20 @@ export default function App() {
     text: string;
     variant: 'info' | 'warning' | 'box' | 'sc';
   } | null>(null);
+
+  const handleDnfFastSimulateRest = useCallback(() => {
+    skipToFinishRef.current = true;
+    racePausedForDnfRef.current = false;
+    setPlayerDnfModal(null);
+  }, []);
+
+  const handleDnfContinueWatching = useCallback(() => {
+    if (playerDnfModal?.survivingCarSlot) {
+      setActiveControlledCarSlot(playerDnfModal.survivingCarSlot);
+    }
+    racePausedForDnfRef.current = false;
+    setPlayerDnfModal(null);
+  }, [playerDnfModal]);
 
   useEffect(() => {
     activeControlledCarSlotRef.current = activeControlledCarSlot;
@@ -1652,7 +1683,7 @@ export default function App() {
       case 'defense':
         return 'Defesa';
       case 'consistency':
-        return 'Controle';
+        return 'Condução';
       case 'starts':
         return 'Largada';
       default:
@@ -1738,36 +1769,6 @@ export default function App() {
       .map(([k, v]) => `${attrLabels[k]} +${v}`);
 
     return { nextAttrs, remainingXp, grewAttributes };
-  };
-
-  const handleUpdateTeamDriverPreference = (slotIndex: 0 | 1, pref: AttributePreference) => {
-    if (!driver || !driver.customTeam) return;
-    const targetDriver = driver.customTeam.hiredDrivers[slotIndex];
-    if (!targetDriver) return;
-
-    const updatedDriver: TeamContractDriver = {
-      ...targetDriver,
-      attributePreference: pref,
-    };
-    const nextHired: [TeamContractDriver, TeamContractDriver] =
-      slotIndex === 0
-        ? [updatedDriver, driver.customTeam.hiredDrivers[1]]
-        : [driver.customTeam.hiredDrivers[0], updatedDriver];
-
-    updateActiveDriver(prev => {
-      if (!prev.customTeam) return prev;
-      return {
-        ...prev,
-        customTeam: {
-          ...prev.customTeam,
-          hiredDrivers: nextHired,
-        },
-      };
-    });
-
-    triggerSaveToast(
-      `🎯 Preferência de XP de ${targetDriver.name} definida para ${getAttributePreferenceLabel(pref)}!`
-    );
   };
 
   const handleUpdateSoloDriverPreference = (pref: AttributePreference) => {
@@ -2281,6 +2282,8 @@ export default function App() {
     setForcePitNextLap2(false);
     forcePit2Ref.current = false;
     skipToFinishRef.current = isQuickSim;
+    racePausedForDnfRef.current = false;
+    setPlayerDnfModal(null);
 
     // Reset Modo Profissional ERS Boost, Tire Temperature & Track Flag states for Car #1 and Car #2
     setErsBattery(100);
@@ -2861,6 +2864,15 @@ export default function App() {
 
         let incidentOccurredThisLap = false;
         let dnfOccurredThisLap = false;
+        const newPlayerDnfsThisLap: Array<{
+          car: LiveRaceCar;
+          positionBeforeDnf: number;
+          dnfType: 'engine' | 'skid_solo' | 'skid_collision' | 'overtake_collision';
+          badgeLabel: string;
+          title: string;
+          description: string;
+          otherDriverName?: string;
+        }> = [];
         let aiScPitCountThisLap = 0;
         let aiErsAttackCountThisLap = 0;
         const playerCurrentCar = cars.find(c => c.isPlayer);
@@ -2909,8 +2921,10 @@ export default function App() {
 
           // MODO ESTRATÉGICO / PROFISSIONAL: 1% de chance por carro na corrida de sofrer Falha no Motor
           if (isStrategicMode && car.willFailEngineLap && lap === car.willFailEngineLap) {
+            const posBefore = car.pos;
             car.dnf = true;
             car.dnfReason = 'Falha no Motor';
+            car.dnfDetail = `O motor de ${car.driverName} estourou na volta ${lap} causando abandono imediato.`;
             car.statusTag = '🔥 MOTOR (DNF)';
             car.lastLapTime = 'ABANDONO';
             car.cumulativeTime = 900000 - lap * 100 + car.pos;
@@ -2923,6 +2937,16 @@ export default function App() {
               isPlayerInvolved: car.isPlayer,
               intensity: 'extreme'
             });
+            if (car.isPlayer) {
+              newPlayerDnfsThisLap.push({
+                car,
+                positionBeforeDnf: posBefore,
+                dnfType: 'engine',
+                badgeLabel: 'FALHA MECÂNICA · MOTOR',
+                title: 'FALHA NO MOTOR',
+                description: `O motor de ${car.driverName} estourou na volta ${lap} enquanto ocupava a P${posBefore}. Sem potência para retornar aos boxes, o carro precisou abandonar a prova imediatamente.`,
+              });
+            }
             return;
           }
 
@@ -3452,6 +3476,37 @@ export default function App() {
           const outcomeRoll = Math.random();
           const involvesPlayer = carA.isPlayer || carB.isPlayer;
           incidentOccurredThisLap = true;
+          const isOvertakeCrash = dnfReasonType === 'Acidente (Ultrapassagem)';
+          const crashDnfType: 'skid_collision' | 'overtake_collision' = isOvertakeCrash
+            ? 'overtake_collision'
+            : 'skid_collision';
+          const crashBadgeLabel = isOvertakeCrash
+            ? 'ACIDENTE · ULTRAPASSAGEM'
+            : 'ACIDENTE · DERRAPAGEM';
+          const crashTitle = isOvertakeCrash
+            ? 'BATIDA EM ULTRAPASSAGEM'
+            : 'ENVOLVIDO EM ACIDENTE POR DERRAPAGEM';
+
+          const recordPlayerCollisionDnf = (
+            retiredCar: LiveRaceCar,
+            otherCar: LiveRaceCar,
+            bothRetired: boolean
+          ) => {
+            if (!retiredCar.isPlayer) return;
+            const detailText = bothRetired
+              ? `${retiredCar.driverName} se envolveu em uma colisão forte com ${otherCar.driverName} (${incidentReasonLabel}) na volta ${lap}. Ambos os carros ficaram danificados e abandonaram a corrida.`
+              : `${retiredCar.driverName} se envolveu em um acidente com ${otherCar.driverName} (${incidentReasonLabel}) na volta ${lap}. ${retiredCar.driverName} sofreu danos irreparáveis e abandonou, enquanto ${otherCar.driverName} conseguiu seguir na pista.`;
+            retiredCar.dnfDetail = detailText;
+            newPlayerDnfsThisLap.push({
+              car: retiredCar,
+              positionBeforeDnf: retiredCar.prevPos || retiredCar.pos,
+              dnfType: crashDnfType,
+              badgeLabel: crashBadgeLabel,
+              title: crashTitle,
+              description: detailText,
+              otherDriverName: otherCar.driverName,
+            });
+          };
 
           if (outcomeRoll < 0.50) {
             // 50%: Both cars retire from the race
@@ -3468,6 +3523,9 @@ export default function App() {
             carB.lastLapTime = 'ABANDONO';
             carB.cumulativeTime = 900000 - lap * 100 + carB.prevPos + 0.1;
 
+            recordPlayerCollisionDnf(carA, carB, true);
+            recordPlayerCollisionDnf(carB, carA, true);
+
             lapEvents.push({
               lap,
               description: `💥 ACIDENTE ENTRE DOIS CARROS! ${carA.driverName} e ${carB.driverName} colidiram (${incidentReasonLabel}) e os dois saíram da corrida!`,
@@ -3483,6 +3541,8 @@ export default function App() {
             carA.statusTag = '💥 ACIDENTE (DNF)';
             carA.lastLapTime = 'ABANDONO';
             carA.cumulativeTime = 900000 - lap * 100 + carA.prevPos;
+
+            recordPlayerCollisionDnf(carA, carB, false);
 
             carB.cumulativeTime = Number(((carB.cumulativeTime || 0) + 3.2).toFixed(3));
             carB.statusTag = '⚠️ TOQUE (SEGUIU)';
@@ -3502,6 +3562,8 @@ export default function App() {
             carB.statusTag = '💥 ACIDENTE (DNF)';
             carB.lastLapTime = 'ABANDONO';
             carB.cumulativeTime = 900000 - lap * 100 + carB.prevPos;
+
+            recordPlayerCollisionDnf(carB, carA, false);
 
             carA.cumulativeTime = Number(((carA.cumulativeTime || 0) + 3.2).toFixed(3));
             carA.statusTag = '⚠️ TOQUE (SEGUIU)';
@@ -3630,6 +3692,7 @@ export default function App() {
                 dnfOccurredThisLap = true;
                 car.dnf = true;
                 car.dnfReason = 'Acidente (Derrapagem)';
+                car.dnfDetail = `${car.driverName} perdeu o controle por ${causeText}, derrapou e bateu na barreira na volta ${lap}.`;
                 car.statusTag = '💥 ACIDENTE (DNF)';
                 car.lastLapTime = 'ABANDONO';
                 car.cumulativeTime = 900000 - lap * 100 + car.prevPos;
@@ -3640,6 +3703,16 @@ export default function App() {
                   isPlayerInvolved: car.isPlayer,
                   intensity: 'extreme'
                 });
+                if (car.isPlayer) {
+                  newPlayerDnfsThisLap.push({
+                    car,
+                    positionBeforeDnf: car.prevPos || car.pos,
+                    dnfType: 'skid_solo',
+                    badgeLabel: 'DERRAPAGEM · BARREIRA',
+                    title: 'DERRAPOU E BATEU NA BARREIRA',
+                    description: `${car.driverName} perdeu a traseira por ${causeText}, derrapou forte e bateu na barreira na volta ${lap}, encerrando sua corrida imediatamente.`,
+                  });
+                }
                 return;
               }
 
@@ -3949,7 +4022,43 @@ export default function App() {
         lapProgressRef.current = startProgress;
         lapProgressListenerRef.current?.(startProgress);
 
-        // If player clicked "Simular até o Fim" in Modo Rápido, resolve remaining laps immediately!
+        // If any player car retired (DNF) on this lap during a live race, pause and open the DNF modal
+        // so the player sees the exact failure cause and can choose to Fast Simulate Remaining or Continue Watching.
+        let dnfEventsCommittedEarly = false;
+        if (newPlayerDnfsThisLap.length > 0 && !skipToFinishRef.current) {
+          const primaryDnf = newPlayerDnfsThisLap[0];
+          const secondaryDnf = newPlayerDnfsThisLap[1];
+          const allPlayerCars = cars.filter(c => c.isPlayer);
+          const survivingTeammate = allPlayerCars.find(c => !c.dnf);
+          const allPlayerCarsDnf = allPlayerCars.length > 0 && !survivingTeammate;
+
+          racePausedForDnfRef.current = true;
+          dnfEventsCommittedEarly = true;
+          setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
+          if (gameSettings.soundEnabled) {
+            startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
+          }
+          setPlayerDnfModal({
+            driverName: primaryDnf.car.driverName,
+            carSlot: primaryDnf.car.playerCarSlot,
+            lap,
+            totalLaps,
+            positionBeforeDnf: primaryDnf.positionBeforeDnf,
+            dnfType: primaryDnf.dnfType,
+            badgeLabel: primaryDnf.badgeLabel,
+            title: primaryDnf.title,
+            description: primaryDnf.description,
+            otherDriverName: primaryDnf.otherDriverName,
+            secondaryDnfSummary: secondaryDnf
+              ? `${secondaryDnf.car.playerCarSlot ? `Carro #${secondaryDnf.car.playerCarSlot} · ` : ''}${secondaryDnf.car.driverName} também abandonou (${secondaryDnf.title.toLowerCase()}).`
+              : undefined,
+            allPlayerCarsDnf,
+            survivingCarSlot: survivingTeammate?.playerCarSlot,
+            survivingDriverName: survivingTeammate?.driverName,
+          });
+        }
+
+        // If player clicked "Simular até o Fim" / Simulação Rápida, resolve remaining laps immediately!
         if (skipToFinishRef.current) {
           cars.forEach(c => {
             if (typeof (c as any)._lapTargetTireHealth === 'number') {
@@ -3973,20 +4082,18 @@ export default function App() {
         // Duration for P1 to complete 1 full lap around the circuit (~15s average at 1x, scaled per track length):
         const baseLapDurationMs = track.lapDurationMs ?? 15000;
         const getLapDurationMs = () => {
-          const playerCars = cars.filter(c => c.isPlayer);
-          const allPlayerDnf = playerCars.length > 0 && playerCars.every(c => c.dnf);
-          if (allPlayerDnf || skipToFinishRef.current) {
+          if (skipToFinishRef.current) {
             return 80;
           }
           const rawSpeed = simSpeedRef.current || 1;
-          const speedMultiplier = rawSpeed === 1 ? 0.9 : rawSpeed;
+          const speedMultiplier = rawSpeed === 1 ? 0.81 : rawSpeed;
           return Math.round(baseLapDurationMs / speedMultiplier);
         };
 
         let currentProgress = startProgress;
         let lastFrameTime = performance.now();
         let lastTireUiSyncTime = lastFrameTime;
-        let eventsCommitted = false;
+        let eventsCommitted = dnfEventsCommittedEarly;
         let p1CompletedCommitted = false;
 
         // On the final lap (lap === totalLaps), continue the simulation past P1's finish (currentProgress = 1.0)
@@ -4024,6 +4131,12 @@ export default function App() {
               setMidLapPassed(true);
               finishRaceActions(cars, track, allRaceEvents);
             }
+            return;
+          }
+
+          if (racePausedForDnfRef.current) {
+            lastFrameTime = now;
+            raceRafRef.current = requestAnimationFrame(animateLapProgress);
             return;
           }
 
@@ -4115,6 +4228,8 @@ export default function App() {
   const finishRaceActions = (finalCars: LiveRaceCar[], track: Track, allRaceEvents: RaceEvent[] = []) => {
     if (!driver) return;
     if (raceRafRef.current) cancelAnimationFrame(raceRafRef.current);
+    racePausedForDnfRef.current = false;
+    setPlayerDnfModal(null);
     setIsRacing(false);
     setHighlightIndex(0);
 
@@ -6537,13 +6652,13 @@ export default function App() {
                   {[
                     {
                       id: 'garagem',
-                      label: isTeamCareerMode ? 'Pilotos & Mercado (2)' : 'Garagem & Troféus',
+                      label: isTeamCareerMode ? 'Carro & Pilotos (2)' : 'Garagem & Troféus',
                       icon: User,
                       badge: isTeamCareerMode ? '2 Carros' : `${driver.careerStats?.championships || 0} Taças`,
                     },
                     {
                       id: 'treino',
-                      label: isTeamCareerMode ? 'Fábrica & CT Pilotos' : 'Centro de Evolução',
+                      label: isTeamCareerMode ? 'Fábrica & Mercado' : 'Centro de Evolução',
                       icon: Zap,
                       badge: isTeamCareerMode && driver.customTeam
                         ? `CT Nv.${driver.customTeam.departments.centroTreino}`
@@ -6633,29 +6748,23 @@ export default function App() {
           )}
 
           {/* MAIN HUB CONTENT AREA (SINGLE VIEWPORT NO-SCROLL WORKSPACE) */}
-          <div className={`flex-1 min-h-0 flex flex-col p-2.5 sm:p-3.5 lg:px-5 lg:py-3 overflow-hidden gap-2.5 max-w-[1560px] w-full mx-auto ${!isWidescreenMode ? 'pb-20' : 'pb-20 md:pb-3'}`}>
+          <div className={`flex-1 min-h-0 flex flex-col p-2 sm:p-3.5 lg:px-5 lg:py-3 overflow-hidden gap-2 max-w-[1560px] w-full mx-auto ${!isWidescreenMode ? 'pb-[88px]' : 'pb-[88px] md:pb-3'}`}>
             
             {/* TOP BAR & CHAMPIONSHIP PROGRESS - YOUR CAREER COLLAPSIBLE PANEL */}
             {isCareerPanelMinimized ? (
-              /* MINIMIZED CAREER SUMMARY BAR (DEFAULT FOR MAXIMUM WORKSPACE HEIGHT) */
-              <div className="bg-[#14141c] border border-white/10 rounded-2xl px-3.5 py-2 shadow-xl flex flex-wrap items-center justify-between gap-2 transition-all shrink-0 relative z-20">
-                <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                  <HelmetVector primaryColor={driver.helmetColor} secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} className="w-7 h-7 shrink-0" />
-                  <span className="text-[10px] font-display font-black italic uppercase px-2.5 py-0.5 rounded-full bg-[#ff5f8f]/20 text-[#ff5f8f] border border-[#ff5f8f]/30 shrink-0">
+              /* MINIMIZED CAREER SUMMARY BAR (COMPACT & BALANCED ON MOBILE + DESKTOP) */
+              <div className="bg-[#14141c] border border-white/10 rounded-2xl px-2.5 sm:px-3.5 py-2 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 transition-all shrink-0 relative z-20">
+                <div className="flex items-center gap-2 min-w-0">
+                  <HelmetVector primaryColor={driver.helmetColor} secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
+                  <span className="text-[9px] sm:text-[10px] font-display font-black italic uppercase px-2 py-0.5 rounded-full bg-[#ff5f8f]/20 text-[#ff5f8f] border border-[#ff5f8f]/30 shrink-0 truncate max-w-[155px] sm:max-w-none">
                     {driver.category.toUpperCase()} · {currentTeam.name}
                   </span>
-                  <h2 className="text-sm sm:text-base font-display font-black italic uppercase text-[#e6ff55] truncate">
+                  <h2 className="text-xs sm:text-base font-display font-black italic uppercase text-[#e6ff55] truncate min-w-0">
                     {isTeamCareerMode && driver.customTeam
                       ? `${driver.customTeam.hiredDrivers[0]?.name.split(' ')[0]} & ${driver.customTeam.hiredDrivers[1]?.name.split(' ')[0]}`
                       : driver.name}
                   </h2>
-                  {isTeamCareerMode && (
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-xs font-bold shadow-sm shrink-0 tabular-nums">
-                      <DollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>${driver.money.toFixed(2)}M</span>
-                    </div>
-                  )}
-                  <div className="hidden lg:flex items-center gap-2.5 text-xs font-mono text-[#8e8e9c] bg-[#070709] px-3 py-1 rounded-xl border border-white/5">
+                  <div className="hidden lg:flex items-center gap-2.5 text-xs font-mono text-[#8e8e9c] bg-[#070709] px-3 py-1 rounded-xl border border-white/5 shrink-0">
                     <span>{isTeamCareerMode ? 'Construtores' : 'Mundial'}: <strong className="text-white">P{currentPlayerRank} ({playerPoints}pts)</strong></span>
                     <span>·</span>
                     <span>Carro: <strong className="text-[#ff5f8f]">Perf {currentTeam.carPerformance}</strong></span>
@@ -6668,35 +6777,51 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
-                  <PWAInstallButton variant="header" />
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 min-w-0 w-full sm:w-auto">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {isTeamCareerMode && (
+                      <div className="flex items-center gap-0.5 px-2 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono text-[11px] sm:text-xs font-bold shadow-sm shrink-0 tabular-nums">
+                        <DollarSign className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400 shrink-0" />
+                        <span>{driver.money.toFixed(2)}M</span>
+                      </div>
+                    )}
+                    <div className="flex lg:hidden items-center gap-1 text-[10px] font-mono text-[#8e8e9c] bg-[#070709] px-2 py-1 rounded-xl border border-white/5 shrink-0 tabular-nums">
+                      <strong className="text-white">P{currentPlayerRank}</strong>
+                      <span>·</span>
+                      <span className="text-[#ff5f8f] font-bold">Perf {currentTeam.carPerformance}</span>
+                    </div>
+                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsTutorialOpen(true)}
-                    className="min-h-[32px] px-2.5 py-1 bg-[#191924] hover:bg-[#242434] text-[#e6ff55] font-mono text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1 border border-[#e6ff55]/30 shrink-0"
-                    title="Abrir tutorial rápido de como o jogo funciona"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span className="hidden lg:inline">TUTORIAL</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <PWAInstallButton variant="header" />
 
-                  <button
-                    type="button"
-                    onClick={() => setIsCareerPanelMinimized(false)}
-                    className="min-h-[32px] px-2.5 py-1 bg-[#191924] hover:bg-[#242434] text-white font-mono text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1 border border-white/10 shrink-0"
-                  >
-                    <span>CARRO</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#e6ff55]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsSettingsOpen(true)}
-                    className="min-h-[32px] px-2 py-1 bg-[#191924] hover:bg-[#242434] text-[#e6ff55] rounded-xl transition-all border border-white/10 cursor-pointer flex items-center justify-center shadow-md shrink-0"
-                    title="Configurações do Jogo"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsTutorialOpen(true)}
+                      className="min-h-[30px] px-2 py-1 bg-[#191924] hover:bg-[#242434] text-[#e6ff55] font-mono text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1 border border-[#e6ff55]/30 shrink-0"
+                      title="Abrir tutorial rápido de como o jogo funciona"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span className="hidden lg:inline">TUTORIAL</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCareerPanelMinimized(false)}
+                      className="min-h-[30px] px-2 py-1 bg-[#191924] hover:bg-[#242434] text-white font-mono text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1 border border-white/10 shrink-0"
+                    >
+                      <span>CARRO</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#e6ff55]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsSettingsOpen(true)}
+                      className="min-h-[30px] px-2 py-1 bg-[#191924] hover:bg-[#242434] text-[#e6ff55] rounded-xl transition-all border border-white/10 cursor-pointer flex items-center justify-center shadow-md shrink-0"
+                      title="Configurações do Jogo"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -6886,7 +7011,7 @@ export default function App() {
                         }`}
                       >
                         <Wrench className="w-4 h-4" />
-                        <span>{isTeamCareerMode ? 'Dupla de Pilotos, Contratos & Mercado' : 'Chassi & Capacete'}</span>
+                        <span>{isTeamCareerMode ? 'Carro & Dupla de Pilotos' : 'Chassi & Capacete'}</span>
                       </button>
                       <button
                         type="button"
@@ -6913,7 +7038,6 @@ export default function App() {
                           onRenewDriverContract={handleRenewDriverContract}
                           onUpgradeDepartment={handleUpgradeDepartment}
                           onUpdateTeamColors={handleUpdateTeamColors}
-                          onUpdateDriverAttributePreference={handleUpdateTeamDriverPreference}
                         />
                       ) : (
                       /* SUB-PAGE 1: CHASSI & CAPACETE (BEM ENCAIXADOS SEM VAZAR PARA FORA) */
@@ -7701,183 +7825,214 @@ export default function App() {
                     </div>
 
                     {calendarViewMode === 'visao_gp' ? (
-                      /* ABA 1: PRÓXIMO GP + ATRIBUTOS DO PILOTO + SOMENTE O BOTÃO DE INICIAR CORRIDA */
-                      <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto lg:overflow-hidden pr-0.5 pb-2 lg:pb-0 custom-scrollbar">
-                        {/* TOP SECTION: DESENHO DA PRÓXIMA PISTA */}
-                        <div className="flex-1 min-h-[175px] bg-[#14141c] border border-white/5 rounded-2xl p-3 sm:p-3.5 bg-dark-grid relative overflow-hidden flex flex-col justify-between gap-2 shadow-xl">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
-                            <div className="min-w-0">
-                              <span className="text-[10px] sm:text-[11px] font-mono uppercase text-[#e6ff55] font-bold block">
-                                Etapa {currentRaceIndex + 1} de {catTracks.length} · {driver.category.toUpperCase()} · {getEffectiveRaceLaps(currentTrack, raceMode)} Voltas
-                              </span>
-                              <h4 className="text-base sm:text-xl font-display font-black italic uppercase text-white leading-tight truncate">
-                                {currentTrack.name} ({currentTrack.country})
-                              </h4>
-                              <p className="text-[11px] text-[#8e8e9c] font-mono truncate">{currentTrack.circuit} · {currentTrack.profileType}</p>
-                            </div>
-                            {(() => {
-                              const rf = getTrackRainChance(currentTrack);
-                              const wb = getWeatherBadge(rf.initialWeather);
-                              const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
-                              return (
-                                <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1 min-w-0 max-w-full">
-                                  <span className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 ${tod.badgeClass}`}>
-                                    <span>{tod.icon}</span>
-                                    <span>{tod.label} ({tod.clock})</span>
-                                  </span>
-                                  <span className="text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-[#1e1e28] text-white border border-white/10 flex items-center gap-1">
-                                    <span>{wb.icon}</span>
-                                    <span>{wb.label}</span>
-                                  </span>
-                                  <span className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 ${rf.badgeClass}`}>
-                                    <CloudRain className="w-3 h-3 shrink-0" />
-                                    <span>{rf.shortLabel}</span>
-                                  </span>
-                                </div>
-                              );
-                            })()}
-                          </div>
-
-                          <div className="w-full flex-1 min-h-[110px] flex flex-col items-center justify-center bg-black/50 rounded-2xl p-2 border border-white/5 overflow-hidden">
-                            <TrackMapVector 
-                              svgPath={currentTrack.svgPath} 
-                              accentColor="#e6ff55" 
-                              className="w-full h-28 sm:h-36"
-                              showDirectionArrow={true}
-                            />
-                          </div>
-                        </div>
-
-                        {/* MIDDLE SECTION: TELEMETRIA DO PILOTO OU DUPLA DA EQUIPE NA HORIZONTAL */}
-                        <div className="bg-[#14141c] border border-white/5 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-1.5 shadow-xl shrink-0">
-                          <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-1.5">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <h4 className="text-xs sm:text-sm font-display font-black italic uppercase text-white truncate">
-                                {isTeamCareerMode ? 'DUPLA TITULAR & DEPARTAMENTOS DA EQUIPE' : 'ATRIBUTOS & TELEMETRIA DO PILOTO'}
-                              </h4>
-                              <span className="text-[10px] font-mono text-[#8e8e9c] hidden md:inline truncate">
-                                {isTeamCareerMode
-                                  ? '· Evolução automática de XP conforme resultado e preferência de atributo'
-                                  : `· Evolução automática (${getAttributePreferenceLabel(driver.attributePreference)}) ativa após cada corrida`}
-                              </span>
-                            </div>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#e6ff55]/15 text-[#e6ff55] font-mono text-[11px] font-bold border border-[#e6ff55]/30 shrink-0">
-                              {isTeamCareerMode && driver.customTeam
-                                ? `CT Nv.${driver.customTeam.departments.centroTreino} · XP Auto`
-                                : `${trainingPoints} XP · ${getAttributePreferenceLabel(driver.attributePreference)}`}
-                            </span>
-                          </div>
-
-                          {isTeamCareerMode && driver.customTeam ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                              {driver.customTeam.hiredDrivers.map((hd, idx) => {
-                                const ovr = Math.round(
-                                  (hd.attributes.speed +
-                                    hd.attributes.overtaking +
-                                    hd.attributes.defense +
-                                    hd.attributes.consistency +
-                                    hd.attributes.starts) /
-                                    5
-                                );
+                      /* ABA 1: PRÓXIMO GP + ATRIBUTOS DO PILOTO + BOTÃO INICIAR CORRIDA SEMPRE VISÍVEL */
+                      <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+                        {/* SCROLLABLE BODY (PISTA + DUPLA/ATRIBUTOS) */}
+                        <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto lg:overflow-hidden pr-0.5 custom-scrollbar">
+                          {/* TOP SECTION: DESENHO COMPLETO DA PRÓXIMA PISTA */}
+                          <div className="shrink-0 lg:flex-1 lg:min-h-[175px] bg-[#14141c] border border-white/5 rounded-2xl p-2.5 sm:p-3.5 bg-dark-grid relative overflow-hidden flex flex-col justify-between gap-1.5 sm:gap-2 shadow-xl">
+                            <div className="flex flex-wrap items-center justify-between gap-1 shrink-0">
+                              <div className="min-w-0">
+                                <span className="text-[10px] sm:text-[11px] font-mono uppercase text-[#e6ff55] font-bold block leading-tight">
+                                  Etapa {currentRaceIndex + 1} de {catTracks.length} · {driver.category.toUpperCase()} · {getEffectiveRaceLaps(currentTrack, raceMode)} Voltas
+                                </span>
+                                <h4 className="text-[15px] sm:text-xl font-display font-black italic uppercase text-white leading-tight truncate">
+                                  {currentTrack.name} ({currentTrack.country})
+                                </h4>
+                                <p className="text-[10px] sm:text-[11px] text-[#8e8e9c] font-mono truncate">{currentTrack.circuit} · {currentTrack.profileType}</p>
+                              </div>
+                              {(() => {
+                                const rf = getTrackRainChance(currentTrack);
+                                const wb = getWeatherBadge(rf.initialWeather);
+                                const tod = getTimeOfDayMeta(currentTrack.timeOfDay);
                                 return (
-                                  <button
-                                    key={hd.id}
-                                    type="button"
-                                    onClick={() => switchHubTab('garagem')}
-                                    className="bg-[#070709] hover:bg-[#191924] border border-white/10 hover:border-[#38bdf8] rounded-xl p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all text-left"
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <HelmetVector
-                                        primaryColor={hd.helmetColor}
-                                        secondaryColor={hd.helmetSecondaryColor}
-                                        className="w-8 h-8 shrink-0"
-                                      />
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                          <span
-                                            className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                                              idx === 0 ? 'bg-[#e6ff55] text-black' : 'bg-[#38bdf8] text-black'
-                                            }`}
-                                          >
-                                            CARRO #{idx + 1}
-                                          </span>
-                                          <span className="text-xs font-display font-black italic uppercase text-white truncate">
-                                            {hd.name}
-                                          </span>
-                                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-[#e6ff55] font-bold">
-                                            Foco: {getAttributePreferenceLabel(hd.attributePreference)}
-                                          </span>
-                                        </div>
-                                        <div className="text-[10px] font-mono text-[#8e8e9c] mt-0.5">
-                                          VEL {hd.attributes.speed} · ULT {hd.attributes.overtaking} · DEF {hd.attributes.defense} · CON {hd.attributes.consistency} · LAR {hd.attributes.starts}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    <div className="text-right font-mono shrink-0">
-                                      <div className="text-sm font-display font-black italic text-[#e6ff55]">
-                                        OVR {ovr}
-                                      </div>
-                                      <div className="text-[9px] text-emerald-400">
-                                        XP {ovr >= hd.potential ? 'MÁX' : `${hd.xpProgress}%`} · Pot. {hd.potential}
-                                      </div>
-                                    </div>
-                                  </button>
+                                  <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1 min-w-0 max-w-full">
+                                    <span className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 ${tod.badgeClass}`}>
+                                      <span>{tod.icon}</span>
+                                      <span>{tod.label} ({tod.clock})</span>
+                                    </span>
+                                    <span className="text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-[#1e1e28] text-white border border-white/10 flex items-center gap-1">
+                                      <span>{wb.icon}</span>
+                                      <span>{wb.label}</span>
+                                    </span>
+                                    <span className={`text-[9px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded-full border flex items-center gap-1 ${rf.badgeClass}`}>
+                                      <CloudRain className="w-3 h-3 shrink-0" />
+                                      <span>{rf.shortLabel}</span>
+                                    </span>
+                                  </div>
                                 );
-                              })}
+                              })()}
                             </div>
-                          ) : (
-                          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-                            {[
-                              { icon: Zap, key: 'speed' as const, val: driver.attributes.speed, short: 'VEL', label: 'Velocidade', bar: 'bg-[#38bdf8]', badge: 'bg-[#38bdf8]/20 text-[#38bdf8]' },
-                              { icon: Flame, key: 'overtaking' as const, val: driver.attributes.overtaking, short: 'ULT', label: 'Ultrapassagem', bar: 'bg-[#e6ff55]', badge: 'bg-[#e6ff55]/20 text-[#e6ff55]' },
-                              { icon: Shield, key: 'defense' as const, val: driver.attributes.defense, short: 'DEF', label: 'Defesa', bar: 'bg-emerald-400', badge: 'bg-emerald-500/20 text-emerald-400' },
-                              { icon: Activity, key: 'consistency' as const, val: driver.attributes.consistency, short: 'CON', label: 'Controle', bar: 'bg-[#ff5f8f]', badge: 'bg-[#ff5f8f]/20 text-[#ff5f8f]' },
-                              { icon: Target, key: 'starts' as const, val: driver.attributes.starts, short: 'LAR', label: 'Largada', bar: 'bg-purple-400', badge: 'bg-purple-500/20 text-purple-400' }
-                            ].map((attr) => {
-                              const Icon = attr.icon;
-                              const teamBonus = currentTeam.attributeBonuses?.[attr.key] || 0;
-                              return (
-                                <button
-                                  key={attr.key}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedTrainAttr(attr.key);
-                                    switchHubTab('treino');
-                                  }}
-                                  title={`${attr.label}: ${attr.val}${teamBonus > 0 ? ` (+${teamBonus} Equipe)` : ''}`}
-                                  className="bg-[#070709] hover:bg-[#191924] border border-white/5 hover:border-[#e6ff55]/50 rounded-xl p-2 sm:p-2.5 flex flex-col justify-between gap-1.5 transition-all cursor-pointer text-left relative z-20 overflow-hidden min-w-0"
-                                >
-                                  <div className="flex items-center justify-between gap-1 w-full min-w-0">
-                                    <div className={`w-6 h-6 rounded-lg ${attr.badge} flex items-center justify-center shrink-0`}>
-                                      <Icon className="w-3.5 h-3.5" />
-                                    </div>
-                                    {teamBonus > 0 && (
-                                      <span className="text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-1 py-0.5 rounded leading-none shrink-0">
-                                        +{teamBonus}
-                                      </span>
-                                    )}
-                                  </div>
 
-                                  <div className="flex items-baseline justify-between gap-1 w-full min-w-0">
-                                    <span className="text-[10px] sm:text-[11px] font-display font-black italic uppercase text-white truncate">
-                                      {attr.short}
-                                    </span>
-                                    <span className="text-sm sm:text-base font-display font-black italic text-[#e6ff55] tabular-nums leading-none shrink-0">
-                                      {attr.val}
-                                    </span>
-                                  </div>
-
-                                  <div className="w-full h-1.5 bg-[#191924] rounded-full overflow-hidden">
-                                    <div className={`h-full ${attr.bar}`} style={{ width: `${attr.val}%` }} />
-                                  </div>
-                                </button>
-                              );
-                            })}
+                            <div className="w-full h-[112px] sm:h-36 lg:flex-1 lg:min-h-[120px] flex items-center justify-center bg-black/50 rounded-xl p-1.5 sm:p-2 border border-white/5">
+                              <TrackMapVector 
+                                svgPath={currentTrack.svgPath} 
+                                accentColor="#e6ff55" 
+                                className="w-full h-full"
+                                showDirectionArrow={true}
+                              />
+                            </div>
                           </div>
-                          )}
+
+                          {/* MIDDLE SECTION: TELEMETRIA DO PILOTO OU DUPLA DA EQUIPE COMPACTA */}
+                          <div className="bg-[#14141c] border border-white/5 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-1.5 shadow-xl shrink-0">
+                            <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-1.5">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <h4 className="text-xs sm:text-sm font-display font-black italic uppercase text-white truncate">
+                                  {isTeamCareerMode ? (
+                                    <>
+                                      <span className="sm:hidden">DUPLA TITULAR DA EQUIPE</span>
+                                      <span className="hidden sm:inline">DUPLA TITULAR & DEPARTAMENTOS DA EQUIPE</span>
+                                    </>
+                                  ) : (
+                                    'ATRIBUTOS & TELEMETRIA DO PILOTO'
+                                  )}
+                                </h4>
+                                <span className="text-[10px] font-mono text-[#8e8e9c] hidden md:inline truncate">
+                                  {isTeamCareerMode
+                                    ? '· Evolução automática de XP conforme resultado e foco natural'
+                                    : `· Evolução automática (${getAttributePreferenceLabel(driver.attributePreference)}) ativa após cada corrida`}
+                                </span>
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full bg-[#e6ff55]/15 text-[#e6ff55] font-mono text-[10px] sm:text-[11px] font-bold border border-[#e6ff55]/30 shrink-0">
+                                {isTeamCareerMode && driver.customTeam
+                                  ? `CT Nv.${driver.customTeam.departments.centroTreino} · XP Auto`
+                                  : `${trainingPoints} XP · ${getAttributePreferenceLabel(driver.attributePreference)}`}
+                              </span>
+                            </div>
+
+                            {isTeamCareerMode && driver.customTeam ? (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-2">
+                                {driver.customTeam.hiredDrivers.map((hd, idx) => {
+                                  const ovr = Math.round(
+                                    (hd.attributes.speed +
+                                      hd.attributes.overtaking +
+                                      hd.attributes.defense +
+                                      hd.attributes.consistency +
+                                      hd.attributes.starts) /
+                                      5
+                                  );
+                                  const statItems = [
+                                    { label: 'VEL', value: hd.attributes.speed, cls: 'text-[#38bdf8]' },
+                                    { label: 'ULT', value: hd.attributes.overtaking, cls: 'text-[#e6ff55]' },
+                                    { label: 'DEF', value: hd.attributes.defense, cls: 'text-emerald-400' },
+                                    { label: 'CON', value: hd.attributes.consistency, cls: 'text-[#ff5f8f]' },
+                                    { label: 'LAR', value: hd.attributes.starts, cls: 'text-purple-400' },
+                                  ];
+                                  return (
+                                    <button
+                                      key={hd.id}
+                                      type="button"
+                                      onClick={() => switchHubTab('garagem')}
+                                      className="bg-[#070709] hover:bg-[#191924] border border-white/10 hover:border-[#38bdf8] rounded-xl p-2 flex flex-col gap-1.5 cursor-pointer transition-all text-left w-full"
+                                    >
+                                      {/* Row 1: Helmet + Slot/Name/Focus + OVR/XP */}
+                                      <div className="flex items-center justify-between gap-2 w-full min-w-0">
+                                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                                          <HelmetVector
+                                            primaryColor={hd.helmetColor}
+                                            secondaryColor={hd.helmetSecondaryColor}
+                                            className="w-7 h-7 shrink-0"
+                                          />
+                                          <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                              <span
+                                                className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                                  idx === 0 ? 'bg-[#e6ff55] text-black' : 'bg-[#38bdf8] text-black'
+                                                }`}
+                                              >
+                                                #{idx + 1}
+                                              </span>
+                                              <span className="text-xs font-display font-black italic uppercase text-white truncate">
+                                                {hd.name}
+                                              </span>
+                                            </div>
+                                            <div className="text-[9px] font-mono text-[#e6ff55]/90 truncate leading-tight mt-0.5">
+                                              Foco: {getAttributePreferenceLabel(hd.attributePreference)}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        <div className="text-right font-mono shrink-0 leading-tight">
+                                          <div className="text-sm font-display font-black italic text-[#e6ff55] leading-none">
+                                            OVR {ovr}
+                                          </div>
+                                          <div className="text-[9px] text-emerald-400 mt-0.5 tabular-nums">
+                                            XP {ovr >= hd.potential ? 'MÁX' : `${hd.xpProgress}%`} · Pot {hd.potential}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      {/* Row 2: Clean Full-Width 5-Column Attribute Strip (Zero Wrapping) */}
+                                      <div className="grid grid-cols-5 gap-1 w-full">
+                                        {statItems.map((st) => (
+                                          <div
+                                            key={st.label}
+                                            className="bg-[#12121a] border border-white/5 rounded-lg py-0.5 px-1 flex items-center justify-center gap-1 font-mono text-[10px] tabular-nums"
+                                          >
+                                            <span className="text-[#8e8e9c] font-bold">{st.label}</span>
+                                            <span className={`font-black ${st.cls}`}>{st.value}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                                {[
+                                  { icon: Zap, key: 'speed' as const, val: driver.attributes.speed, short: 'VEL', label: 'Velocidade', bar: 'bg-[#38bdf8]', badge: 'bg-[#38bdf8]/20 text-[#38bdf8]' },
+                                  { icon: Flame, key: 'overtaking' as const, val: driver.attributes.overtaking, short: 'ULT', label: 'Ultrapassagem', bar: 'bg-[#e6ff55]', badge: 'bg-[#e6ff55]/20 text-[#e6ff55]' },
+                                  { icon: Shield, key: 'defense' as const, val: driver.attributes.defense, short: 'DEF', label: 'Defesa', bar: 'bg-emerald-400', badge: 'bg-emerald-500/20 text-emerald-400' },
+                                  { icon: Activity, key: 'consistency' as const, val: driver.attributes.consistency, short: 'CON', label: 'Condução', bar: 'bg-[#ff5f8f]', badge: 'bg-[#ff5f8f]/20 text-[#ff5f8f]' },
+                                  { icon: Target, key: 'starts' as const, val: driver.attributes.starts, short: 'LAR', label: 'Largada', bar: 'bg-purple-400', badge: 'bg-purple-500/20 text-purple-400' }
+                                ].map((attr) => {
+                                  const Icon = attr.icon;
+                                  const teamBonus = currentTeam.attributeBonuses?.[attr.key] || 0;
+                                  return (
+                                    <button
+                                      key={attr.key}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedTrainAttr(attr.key);
+                                        switchHubTab('treino');
+                                      }}
+                                      title={`${attr.label}: ${attr.val}${teamBonus > 0 ? ` (+${teamBonus} Equipe)` : ''}`}
+                                      className="bg-[#070709] hover:bg-[#191924] border border-white/5 hover:border-[#e6ff55]/50 rounded-xl p-2 sm:p-2.5 flex flex-col justify-between gap-1.5 transition-all cursor-pointer text-left relative z-20 overflow-hidden min-w-0"
+                                    >
+                                      <div className="flex items-center justify-between gap-1 w-full min-w-0">
+                                        <div className={`w-6 h-6 rounded-lg ${attr.badge} flex items-center justify-center shrink-0`}>
+                                          <Icon className="w-3.5 h-3.5" />
+                                        </div>
+                                        {teamBonus > 0 && (
+                                          <span className="text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-1 py-0.5 rounded leading-none shrink-0">
+                                            +{teamBonus}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="flex items-baseline justify-between gap-1 w-full min-w-0">
+                                        <span className="text-[10px] sm:text-[11px] font-display font-black italic uppercase text-white truncate">
+                                          {attr.short}
+                                        </span>
+                                        <span className="text-sm sm:text-base font-display font-black italic text-[#e6ff55] tabular-nums leading-none shrink-0">
+                                          {attr.val}
+                                        </span>
+                                      </div>
+
+                                      <div className="w-full h-1.5 bg-[#191924] rounded-full overflow-hidden">
+                                        <div className={`h-full ${attr.bar}`} style={{ width: `${attr.val}%` }} />
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
                         </div>
 
-                        {/* BOTTOM SECTION: SOMENTE O BOTÃO DE INICIAR CORRIDA */}
+                        {/* PINNED BOTTOM CTA: BOTÃO DE INICIAR CORRIDA SEMPRE VISÍVEL E SEM CORTES */}
                         <button
                           type="button"
                           onClick={() => setIsRaceSetupModalOpen(true)}
@@ -10413,6 +10568,142 @@ export default function App() {
           </div>
           </>
           )}
+
+          {/* SPECTATOR FLOATING QUICK-SIM BAR WHEN ALL PLAYER CARS ARE DNF & USER CHOSE TO KEEP WATCHING */}
+          {(() => {
+            const livePlayerCars = racePositions.filter(c => c.isPlayer);
+            const allOut = livePlayerCars.length > 0 && livePlayerCars.every(c => c.dnf);
+            if (!isRacing || playerDnfModal || !allOut) return null;
+            return (
+              <div className="fixed top-14 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 bg-[#14141c]/95 border border-[#ff5f8f]/60 rounded-2xl px-3 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.75)] backdrop-blur-md">
+                <span className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#ff5f8f] whitespace-nowrap">
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span>ASSISTINDO APÓS DNF</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDnfFastSimulateRest}
+                  className="px-3 py-1 rounded-xl bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-[11px] flex items-center gap-1 cursor-pointer transition shadow-md whitespace-nowrap"
+                >
+                  <FastForward className="w-3.5 h-3.5 shrink-0" />
+                  <span>Simular Rápido Restante</span>
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* PLAYER DNF INCIDENT MODAL (MOTOR / DERRAPAGEM / BATIDA / ACIDENTE) */}
+          <AnimatePresence>
+            {playerDnfModal && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
+              >
+                <motion.div
+                  initial={{ scale: 0.92, opacity: 0, y: 16 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 0.94, opacity: 0, y: 10 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                  className="w-full max-w-lg bg-[#14141c] border-2 border-[#ff5f8f]/70 rounded-3xl p-5 sm:p-6 shadow-[0_0_60px_rgba(255,95,143,0.28)] flex flex-col gap-4 relative overflow-hidden"
+                >
+                  <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#ff5f8f] via-amber-400 to-[#ff5f8f]" />
+
+                  {/* Header: Failure Badge + Icon + Title */}
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className={`w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 border-2 ${
+                        playerDnfModal.dnfType === 'engine'
+                          ? 'bg-orange-500/20 border-orange-400/70 text-orange-400'
+                          : 'bg-[#ff5f8f]/20 border-[#ff5f8f]/70 text-[#ff5f8f]'
+                      }`}
+                    >
+                      {playerDnfModal.dnfType === 'engine' ? (
+                        <Flame className="w-7 h-7" />
+                      ) : (
+                        <AlertTriangle className="w-7 h-7" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-md bg-[#ff5f8f] text-black font-display font-black italic uppercase text-[10px]">
+                          ABANDONO · DNF
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white/10 text-amber-300 font-mono font-bold text-[10px] uppercase">
+                          {playerDnfModal.badgeLabel}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-[#070709] border border-white/10 text-slate-300 font-mono font-bold text-[10px] tabular-nums">
+                          VOLTA {playerDnfModal.lap}/{playerDnfModal.totalLaps}
+                        </span>
+                      </div>
+                      <h3 className="text-xl sm:text-2xl font-display font-black italic uppercase text-white leading-tight">
+                        {playerDnfModal.title}
+                      </h3>
+                      <div className="text-xs font-mono text-slate-300 flex flex-wrap items-center gap-2">
+                        <span className="text-[#e6ff55] font-bold">
+                          {playerDnfModal.carSlot ? `Carro #${playerDnfModal.carSlot} · ` : ''}
+                          {playerDnfModal.driverName}
+                        </span>
+                        <span className="text-white/30">•</span>
+                        <span>Estava em P{playerDnfModal.positionBeforeDnf}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Cause Description */}
+                  <div className="bg-[#09090e] border border-white/10 rounded-2xl p-3.5 space-y-2">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#ff5f8f] font-bold">
+                      Causa do Abandono
+                    </div>
+                    <p className="text-xs sm:text-sm font-mono text-slate-200 leading-relaxed">
+                      {playerDnfModal.description}
+                    </p>
+                    {playerDnfModal.secondaryDnfSummary && (
+                      <p className="text-xs font-mono text-rose-300 pt-1.5 border-t border-white/10">
+                        ⚠️ {playerDnfModal.secondaryDnfSummary}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Team Mode Surviving Teammate Banner */}
+                  {!playerDnfModal.allPlayerCarsDnf && playerDnfModal.survivingDriverName && (
+                    <div className="bg-emerald-500/15 border border-emerald-400/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-mono text-emerald-200">
+                      <span>
+                        🏎️ <strong>Carro #{playerDnfModal.survivingCarSlot} ({playerDnfModal.survivingDriverName})</strong> continua na pista disputando a corrida!
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleDnfFastSimulateRest}
+                      className="min-h-[48px] px-4 py-3 rounded-2xl bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition shadow-lg shadow-[#e6ff55]/25"
+                    >
+                      <FastForward className="w-4 h-4 shrink-0" />
+                      <span>Simular Rápido Restante</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDnfContinueWatching}
+                      className="min-h-[48px] px-4 py-3 rounded-2xl bg-[#191924] hover:bg-[#252536] text-white border border-white/20 font-display font-black italic uppercase text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition"
+                    >
+                      <Eye className="w-4 h-4 shrink-0 text-[#38bdf8]" />
+                      <span>
+                        {!playerDnfModal.allPlayerCarsDnf && playerDnfModal.survivingCarSlot
+                          ? `Continuar (Carro #${playerDnfModal.survivingCarSlot})`
+                          : 'Continuar Assistindo'}
+                      </span>
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
         </div>
       )}

@@ -3427,6 +3427,18 @@ export const IsometricRaceCanvas = React.memo(
         activeList.find((c) => c.isPlayer) ||
         activeList[0];
 
+      // If the default player car retired (DNF) and the user chose to keep watching,
+      // automatically follow an active teammate or the current race leader so the camera stays on the action.
+      if (focusedCar?.dnf && focusName === playerDriverName) {
+        const activeTeammate = rankedActive.find((c) => !c.dnf && c.isPlayer);
+        const activeLeader = rankedActive.find((c) => !c.dnf);
+        if (activeTeammate) {
+          focusedCar = activeTeammate;
+        } else if (activeLeader) {
+          focusedCar = activeLeader;
+        }
+      }
+
       // On the final lap after the focused car has crossed the finish line, automatically follow
       // the next car still racing toward the finish line so the player watches all cars finish!
       if (
