@@ -915,6 +915,7 @@ export const CategoryCarVector = React.memo(function CategoryCarVector({
 });
 
 interface TrackMapVectorProps {
+  trackId?: string;
   svgPath: string;
   accentColor?: string;
   isRacing?: boolean;
@@ -939,7 +940,43 @@ interface SampledTrackPoint {
   ny: number;
 }
 
+const GPS_START_ORIENTATION_DEG: Record<string, number> = {
+  lonato: 180,
+  campina: -90,
+  genk: 90,
+  lemans: -145,
+  portimao: 25,
+  bahrain: 90,
+  jeddah: -90,
+  imola: 180,
+  monaco: -135,
+  canada: 145,
+  redbullring: -45,
+  austria: -45,
+  silverstone: 180,
+  spa: 90,
+  monza: -90,
+  interlagos: 135,
+  abudhabi: 0,
+};
+
+function resolveGpsStartAngleDeg(trackId: string | undefined, svgPath: string): number {
+  const id = (trackId || '').toLowerCase();
+  for (const key of Object.keys(GPS_START_ORIENTATION_DEG)) {
+    if (id.includes(key)) return GPS_START_ORIENTATION_DEG[key];
+  }
+  // Deterministic varied fallback from svgPath when trackId is omitted
+  let h = 2166136261;
+  for (let i = 0; i < svgPath.length; i++) {
+    h ^= svgPath.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const presets = [180, -90, 90, -135, 135, -45, 0];
+  return presets[(h >>> 0) % presets.length];
+}
+
 export const TrackMapVector = React.memo(function TrackMapVector({
+  trackId,
   svgPath,
   accentColor = '#e6ff55',
   isRacing = false,
@@ -1047,7 +1084,55 @@ export const TrackMapVector = React.memo(function TrackMapVector({
     };
   };
 
-  const startFinishPoint = getPointAtNormalized(0);
+  // Pick a clean, locally straight start/finish point on the circuit's assigned compass side
+  // (top, right, left, diagonals, or bottom) so every track has a distinct start/finish position.
+  const startFinishFraction = useMemo(() => {
+    const N = sampledPoints.length;
+    if (N < 16) return 0;
+    const angleDeg = resolveGpsStartAngleDeg(trackId, svgPath);
+    if (angleDeg === 0) return 0.06;
+
+    // Reference bottom vector (0, +1) rotated clockwise by angleDeg
+    const rad = (angleDeg * Math.PI) / 180;
+    const dirX = -Math.sin(rad);
+    const dirY = Math.cos(rad);
+
+    let minX = Infinity,
+      maxX = -Infinity,
+      minY = Infinity,
+      maxY = -Infinity;
+    for (let i = 0; i < N; i++) {
+      const p = sampledPoints[i];
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const midX = (minX + maxX) * 0.5;
+    const midY = (minY + maxY) * 0.5;
+    const rx = Math.max(10, (maxX - minX) * 0.5);
+    const ry = Math.max(10, (maxY - minY) * 0.5);
+
+    let bestIdx = 0;
+    let bestScore = -Infinity;
+    for (let i = 0; i < N; i++) {
+      const p = sampledPoints[i];
+      const pPrev = sampledPoints[(i - 10 + N) % N];
+      const pNext = sampledPoints[(i + 10) % N];
+      const px = (p.x - midX) / rx;
+      const py = (p.y - midY) / ry;
+      const sideScore = px * dirX + py * dirY;
+      const bend = 1 - Math.max(-1, Math.min(1, pPrev.tx * pNext.tx + pPrev.ty * pNext.ty));
+      const score = sideScore - bend * 1.85;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+    return bestIdx / N;
+  }, [sampledPoints, trackId, svgPath]);
+
+  const startFinishPoint = getPointAtNormalized(startFinishFraction);
 
   // Smooth S-curve for position/overtake transitions inside the lap window [0.12, 0.84]
   const rawPhase = Math.max(0, Math.min(1, (lapProgress - 0.12) / 0.72));
@@ -1120,138 +1205,177 @@ export const TrackMapVector = React.memo(function TrackMapVector({
       return { startGap, endGap };
     };
 
-    const temp = racePositions.map((car) => {
-      const teamColor = teamColorMap.get(car.teamId) || (car.isPlayer ? playerColor : '#38bdf8');
-      const prevPos = car.prevPos || car.pos;
-      const targetPos = car.pos;
+    const hasContinuousPhysics = racePositions.some(
+      (c) => typeof c.totalProgress === 'number' && Number.isFinite(c.totalProgress)
+    );
 
-      const { startGap, endGap } = resolveCarGapsSec(car);
-      const startOffset = startGap / refLapSec;
-      const endOffset = endGap / refLapSec;
-      const clampedProg = Math.min(1, lapProgress);
-      const currentOffset = startOffset + (endOffset - startOffset) * clampedProg;
+    if (hasContinuousPhysics) {
+      const sortedContinuous = [...racePositions].sort((a, b) => {
+        if (Boolean(a.dnf) !== Boolean(b.dnf)) return a.dnf ? 1 : -1;
+        return a.pos - b.pos;
+      });
+      const leaderProg = sortedContinuous.find((c) => !c.dnf)?.totalProgress ?? 0;
 
-      const gainedPositions = !car.dnf && !car.inPit && prevPos > targetPos;
-      const lostPositions = !car.dnf && !car.inPit && prevPos < targetPos;
+      markers = sortedContinuous.map((car) => {
+        const teamColor = teamColorMap.get(car.teamId) || (car.isPlayer ? playerColor : '#38bdf8');
+        const prog = car.totalProgress ?? 0;
+        const currentOffset = Math.max(0, leaderProg - prog);
+        const isActivelyOvertaking = !car.dnf && car.trafficState === 'OVERTAKING';
+        const overtakeGlowIntensity = isActivelyOvertaking ? 0.9 : 0;
 
-      return {
-        car,
-        teamColor,
-        startOffset,
-        endOffset,
-        currentOffset,
-        gainedPositions,
-        lostPositions,
-      };
-    });
+        let lateralShift = 0;
+        if (car.dnf) {
+          lateralShift = 7.5;
+        } else if (car.inPit) {
+          lateralShift = -6.0;
+        } else if (typeof car.laneOffset === 'number') {
+          lateralShift = Math.max(-6.5, Math.min(6.5, car.laneOffset * 0.16));
+        }
 
-    // Sort by currentOffset ascending to determine instantaneous live order on the track
-    const sortedByOffset = [...temp].sort((a, b) => {
-      if (Boolean(a.car.dnf) !== Boolean(b.car.dnf)) return a.car.dnf ? 1 : -1;
-      return a.currentOffset - b.currentOffset;
-    });
+        const trackFraction = (((startFinishFraction + prog) % 1) + 1) % 1;
+        const basePt = getPointAtNormalized(trackFraction);
+        return {
+          car,
+          teamColor,
+          currentOffset,
+          livePos: car.pos,
+          x: basePt.x + basePt.nx * lateralShift,
+          y: basePt.y + basePt.ny * lateralShift,
+          tx: basePt.tx,
+          ty: basePt.ty,
+          nx: basePt.nx,
+          ny: basePt.ny,
+          isActivelyOvertaking,
+          overtakeGlowIntensity,
+        };
+      });
+      pendingLiveEntriesRef.current = null;
+    } else {
+      const temp = racePositions.map((car) => {
+        const teamColor = teamColorMap.get(car.teamId) || (car.isPlayer ? playerColor : '#38bdf8');
+        const prevPos = car.prevPos || car.pos;
+        const targetPos = car.pos;
 
-    const livePosMap = new Map<string, number>();
-    sortedByOffset.forEach((item, idx) => {
-      livePosMap.set(item.car.driverName, idx + 1);
-    });
+        const { startGap, endGap } = resolveCarGapsSec(car);
+        const startOffset = startGap / refLapSec;
+        const endOffset = endGap / refLapSec;
+        const clampedProg = Math.min(1, lapProgress);
+        const currentOffset = startOffset + (endOffset - startOffset) * clampedProg;
 
-    const firstActiveGps = sortedByOffset.find((x) => !x.car.dnf);
-    const gpsEntries: LiveTrackStandingEntry[] = sortedByOffset.map((item, idx) => {
-      const livePos = idx + 1;
-      let liveGapStr = 'LÍDER';
-      if (item.car.dnf) {
-        liveGapStr = item.car.dnfReason === 'Falha no Motor' ? 'OUT (MOTOR)' : 'OUT (ACIDENTE)';
-      } else if (livePos === 1 || !firstActiveGps) {
-        liveGapStr = 'LÍDER';
-      } else {
-        const gapSec = Math.max(0, (item.currentOffset - firstActiveGps.currentOffset) * refLapSec);
-        liveGapStr =
-          gapSec >= refLapSec
-            ? `+${Math.floor(gapSec / refLapSec)}V`
-            : `+${Math.max(0.1, gapSec).toFixed(1)}s`;
-      }
-      return {
-        driverName: item.car.driverName,
-        livePos,
-        liveGapStr,
-      };
-    });
-    pendingLiveEntriesRef.current = gpsEntries;
+        const gainedPositions = !car.dnf && !car.inPit && prevPos > targetPos;
+        const lostPositions = !car.dnf && !car.inPit && prevPos < targetPos;
 
-    markers = temp.map((item) => {
-      const { car, teamColor, endOffset, currentOffset, gainedPositions, lostPositions } = item;
-      const livePos = livePosMap.get(car.driverName) ?? car.pos;
+        return {
+          car,
+          teamColor,
+          startOffset,
+          endOffset,
+          currentOffset,
+          gainedPositions,
+          lostPositions,
+        };
+      });
 
-      // Check if this car is currently side-by-side passing another car on track
-      let minRivalDist = 999;
-      if (gainedPositions || lostPositions) {
-        for (const other of temp) {
-          if (other.car.driverName === car.driverName || other.car.dnf) continue;
-          const dist = Math.abs(other.currentOffset - currentOffset);
-          if (dist < minRivalDist) {
-            minRivalDist = dist;
+      const sortedByOffset = [...temp].sort((a, b) => {
+        if (Boolean(a.car.dnf) !== Boolean(b.car.dnf)) return a.car.dnf ? 1 : -1;
+        return a.currentOffset - b.currentOffset;
+      });
+
+      const livePosMap = new Map<string, number>();
+      sortedByOffset.forEach((item, idx) => {
+        livePosMap.set(item.car.driverName, idx + 1);
+      });
+
+      const firstActiveGps = sortedByOffset.find((x) => !x.car.dnf);
+      const gpsEntries: LiveTrackStandingEntry[] = sortedByOffset.map((item, idx) => {
+        const livePos = idx + 1;
+        let liveGapStr = 'LÍDER';
+        if (item.car.dnf) {
+          liveGapStr = item.car.dnfReason === 'Falha no Motor' ? 'OUT (MOTOR)' : 'OUT (ACIDENTE)';
+        } else if (livePos === 1 || !firstActiveGps) {
+          liveGapStr = 'LÍDER';
+        } else {
+          const gapSec = Math.max(0, (item.currentOffset - firstActiveGps.currentOffset) * refLapSec);
+          liveGapStr =
+            gapSec >= refLapSec
+              ? `+${Math.floor(gapSec / refLapSec)}V`
+              : `+${Math.max(0.1, gapSec).toFixed(1)}s`;
+        }
+        return {
+          driverName: item.car.driverName,
+          livePos,
+          liveGapStr,
+        };
+      });
+      pendingLiveEntriesRef.current = gpsEntries;
+
+      markers = temp.map((item) => {
+        const { car, teamColor, endOffset, currentOffset, gainedPositions, lostPositions } = item;
+        const livePos = livePosMap.get(car.driverName) ?? car.pos;
+
+        let minRivalDist = 999;
+        if (gainedPositions || lostPositions) {
+          for (const other of temp) {
+            if (other.car.driverName === car.driverName || other.car.dnf) continue;
+            const dist = Math.abs(other.currentOffset - currentOffset);
+            if (dist < minRivalDist) {
+              minRivalDist = dist;
+            }
           }
         }
-      }
 
-      // Active overtake window: car gained positions this lap and is within the passing zone
-      const inPassWindow = lapProgress <= 1 && gainedPositions && rawPhase > 0.04 && rawPhase < 0.96;
-      const proximityBoost = minRivalDist < 0.025 ? Math.max(0, 1 - minRivalDist / 0.025) : 0;
-      const sineBell = inPassWindow ? Math.sin(rawPhase * Math.PI) : 0;
-      const overtakeGlowIntensity = inPassWindow ? Math.min(1, sineBell * 0.75 + proximityBoost * 0.55) : 0;
-      const isActivelyOvertaking = overtakeGlowIntensity > 0.15;
+        const inPassWindow = lapProgress <= 1 && gainedPositions && rawPhase > 0.04 && rawPhase < 0.96;
+        const proximityBoost = minRivalDist < 0.025 ? Math.max(0, 1 - minRivalDist / 0.025) : 0;
+        const sineBell = inPassWindow ? Math.sin(rawPhase * Math.PI) : 0;
+        const overtakeGlowIntensity = inPassWindow ? Math.min(1, sineBell * 0.75 + proximityBoost * 0.55) : 0;
+        const isActivelyOvertaking = overtakeGlowIntensity > 0.15;
 
-      // Lateral displacement perpendicular to the racing line
-      let lateralShift = 0;
-      if (car.dnf) {
-        lateralShift = 7.5; // Parked safely off the racing line
-      } else if (car.inPit && lapProgress <= 1) {
-        lateralShift = -6.0; // Inside pit lane line
-      } else if (isActivelyOvertaking) {
-        // Pulls out laterally to the outside racing line to execute the overtake
-        lateralShift = (4.8 + proximityBoost * 2.8) * Math.sin(rawPhase * Math.PI);
-      } else if (lapProgress <= 1 && lostPositions && minRivalDist < 0.022 && rawPhase > 0.1 && rawPhase < 0.9) {
-        // Car being overtaken yields slightly to the inside line
-        lateralShift = -2.4 * Math.sin(rawPhase * Math.PI);
-      }
-
-      // Track fraction: P1 is at lapProgress (0.0 -> 1.0 per lap); when lapProgress > 1 on the final lap,
-      // trailing cars continue at full speed to the finish line while finished cars roll onto cooldown
-      let trackFraction: number;
-      if (car.dnf) {
-        trackFraction = (0.18 + (car.startGridPos || 1) * 0.037) % 1;
-      } else if (lapProgress > 1) {
-        const remToFinishAt1 = ((endOffset % 1) + 1) % 1;
-        const extraProgress = lapProgress - 1;
-        if (extraProgress < remToFinishAt1) {
-          trackFraction = 1 - remToFinishAt1 + extraProgress;
-        } else {
-          trackFraction = (extraProgress - remToFinishAt1) * 0.65;
+        let lateralShift = 0;
+        if (car.dnf) {
+          lateralShift = 7.5;
+        } else if (car.inPit && lapProgress <= 1) {
+          lateralShift = -6.0;
+        } else if (isActivelyOvertaking) {
+          lateralShift = (4.8 + proximityBoost * 2.8) * Math.sin(rawPhase * Math.PI);
+        } else if (lapProgress <= 1 && lostPositions && minRivalDist < 0.022 && rawPhase > 0.1 && rawPhase < 0.9) {
+          lateralShift = -2.4 * Math.sin(rawPhase * Math.PI);
         }
-      } else {
-        trackFraction = lapProgress - currentOffset;
-      }
 
-      const basePt = getPointAtNormalized(trackFraction);
-      const x = basePt.x + basePt.nx * lateralShift;
-      const y = basePt.y + basePt.ny * lateralShift;
+        let trackFraction: number;
+        if (car.dnf) {
+          trackFraction = (0.18 + (car.startGridPos || 1) * 0.037) % 1;
+        } else if (lapProgress > 1) {
+          const remToFinishAt1 = ((endOffset % 1) + 1) % 1;
+          const extraProgress = lapProgress - 1;
+          if (extraProgress < remToFinishAt1) {
+            trackFraction = 1 - remToFinishAt1 + extraProgress;
+          } else {
+            trackFraction = (extraProgress - remToFinishAt1) * 0.65;
+          }
+        } else {
+          trackFraction = lapProgress - currentOffset;
+        }
 
-      return {
-        car,
-        teamColor,
-        currentOffset,
-        livePos,
-        x,
-        y,
-        tx: basePt.tx,
-        ty: basePt.ty,
-        nx: basePt.nx,
-        ny: basePt.ny,
-        isActivelyOvertaking,
-        overtakeGlowIntensity,
-      };
-    });
+        const basePt = getPointAtNormalized(startFinishFraction + trackFraction);
+        const x = basePt.x + basePt.nx * lateralShift;
+        const y = basePt.y + basePt.ny * lateralShift;
+
+        return {
+          car,
+          teamColor,
+          currentOffset,
+          livePos,
+          x,
+          y,
+          tx: basePt.tx,
+          ty: basePt.ty,
+          nx: basePt.nx,
+          ny: basePt.ny,
+          isActivelyOvertaking,
+          overtakeGlowIntensity,
+        };
+      });
+    }
   }
 
   useEffect(() => {

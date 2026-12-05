@@ -1,4 +1,4 @@
-import { Driver } from '../types';
+import { AttributePreference, Driver, DriverAttributes } from '../types';
 import { LEGACY_DRIVER_NAME_MAP, LEGACY_TEAM_NAME_MAP } from '../data/gameData';
 
 export const SLOTS_CACHE_KEY = 'apex_gp_career_slots_v2';
@@ -14,6 +14,106 @@ const IDB_STORE = 'driver_cache_store';
 export interface BrowserCacheSnapshot {
   slots: (Driver | null)[];
   updatedAt: number;
+}
+
+const clampAttr = (val: unknown, fallback = 50): number => {
+  const num = typeof val === 'number' && Number.isFinite(val) ? Math.round(val) : fallback;
+  return Math.max(40, Math.min(99, num));
+};
+
+export function migrateDriverAttributes(raw: unknown): DriverAttributes {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (
+    typeof obj.technique === 'number' &&
+    typeof obj.combat === 'number' &&
+    typeof obj.focus === 'number' &&
+    typeof obj.strategy === 'number'
+  ) {
+    return {
+      speed: clampAttr(obj.speed, 50),
+      technique: clampAttr(obj.technique, 50),
+      combat: clampAttr(obj.combat, 50),
+      focus: clampAttr(obj.focus, 50),
+      strategy: clampAttr(obj.strategy, 50),
+    };
+  }
+
+  const speed = clampAttr(obj.speed, 50);
+  const legacyOvertaking = clampAttr(obj.overtaking ?? obj.cornering, speed);
+  const legacyDefense = clampAttr(obj.defense, speed);
+  const legacyConsistency = clampAttr(obj.consistency, speed);
+  const legacyStarts = clampAttr(obj.starts, speed);
+
+  const migrated: DriverAttributes = {
+    speed,
+    technique: legacyOvertaking,
+    combat: clampAttr((legacyDefense + legacyStarts) / 2, speed),
+    focus: legacyConsistency,
+    strategy: clampAttr(
+      (speed + legacyOvertaking + legacyDefense + legacyConsistency + legacyStarts) / 5,
+      speed
+    ),
+  };
+
+  // Enforce 450 sum cap (OVR 90) cleanly if rounding pushed sum slightly over
+  let sum =
+    migrated.speed +
+    migrated.technique +
+    migrated.combat +
+    migrated.focus +
+    migrated.strategy;
+  const keys: (keyof DriverAttributes)[] = ['strategy', 'combat', 'focus', 'technique', 'speed'];
+  while (sum > 450) {
+    let reduced = false;
+    for (const k of keys) {
+      if (sum <= 450) break;
+      if (migrated[k] > 40) {
+        migrated[k] -= 1;
+        sum -= 1;
+        reduced = true;
+      }
+    }
+    if (!reduced) break;
+  }
+
+  return migrated;
+}
+
+export function migrateAttributePreference(pref: unknown): AttributePreference {
+  if (
+    pref === 'equilibrado' ||
+    pref === 'speed' ||
+    pref === 'technique' ||
+    pref === 'combat' ||
+    pref === 'focus' ||
+    pref === 'strategy'
+  ) {
+    return pref;
+  }
+  if (pref === 'overtaking') return 'technique';
+  if (pref === 'defense' || pref === 'starts') return 'combat';
+  if (pref === 'consistency') return 'focus';
+  return 'equilibrado';
+}
+
+function migratePartialGrowth(raw: unknown): Partial<DriverAttributes> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const out: Partial<DriverAttributes> = {};
+  if (typeof obj.speed === 'number') out.speed = obj.speed;
+  if (typeof obj.technique === 'number') out.technique = obj.technique;
+  else if (typeof obj.overtaking === 'number') out.technique = obj.overtaking;
+  if (typeof obj.combat === 'number') out.combat = obj.combat;
+  else if (typeof obj.defense === 'number' || typeof obj.starts === 'number') {
+    out.combat = Math.max(
+      typeof obj.defense === 'number' ? obj.defense : 0,
+      typeof obj.starts === 'number' ? obj.starts : 0
+    );
+  }
+  if (typeof obj.focus === 'number') out.focus = obj.focus;
+  else if (typeof obj.consistency === 'number') out.focus = obj.consistency;
+  if (typeof obj.strategy === 'number') out.strategy = obj.strategy;
+  return out;
 }
 
 /**
@@ -46,9 +146,52 @@ export function migrateDriverNamesAndTeams(driver: Driver, index: number): Drive
       }))
     : driver.seasonHistory;
 
+  const migratedAttributes = migrateDriverAttributes(driver.attributes);
+  const migratedLockedAttributes = driver.lockedAttributes
+    ? migrateDriverAttributes(driver.lockedAttributes)
+    : { ...migratedAttributes };
+
+  const migratedAutosaves = Array.isArray(driver.seasonAutosaves)
+    ? driver.seasonAutosaves.map(asv => ({
+        ...asv,
+        attributes: migrateDriverAttributes(asv.attributes),
+      }))
+    : driver.seasonAutosaves;
+
+  const migratedAttrHistory =
+    driver.seasonAttributeHistory && typeof driver.seasonAttributeHistory === 'object'
+      ? Object.fromEntries(
+          Object.entries(driver.seasonAttributeHistory).map(([k, v]) => [
+            k,
+            migrateDriverAttributes(v),
+          ])
+        )
+      : driver.seasonAttributeHistory;
+
+  const migratedCustomTeam = driver.customTeam
+    ? {
+        ...driver.customTeam,
+        hiredDrivers: driver.customTeam.hiredDrivers.map(hd => ({
+          ...hd,
+          attributes: migrateDriverAttributes(hd.attributes),
+          attributePreference: migrateAttributePreference(hd.attributePreference),
+          lastRaceGrowth: migratePartialGrowth(hd.lastRaceGrowth),
+        })) as [
+          typeof driver.customTeam.hiredDrivers[0],
+          typeof driver.customTeam.hiredDrivers[1]
+        ],
+      }
+    : driver.customTeam;
+
   return {
     ...driver,
     id: index,
+    attributes: migratedAttributes,
+    lockedAttributes: migratedLockedAttributes,
+    attributePreference: migrateAttributePreference(driver.attributePreference),
+    seasonAutosaves: migratedAutosaves,
+    seasonAttributeHistory: migratedAttrHistory,
+    customTeam: migratedCustomTeam,
     savedDriverStandings: migratedDriverStandings,
     seasonHistory: migratedSeasonHistory
   };

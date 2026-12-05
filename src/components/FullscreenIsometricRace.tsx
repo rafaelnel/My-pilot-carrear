@@ -25,6 +25,7 @@ import {
   IsometricRaceCanvasHandle,
   LiveTrackStandingEntry,
 } from './IsometricRaceCanvas';
+import type { PhysicsFrameSnapshot } from '../utils/continuousRacePhysics';
 import { TireVector } from './MotorsportVectors';
 import { WeatherRadar } from './WeatherRadar';
 import {
@@ -62,6 +63,8 @@ interface FullscreenIsometricRaceProps {
   onSelectNextPitTire: (compound: TireCompound) => void;
   autoPitMode: 'conservador' | 'arriscado';
   onSetAutoPitMode: (mode: 'conservador' | 'arriscado') => void;
+  autoPitEnabled: boolean;
+  onToggleAutoPit: () => void;
   forcePitNextLap: boolean;
   onTriggerManualPitNow: () => void;
   // Pro Mode ERS & Tire Temp
@@ -90,6 +93,7 @@ interface FullscreenIsometricRaceProps {
   car2ForcePit?: boolean;
   chassiLevel?: number;
   onLiveTrackStandings?: (entries: LiveTrackStandingEntry[]) => void;
+  physicsFrameRef?: React.MutableRefObject<PhysicsFrameSnapshot | null>;
 }
 
 const TIRE_OPTIONS: {
@@ -132,6 +136,8 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   onSelectNextPitTire,
   autoPitMode,
   onSetAutoPitMode,
+  autoPitEnabled,
+  onToggleAutoPit,
   forcePitNextLap,
   onTriggerManualPitNow,
   tireTempC,
@@ -157,6 +163,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   car2ForcePit = false,
   chassiLevel = 1,
   onLiveTrackStandings,
+  physicsFrameRef,
 }: FullscreenIsometricRaceProps) {
   const isoCanvasRef = useRef<IsometricRaceCanvasHandle | null>(null);
   const [isDrawerExpanded, setIsDrawerExpanded] = useState<boolean>(false);
@@ -180,10 +187,23 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
   const currentTireDisplayLabel = getCategoryTireLabel(playerRaceCar.tireCompound, category);
   const nextPitTireShort = getCategoryTireShortCode(nextPitTire, category);
 
+  const coldThresh =
+    playerRaceCar.strategyStat >= 85
+      ? Math.round(80 - (playerRaceCar.strategyStat - 85) * 0.35)
+      : playerRaceCar.strategyStat < 80
+      ? 82
+      : 80;
+  const hotThresh =
+    playerRaceCar.strategyStat >= 85
+      ? Math.round(108 + (playerRaceCar.strategyStat - 85) * 0.35)
+      : playerRaceCar.strategyStat < 80
+      ? 106
+      : 108;
+
   const tempBadge =
-    tireTempC < 80
+    tireTempC < coldThresh
       ? { label: `❄️ ${Math.round(tireTempC)}°C`, cls: 'text-sky-300 border-sky-400/40 bg-sky-500/15' }
-      : tireTempC > 108
+      : tireTempC > hotThresh
       ? { label: `🔥 ${Math.round(tireTempC)}°C`, cls: 'text-rose-300 border-rose-400/40 bg-rose-500/15' }
       : { label: `🌡️ ${Math.round(tireTempC)}°C`, cls: 'text-emerald-300 border-emerald-400/40 bg-emerald-500/15' };
 
@@ -205,6 +225,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
     tireTempC,
     currentTireHealth: playerRaceCar.tireHealth,
     chassiLevel,
+    strategyStat: playerRaceCar.strategyStat,
   });
 
   return (
@@ -243,6 +264,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
               : playerRaceCar?.driverName
           }
           onLiveTrackStandings={onLiveTrackStandings}
+          physicsFrameRef={physicsFrameRef}
         />
       </div>
 
@@ -271,8 +293,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
             title="Clique para fechar mensagem de rádio"
             className="pointer-events-auto max-w-xs sm:max-w-md mb-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono text-white flex items-center gap-1.5 cursor-pointer shadow-lg transition hover:brightness-110"
             style={{
-              background: 'rgba(18, 22, 29, 0.90)',
-              backdropFilter: 'blur(6px)',
+              background: 'rgba(15, 20, 29, 0.94)',
               border: '1px solid rgba(230, 255, 85, 0.45)',
             }}
           >
@@ -287,8 +308,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
           <div
             className="pointer-events-auto w-full max-w-3xl lg:max-w-4xl mb-1.5 rounded-xl px-2 py-1 flex items-center justify-between gap-2 text-white shadow-lg"
             style={{
-              background: 'rgba(14, 18, 25, 0.92)',
-              backdropFilter: 'blur(8px)',
+              background: 'rgba(14, 18, 25, 0.95)',
               border: '1px solid rgba(230, 255, 85, 0.35)',
             }}
           >
@@ -348,10 +368,9 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
           <div
             className="pointer-events-auto w-full max-w-3xl mb-2 rounded-2xl p-3 text-white space-y-2.5 transition-all"
             style={{
-              background: 'rgba(18, 21, 28, 0.94)',
-              backdropFilter: 'blur(12px)',
+              background: 'rgba(16, 20, 28, 0.96)',
               border: '1.5px solid rgba(255, 255, 255, 0.16)',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
             }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
@@ -437,6 +456,26 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                   </div>
                 )}
 
+                {catRules.hasPitStops && (
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[10px] font-mono text-slate-400">
+                      Pit Stop Automático (≤25%):
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onToggleAutoPit}
+                      title="Quando ligado, o carro entra nos boxes automaticamente ao atingir 25% de pneu. Desative para controle 100% manual."
+                      className={`px-2.5 py-1 rounded-lg border font-mono text-[10px] font-bold uppercase cursor-pointer transition ${
+                        autoPitEnabled
+                          ? 'bg-[#38bdf8] text-black border-[#38bdf8]'
+                          : 'bg-white/5 text-slate-400 border-white/10 hover:text-white'
+                      }`}
+                    >
+                      🔧 AUTO-BOX {autoPitEnabled ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                )}
+
                 {catRules.hasErs && (
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[10px] font-mono text-slate-400">
@@ -478,10 +517,9 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
         <div
           className="pointer-events-auto w-full max-w-3xl lg:max-w-4xl rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-white flex flex-col gap-1.5"
           style={{
-            background: 'rgba(20, 24, 31, 0.92)',
-            backdropFilter: 'blur(10px)',
+            background: 'rgba(16, 20, 28, 0.95)',
             border: '1.5px solid rgba(255, 255, 255, 0.16)',
-            boxShadow: '0 8px 28px rgba(0, 0, 0, 0.45)',
+            boxShadow: '0 6px 22px rgba(0, 0, 0, 0.45)',
           }}
         >
           {/* LINHA 1: POSIÇÃO + PNEU ATUAL <---> ERS + VELOCIDADE + OPÇÕES */}
@@ -643,6 +681,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                       ersBoostActive: ersBoostActiveThisLap || ersBoostArmed,
                       tireTempC,
                       chassiLevel,
+                      strategyStat: playerRaceCar.strategyStat,
                     });
                     return (
                       <button
@@ -687,6 +726,7 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                       raceMode,
                       weather: liveWeather,
                       chassiLevel,
+                      strategyStat: playerRaceCar.strategyStat,
                     });
                     return (
                       <button
@@ -714,6 +754,23 @@ export const FullscreenIsometricRace = React.memo(function FullscreenIsometricRa
                     );
                   })}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={onToggleAutoPit}
+                  title={
+                    autoPitEnabled
+                      ? 'Pit Stop Automático ATIVADO (entra no box com ≤25% de pneu). Clique para desativar e controlar manualmente.'
+                      : 'Pit Stop Automático DESATIVADO (controle 100% manual). Clique para ativar.'
+                  }
+                  className={`min-h-[30px] px-2 py-1 rounded-xl text-[9px] sm:text-[10px] font-mono font-bold uppercase cursor-pointer border transition flex items-center justify-center gap-1 shrink-0 ${
+                    autoPitEnabled
+                      ? 'bg-[#38bdf8]/20 border-[#38bdf8]/70 text-[#38bdf8] hover:bg-[#38bdf8]/30'
+                      : 'bg-white/5 border-white/15 text-slate-400 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <span>AUTO {autoPitEnabled ? 'ON' : 'OFF'}</span>
+                </button>
 
                 <button
                   type="button"

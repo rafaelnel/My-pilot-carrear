@@ -144,9 +144,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 52,
     reliability: 95,
-    bonusType: 'Agilidade em Baixa Velocidade',
+    bonusType: 'Agilidade Técnica em Curvas',
     prestige: 2,
-    attributeBonuses: { overtaking: 2, starts: 1 },
+    attributeBonuses: { technique: 2, combat: 1 },
   },
   {
     id: 'kart_crg',
@@ -157,9 +157,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 52,
     reliability: 93,
-    bonusType: 'Aceleração Inicial & Largadas',
+    bonusType: 'Aceleração & Combate Inicial',
     prestige: 2,
-    attributeBonuses: { starts: 2, speed: 1 },
+    attributeBonuses: { combat: 2, speed: 1 },
   },
   {
     id: 'kart_tony',
@@ -170,9 +170,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 53,
     reliability: 94,
-    bonusType: 'Estabilidade em Chassi & Consistência',
+    bonusType: 'Estabilidade em Chassi & Foco',
     prestige: 2,
-    attributeBonuses: { consistency: 2, defense: 1 },
+    attributeBonuses: { focus: 2, combat: 1 },
   },
   {
     id: 'kart_kosmic',
@@ -183,9 +183,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 51,
     reliability: 93,
-    bonusType: 'Tração em Saída de Grampo',
+    bonusType: 'Tração em Saída & Foco',
     prestige: 2,
-    attributeBonuses: { speed: 2, consistency: 1 },
+    attributeBonuses: { speed: 2, focus: 1 },
   },
   {
     id: 'kart_exprit',
@@ -196,9 +196,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 51,
     reliability: 92,
-    bonusType: 'Frenagem Tardia & Ataque',
+    bonusType: 'Frenagem Tardia & Técnica',
     prestige: 1,
-    attributeBonuses: { overtaking: 2, defense: 1 },
+    attributeBonuses: { technique: 2, combat: 1 },
   },
   {
     id: 'kart_sodi',
@@ -209,9 +209,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 50,
     reliability: 94,
-    bonusType: 'Defesa de Traçado Interno',
+    bonusType: 'Combate & Defesa de Traçado',
     prestige: 1,
-    attributeBonuses: { defense: 2, consistency: 1 },
+    attributeBonuses: { combat: 2, focus: 1 },
   },
   {
     id: 'kart_parolin',
@@ -222,9 +222,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 50,
     reliability: 92,
-    bonusType: 'Equilíbrio em Chicane Rápida',
+    bonusType: 'Equilíbrio & Gestão de Stint',
     prestige: 1,
-    attributeBonuses: { consistency: 2, starts: 1 },
+    attributeBonuses: { focus: 2, strategy: 1 },
   },
   {
     id: 'kart_kr',
@@ -235,9 +235,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 52,
     reliability: 93,
-    bonusType: 'Velocidade de Reta & Vácuo',
+    bonusType: 'Velocidade de Reta & Técnica',
     prestige: 2,
-    attributeBonuses: { speed: 2, overtaking: 1 },
+    attributeBonuses: { speed: 2, technique: 1 },
   },
   {
     id: 'kart_praga',
@@ -248,9 +248,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 49,
     reliability: 91,
-    bonusType: 'Arrancada Rápida no Grid',
+    bonusType: 'Arrancada & Gestão Tática',
     prestige: 1,
-    attributeBonuses: { starts: 2, defense: 1 },
+    attributeBonuses: { combat: 2, strategy: 1 },
   },
   {
     id: 'kart_maranello',
@@ -261,9 +261,9 @@ export const TEAMS: Team[] = [
     category: 'kart',
     carPerformance: 49,
     reliability: 91,
-    bonusType: 'Combate Roda a Roda',
+    bonusType: 'Combate Roda a Roda & Reta',
     prestige: 1,
-    attributeBonuses: { overtaking: 2, speed: 1 },
+    attributeBonuses: { technique: 2, speed: 1 },
   },
 
   // ================= F3 TEAMS (10 EQUIPES · 2 PILOTOS POR EQUIPE) =================
@@ -276,9 +276,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 73,
     reliability: 91,
-    bonusType: 'Equilíbrio e Consistência de Traçado',
+    bonusType: 'Equilíbrio, Foco & Ritmo de Traçado',
     prestige: 4,
-    attributeBonuses: { consistency: 3, speed: 2 },
+    attributeBonuses: { focus: 3, speed: 2 },
   },
   {
     id: 'f3_trident',
@@ -289,9 +289,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 72,
     reliability: 91,
-    bonusType: 'Acerto de Reta & Largada Rápida',
+    bonusType: 'Acerto de Reta & Combate',
     prestige: 4,
-    attributeBonuses: { speed: 3, starts: 2 },
+    attributeBonuses: { speed: 3, combat: 2 },
   },
   {
     id: 'f3_art',
@@ -302,9 +302,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 71,
     reliability: 90,
-    bonusType: 'Ataque em Curvas & Ultrapassagem',
+    bonusType: 'Técnica em Curvas & Chuva',
     prestige: 3,
-    attributeBonuses: { overtaking: 3, consistency: 2 },
+    attributeBonuses: { technique: 3, focus: 2 },
   },
   {
     id: 'f3_campos',
@@ -315,9 +315,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 71,
     reliability: 89,
-    bonusType: 'Gestão de Pneus & Ritmo de Corrida',
+    bonusType: 'Gestão de Pneus & Estratégia',
     prestige: 3,
-    attributeBonuses: { consistency: 3, defense: 2 },
+    attributeBonuses: { strategy: 3, combat: 2 },
   },
   {
     id: 'f3_hitech',
@@ -328,9 +328,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 70,
     reliability: 90,
-    bonusType: 'Reação de Largada & Frenagem',
+    bonusType: 'Combate de Largada & Técnica',
     prestige: 3,
-    attributeBonuses: { starts: 3, overtaking: 2 },
+    attributeBonuses: { combat: 3, technique: 2 },
   },
   {
     id: 'f3_mp',
@@ -341,9 +341,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 70,
     reliability: 89,
-    bonusType: 'Agressividade em Ultrapassagens',
+    bonusType: 'Traçado Técnico & Velocidade',
     prestige: 3,
-    attributeBonuses: { overtaking: 3, speed: 2 },
+    attributeBonuses: { technique: 3, speed: 2 },
   },
   {
     id: 'f3_var',
@@ -356,7 +356,7 @@ export const TEAMS: Team[] = [
     reliability: 88,
     bonusType: 'Velocidade em Curvas de Alta',
     prestige: 3,
-    attributeBonuses: { speed: 3, consistency: 1 },
+    attributeBonuses: { speed: 3, focus: 1 },
   },
   {
     id: 'f3_rodin',
@@ -367,9 +367,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 69,
     reliability: 88,
-    bonusType: 'Defesa Sólida de Pelotão',
+    bonusType: 'Combate Sólido & Estratégia',
     prestige: 3,
-    attributeBonuses: { defense: 3, starts: 2 },
+    attributeBonuses: { combat: 3, strategy: 2 },
   },
   {
     id: 'f3_aix',
@@ -382,7 +382,7 @@ export const TEAMS: Team[] = [
     reliability: 87,
     bonusType: 'Sprint Inicial & Ataque',
     prestige: 2,
-    attributeBonuses: { starts: 3, speed: 1 },
+    attributeBonuses: { combat: 3, speed: 1 },
   },
   {
     id: 'f3_jenzer',
@@ -393,9 +393,9 @@ export const TEAMS: Team[] = [
     category: 'f3',
     carPerformance: 68,
     reliability: 89,
-    bonusType: 'Regularidade & Confiabilidade',
+    bonusType: 'Regularidade, Foco & Estratégia',
     prestige: 2,
-    attributeBonuses: { consistency: 2, defense: 2 },
+    attributeBonuses: { focus: 2, strategy: 2 },
   },
 
   // ================= F2 TEAMS (10 EQUIPES · 2 PILOTOS POR EQUIPE) =================
@@ -408,9 +408,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 83,
     reliability: 89,
-    bonusType: 'Velocidade Máxima & Ritmo Constante',
+    bonusType: 'Velocidade Máxima & Foco',
     prestige: 6,
-    attributeBonuses: { speed: 3, consistency: 2 },
+    attributeBonuses: { speed: 3, focus: 2 },
   },
   {
     id: 'f2_mp',
@@ -421,9 +421,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 82,
     reliability: 88,
-    bonusType: 'Largadas Potentes & Manobras de Ataque',
+    bonusType: 'Combate & Manobras Técnicas',
     prestige: 6,
-    attributeBonuses: { starts: 3, overtaking: 2 },
+    attributeBonuses: { combat: 3, technique: 2 },
   },
   {
     id: 'f2_cams',
@@ -434,9 +434,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 82,
     reliability: 87,
-    bonusType: 'Defesa de Posição & Gestão de Pneus',
+    bonusType: 'Estratégia & Gestão de Pneus',
     prestige: 6,
-    attributeBonuses: { defense: 3, consistency: 2 },
+    attributeBonuses: { strategy: 3, focus: 2 },
   },
   {
     id: 'f2_prema',
@@ -447,9 +447,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 82,
     reliability: 89,
-    bonusType: 'Equilíbrio Aerodinâmico & Curvas',
+    bonusType: 'Equilíbrio Aerodinâmico & Técnica',
     prestige: 6,
-    attributeBonuses: { consistency: 3, overtaking: 2 },
+    attributeBonuses: { focus: 3, technique: 2 },
   },
   {
     id: 'f2_art',
@@ -460,9 +460,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 81,
     reliability: 88,
-    bonusType: 'Classificação & Ataque Técnico',
+    bonusType: 'Classificação & Técnica de Curva',
     prestige: 5,
-    attributeBonuses: { speed: 3, overtaking: 2 },
+    attributeBonuses: { speed: 3, technique: 2 },
   },
   {
     id: 'f2_hitech',
@@ -473,9 +473,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 81,
     reliability: 87,
-    bonusType: 'Frenagem Limpa & Reação no Grid',
+    bonusType: 'Combate Roda a Roda & Estratégia',
     prestige: 5,
-    attributeBonuses: { starts: 3, defense: 2 },
+    attributeBonuses: { combat: 3, strategy: 2 },
   },
   {
     id: 'f2_rodin',
@@ -488,7 +488,7 @@ export const TEAMS: Team[] = [
     reliability: 87,
     bonusType: 'Ritmo de Stint Longo & Pneus',
     prestige: 5,
-    attributeBonuses: { consistency: 3, speed: 2 },
+    attributeBonuses: { strategy: 3, speed: 2 },
   },
   {
     id: 'f2_dams',
@@ -499,9 +499,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 80,
     reliability: 88,
-    bonusType: 'Estabilidade & Defesa Estratégica',
+    bonusType: 'Estabilidade & Combate Defensivo',
     prestige: 5,
-    attributeBonuses: { defense: 3, starts: 2 },
+    attributeBonuses: { combat: 3, focus: 2 },
   },
   {
     id: 'f2_trident',
@@ -514,7 +514,7 @@ export const TEAMS: Team[] = [
     reliability: 86,
     bonusType: 'Velocidade Final em Retas Longas',
     prestige: 5,
-    attributeBonuses: { speed: 4, starts: 1 },
+    attributeBonuses: { speed: 4, combat: 1 },
   },
   {
     id: 'f2_var',
@@ -525,9 +525,9 @@ export const TEAMS: Team[] = [
     category: 'f2',
     carPerformance: 78,
     reliability: 86,
-    bonusType: 'Ultrapassagem Ousada em Frenagem',
+    bonusType: 'Técnica em Frenagem & Duelo',
     prestige: 5,
-    attributeBonuses: { overtaking: 3, defense: 2 },
+    attributeBonuses: { technique: 3, combat: 2 },
   },
 
   // ================= F1 TEAMS (10 EQUIPES · 2 PILOTOS POR EQUIPE) =================
@@ -540,9 +540,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 94,
     reliability: 89,
-    bonusType: 'Motor V6 Potente (+4 Vel, +3 Ult, +1 Lar)',
+    bonusType: 'Motor V6 Potente (+4 Vel, +3 Téc, +1 Cmb)',
     prestige: 10,
-    attributeBonuses: { speed: 4, overtaking: 3, starts: 1 },
+    attributeBonuses: { speed: 4, technique: 3, combat: 1 },
   },
   {
     id: 'mclaren',
@@ -553,9 +553,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 95,
     reliability: 92,
-    bonusType: 'Aerodinâmica de Ponta (+4 Cons, +3 Vel, +1 Ult)',
+    bonusType: 'Aerodinâmica de Ponta (+4 Téc, +3 Vel, +1 Est)',
     prestige: 10,
-    attributeBonuses: { consistency: 4, speed: 3, overtaking: 1 },
+    attributeBonuses: { technique: 4, speed: 3, strategy: 1 },
   },
   {
     id: 'redbull',
@@ -566,9 +566,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 96,
     reliability: 91,
-    bonusType: 'Chassi Ágil & Estratégia (+3 Vel, +3 Ult, +2 Lar)',
+    bonusType: 'Chassi Ágil & Estratégia (+3 Téc, +3 Est, +2 Cmb)',
     prestige: 10,
-    attributeBonuses: { speed: 3, overtaking: 3, starts: 2 },
+    attributeBonuses: { technique: 3, strategy: 3, combat: 2 },
   },
   {
     id: 'mercedes',
@@ -579,9 +579,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 92,
     reliability: 95,
-    bonusType: 'Confiabilidade Mecânica (+4 Cons, +3 Def, +1 Lar)',
+    bonusType: 'Precisão & Gestão (+4 Foc, +3 Est, +1 Cmb)',
     prestige: 9,
-    attributeBonuses: { consistency: 4, defense: 3, starts: 1 },
+    attributeBonuses: { focus: 4, strategy: 3, combat: 1 },
   },
   {
     id: 'aston',
@@ -592,9 +592,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 87,
     reliability: 90,
-    bonusType: 'Muralha Defensiva & Tração (+4 Def, +3 Cons, +1 Vel)',
+    bonusType: 'Muralha & Tática (+4 Cmb, +3 Est, +1 Foc)',
     prestige: 8,
-    attributeBonuses: { defense: 4, consistency: 3, speed: 1 },
+    attributeBonuses: { combat: 4, strategy: 3, focus: 1 },
   },
   {
     id: 'alpine',
@@ -605,9 +605,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 82,
     reliability: 85,
-    bonusType: 'Balanço em Curvas Médias (+3 Cons, +2 Vel, +2 Ult)',
+    bonusType: 'Balanço em Curvas (+3 Téc, +2 Vel, +2 Foc)',
     prestige: 7,
-    attributeBonuses: { consistency: 3, speed: 2, overtaking: 2 },
+    attributeBonuses: { technique: 3, speed: 2, focus: 2 },
   },
   {
     id: 'vcarb',
@@ -618,9 +618,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 81,
     reliability: 86,
-    bonusType: 'Largadas Explosivas & Ataque (+3 Lar, +3 Ult, +1 Vel)',
+    bonusType: 'Combate & Largada (+4 Cmb, +2 Téc, +1 Vel)',
     prestige: 6,
-    attributeBonuses: { starts: 3, overtaking: 3, speed: 1 },
+    attributeBonuses: { combat: 4, technique: 2, speed: 1 },
   },
   {
     id: 'williams',
@@ -631,9 +631,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 79,
     reliability: 86,
-    bonusType: 'Velocidade Pura em Reta (+5 Vel, +2 Lar)',
+    bonusType: 'Velocidade Pura em Reta (+5 Vel, +2 Cmb)',
     prestige: 6,
-    attributeBonuses: { speed: 5, starts: 2 },
+    attributeBonuses: { speed: 5, combat: 2 },
   },
   {
     id: 'haas',
@@ -644,9 +644,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 76,
     reliability: 82,
-    bonusType: 'Defesa Cerrada de Pelotão (+3 Def, +3 Lar, +1 Vel)',
+    bonusType: 'Combate Cerrado (+3 Cmb, +3 Foc, +1 Est)',
     prestige: 5,
-    attributeBonuses: { defense: 3, starts: 3, speed: 1 },
+    attributeBonuses: { combat: 3, focus: 3, strategy: 1 },
   },
   {
     id: 'sauber',
@@ -657,9 +657,9 @@ export const TEAMS: Team[] = [
     category: 'f1',
     carPerformance: 74,
     reliability: 80,
-    bonusType: 'Reação Rápida em Partidas (+3 Lar, +2 Cons, +2 Def)',
+    bonusType: 'Gestão Conservadora (+3 Est, +2 Foc, +2 Cmb)',
     prestige: 5,
-    attributeBonuses: { starts: 3, consistency: 2, defense: 2 },
+    attributeBonuses: { strategy: 3, focus: 2, combat: 2 },
   },
 ];
 
@@ -1263,138 +1263,138 @@ export const TRACKS: Track[] = [
 
 // F1 DRIVERS - 20 DRIVERS (EXACTLY 2 PER TEAM across the 10 F1 Teams)
 export const REAL_F1_DRIVERS: RivalDriver[] = [
-  // Red Toro Racing F1 (redbull) - 2 pilots
-  { name: 'Max Vesterpen', nationality: 'Holanda 🇳🇱', category: 'f1', teamId: 'redbull', ovr: 90, speed: 95, cornering: 93, defense: 91, consistency: 88, starts: 83 },
-  { name: 'Liam Lauson', nationality: 'Nova Zelândia 🇳🇿', category: 'f1', teamId: 'redbull', ovr: 86, speed: 87, cornering: 86, defense: 88, consistency: 85, starts: 84 },
-  // Scuderia Ferrucci F1 (ferrari) - 2 pilots
-  { name: 'Charles Leclaire', nationality: 'Mônaco 🇲🇨', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 96, cornering: 92, defense: 84, consistency: 86, starts: 92 },
-  { name: 'Lewis Hamiltom', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 87, cornering: 91, defense: 93, consistency: 96, starts: 83 },
-  // McLaurin F1 Team (mclaren) - 2 pilots
-  { name: 'Lando Norrix', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 93, cornering: 92, defense: 88, consistency: 89, starts: 88 },
-  { name: 'Oscar Piastre', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 92, cornering: 91, defense: 88, consistency: 90, starts: 89 },
-  // Mercedez-AMG Silver F1 (mercedes) - 2 pilots
-  { name: 'George Rusell', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mercedes', ovr: 90, speed: 91, cornering: 90, defense: 90, consistency: 90, starts: 89 },
-  { name: 'Kimi Antonelo', nationality: 'Itália 🇮🇹', category: 'f1', teamId: 'mercedes', ovr: 87, speed: 92, cornering: 87, defense: 82, consistency: 85, starts: 89 },
-  // Aston Verde F1 Team (aston) - 2 pilots
-  { name: 'Fernando Alonzo', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'aston', ovr: 90, speed: 85, cornering: 89, defense: 97, consistency: 93, starts: 86 },
-  { name: 'Lance Strol', nationality: 'Canadá 🇨🇦', category: 'f1', teamId: 'aston', ovr: 85, speed: 86, cornering: 83, defense: 85, consistency: 84, starts: 87 },
-  // Willians Heritage F1 (williams) - 2 pilots
-  { name: 'Carlos Saenz', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'williams', ovr: 90, speed: 89, cornering: 90, defense: 92, consistency: 91, starts: 88 },
-  { name: 'Alex Albom', nationality: 'Tailândia 🇹🇭', category: 'f1', teamId: 'williams', ovr: 88, speed: 93, cornering: 86, defense: 89, consistency: 87, starts: 85 },
+  // Red Toro Racing F1 (redbull) - 2 pilots (Vesterpen OVR 90 sum=450: Combate/Técnica elite, Estratégia < 82)
+  { name: 'Max Vesterpen', nationality: 'Holanda 🇳🇱', category: 'f1', teamId: 'redbull', ovr: 90, speed: 93, technique: 96, combat: 97, focus: 86, strategy: 78 },
+  { name: 'Liam Lauson', nationality: 'Nova Zelândia 🇳🇿', category: 'f1', teamId: 'redbull', ovr: 86, speed: 87, technique: 85, combat: 91, focus: 84, strategy: 83 },
+  // Scuderia Ferrucci F1 (ferrari) - 2 pilots (Leclaire OVR 90 sum=450: 98 Vel + 95 Tec, Est < 82; Hamiltom OVR 90 sum=450: 97 Foc + 94 Est, Vel < 85)
+  { name: 'Charles Leclaire', nationality: 'Mônaco 🇲🇨', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 98, technique: 95, combat: 88, focus: 89, strategy: 80 },
+  { name: 'Lewis Hamiltom', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'ferrari', ovr: 90, speed: 83, technique: 92, combat: 84, focus: 97, strategy: 94 },
+  // McLaurin F1 Team (mclaren) - 2 pilots (Norrix OVR 90 sum=450: 96 Vel + 94 Tec, Combate 81; Piastre OVR 90 sum=450: Foco & Combate equilibrado)
+  { name: 'Lando Norrix', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 96, technique: 94, combat: 81, focus: 90, strategy: 89 },
+  { name: 'Oscar Piastre', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'mclaren', ovr: 90, speed: 89, technique: 91, combat: 92, focus: 94, strategy: 84 },
+  // Mercedez-AMG Silver F1 (mercedes) - 2 pilots (Rusell OVR 90 sum=450: Estratégia 96 + Foco 94; Antonelo: Vel 95, Est 81)
+  { name: 'George Rusell', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'mercedes', ovr: 90, speed: 90, technique: 88, combat: 82, focus: 94, strategy: 96 },
+  { name: 'Kimi Antonelo', nationality: 'Itália 🇮🇹', category: 'f1', teamId: 'mercedes', ovr: 87, speed: 95, technique: 91, combat: 86, focus: 82, strategy: 81 },
+  // Aston Verde F1 Team (aston) - 2 pilots (Alonzo OVR 90 sum=450: 97 Estratégia + 96 Combate, Vel 82 < 85)
+  { name: 'Fernando Alonzo', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'aston', ovr: 90, speed: 82, technique: 88, combat: 96, focus: 87, strategy: 97 },
+  { name: 'Lance Strol', nationality: 'Canadá 🇨🇦', category: 'f1', teamId: 'aston', ovr: 85, speed: 86, technique: 82, combat: 90, focus: 82, strategy: 85 },
+  // Willians Heritage F1 (williams) - 2 pilots (Saenz OVR 90 sum=450: 96 Estratégia + 91 Foco, Vel 84 < 85; Albom: 94 Vel)
+  { name: 'Carlos Saenz', nationality: 'Espanha 🇪🇸', category: 'f1', teamId: 'williams', ovr: 90, speed: 84, technique: 89, combat: 90, focus: 91, strategy: 96 },
+  { name: 'Alex Albom', nationality: 'Tailândia 🇹🇭', category: 'f1', teamId: 'williams', ovr: 88, speed: 94, technique: 86, combat: 88, focus: 85, strategy: 87 },
   // Alpen Blue F1 Team (alpine) - 2 pilots
-  { name: 'Pierre Gasli', nationality: 'França 🇫🇷', category: 'f1', teamId: 'alpine', ovr: 87, speed: 87, cornering: 88, defense: 88, consistency: 87, starts: 85 },
-  { name: 'Jack Dohan', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'alpine', ovr: 85, speed: 87, cornering: 85, defense: 84, consistency: 85, starts: 84 },
+  { name: 'Pierre Gasli', nationality: 'França 🇫🇷', category: 'f1', teamId: 'alpine', ovr: 87, speed: 88, technique: 89, combat: 87, focus: 87, strategy: 84 },
+  { name: 'Jack Dohan', nationality: 'Austrália 🇦🇺', category: 'f1', teamId: 'alpine', ovr: 85, speed: 88, technique: 85, combat: 84, focus: 85, strategy: 83 },
   // Veloce Cash RB F1 (vcarb) - 2 pilots
-  { name: 'Yuki Sunoda', nationality: 'Japão 🇯🇵', category: 'f1', teamId: 'vcarb', ovr: 87, speed: 90, cornering: 88, defense: 84, consistency: 85, starts: 88 },
-  { name: 'Franco Colapinta', nationality: 'Argentina 🇦🇷', category: 'f1', teamId: 'vcarb', ovr: 86, speed: 89, cornering: 85, defense: 85, consistency: 85, starts: 86 },
-  // Hess American F1 (haas) - 2 pilots
-  { name: 'Esteban Okon', nationality: 'França 🇫🇷', category: 'f1', teamId: 'haas', ovr: 87, speed: 84, cornering: 85, defense: 94, consistency: 86, starts: 86 },
-  { name: 'Oliver Berman', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'haas', ovr: 86, speed: 88, cornering: 86, defense: 86, consistency: 85, starts: 85 },
+  { name: 'Yuki Sunoda', nationality: 'Japão 🇯🇵', category: 'f1', teamId: 'vcarb', ovr: 87, speed: 91, technique: 89, combat: 93, focus: 82, strategy: 80 },
+  { name: 'Franco Colapinta', nationality: 'Argentina 🇦🇷', category: 'f1', teamId: 'vcarb', ovr: 86, speed: 90, technique: 86, combat: 88, focus: 84, strategy: 82 },
+  // Hess American F1 (haas) - 2 pilots (Okon: 96 Combate)
+  { name: 'Esteban Okon', nationality: 'França 🇫🇷', category: 'f1', teamId: 'haas', ovr: 87, speed: 83, technique: 85, combat: 96, focus: 86, strategy: 85 },
+  { name: 'Oliver Berman', nationality: 'Reino Unido 🇬🇧', category: 'f1', teamId: 'haas', ovr: 86, speed: 89, technique: 87, combat: 86, focus: 85, strategy: 83 },
   // Sauberon Audi F1 (sauber) - 2 pilots
-  { name: 'Nico Hulkenburg', nationality: 'Alemanha 🇩🇪', category: 'f1', teamId: 'sauber', ovr: 88, speed: 92, cornering: 86, defense: 87, consistency: 88, starts: 87 },
-  { name: 'Gabriel Bortolatto', nationality: 'Brasil 🇧🇷', category: 'f1', teamId: 'sauber', ovr: 87, speed: 88, cornering: 90, defense: 86, consistency: 87, starts: 84 },
+  { name: 'Nico Hulkenburg', nationality: 'Alemanha 🇩🇪', category: 'f1', teamId: 'sauber', ovr: 88, speed: 94, technique: 86, combat: 87, focus: 89, strategy: 84 },
+  { name: 'Gabriel Bortolatto', nationality: 'Brasil 🇧🇷', category: 'f1', teamId: 'sauber', ovr: 87, speed: 88, technique: 91, combat: 86, focus: 87, strategy: 83 },
 ];
 
 // F2 DRIVERS - 20 DRIVERS (EXACTLY 2 PER TEAM across the 10 F2 Teams)
 export const REAL_F2_DRIVERS: RivalDriver[] = [
   // Invictus Racing F2 (f2_invicta)
-  { name: 'Isack Hajar', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_invicta', ovr: 83, speed: 86, cornering: 84, defense: 82, consistency: 82, starts: 81 },
-  { name: 'Kush Mayni', nationality: 'Índia 🇮🇳', category: 'f2', teamId: 'f2_invicta', ovr: 79, speed: 81, cornering: 78, defense: 78, consistency: 79, starts: 79 },
+  { name: 'Isack Hajar', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_invicta', ovr: 83, speed: 89, technique: 84, combat: 86, focus: 79, strategy: 77 },
+  { name: 'Kush Mayni', nationality: 'Índia 🇮🇳', category: 'f2', teamId: 'f2_invicta', ovr: 79, speed: 82, technique: 78, combat: 80, focus: 78, strategy: 77 },
   // NP Motorsport F2 (f2_mp)
-  { name: 'Paul Aronn', nationality: 'Estônia 🇪🇪', category: 'f2', teamId: 'f2_mp', ovr: 82, speed: 83, cornering: 85, defense: 81, consistency: 82, starts: 79 },
-  { name: 'Oliver Gothe', nationality: 'Alemanha 🇩🇪', category: 'f2', teamId: 'f2_mp', ovr: 78, speed: 79, cornering: 78, defense: 77, consistency: 78, starts: 78 },
+  { name: 'Paul Aronn', nationality: 'Estônia 🇪🇪', category: 'f2', teamId: 'f2_mp', ovr: 82, speed: 82, technique: 87, combat: 79, focus: 83, strategy: 79 },
+  { name: 'Oliver Gothe', nationality: 'Alemanha 🇩🇪', category: 'f2', teamId: 'f2_mp', ovr: 78, speed: 79, technique: 78, combat: 77, focus: 78, strategy: 78 },
   // Campas Racing F2 (f2_cams)
-  { name: 'Zane Malone', nationality: 'Barbados 🇧🇧', category: 'f2', teamId: 'f2_cams', ovr: 82, speed: 84, cornering: 81, defense: 82, consistency: 82, starts: 81 },
-  { name: 'Pepe Marti', nationality: 'Espanha 🇪🇸', category: 'f2', teamId: 'f2_cams', ovr: 80, speed: 80, cornering: 82, defense: 79, consistency: 80, starts: 79 },
+  { name: 'Zane Malone', nationality: 'Barbados 🇧🇧', category: 'f2', teamId: 'f2_cams', ovr: 82, speed: 84, technique: 81, combat: 85, focus: 81, strategy: 79 },
+  { name: 'Pepe Marti', nationality: 'Espanha 🇪🇸', category: 'f2', teamId: 'f2_cams', ovr: 80, speed: 79, technique: 84, combat: 81, focus: 78, strategy: 78 },
   // Prima Powerteam F2 (f2_prema)
-  { name: 'Andrea Antoneli', nationality: 'Itália 🇮🇹', category: 'f2', teamId: 'f2_prema', ovr: 82, speed: 84, cornering: 83, defense: 80, consistency: 82, starts: 81 },
-  { name: 'Ollie Berman', nationality: 'Reino Unido 🇬🇧', category: 'f2', teamId: 'f2_prema', ovr: 81, speed: 83, cornering: 81, defense: 80, consistency: 80, starts: 81 },
+  { name: 'Andrea Antoneli', nationality: 'Itália 🇮🇹', category: 'f2', teamId: 'f2_prema', ovr: 82, speed: 87, technique: 85, combat: 82, focus: 79, strategy: 77 },
+  { name: 'Ollie Berman', nationality: 'Reino Unido 🇬🇧', category: 'f2', teamId: 'f2_prema', ovr: 81, speed: 85, technique: 82, combat: 81, focus: 79, strategy: 78 },
   // ARC Grand Prix F2 (f2_art)
-  { name: 'Victor Martinz', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_art', ovr: 81, speed: 85, cornering: 82, defense: 79, consistency: 80, starts: 79 },
-  { name: 'Zak Sullivan', nationality: 'Reino Unido 🇬🇧', category: 'f2', teamId: 'f2_art', ovr: 80, speed: 81, cornering: 80, defense: 79, consistency: 80, starts: 80 },
+  { name: 'Victor Martinz', nationality: 'França 🇫🇷', category: 'f2', teamId: 'f2_art', ovr: 81, speed: 87, technique: 83, combat: 78, focus: 79, strategy: 78 },
+  { name: 'Zak Sullivan', nationality: 'Reino Unido 🇬🇧', category: 'f2', teamId: 'f2_art', ovr: 80, speed: 80, technique: 81, combat: 78, focus: 81, strategy: 80 },
   // HiTech Pulse-Eight F2 (f2_hitech)
-  { name: 'Amaury Cordel', nationality: 'Bélgica 🇧🇪', category: 'f2', teamId: 'f2_hitech', ovr: 80, speed: 81, cornering: 80, defense: 80, consistency: 79, starts: 80 },
-  { name: 'Martinius Stenshorn', nationality: 'Noruega 🇳🇴', category: 'f2', teamId: 'f2_hitech', ovr: 79, speed: 80, cornering: 79, defense: 78, consistency: 79, starts: 79 },
+  { name: 'Amaury Cordel', nationality: 'Bélgica 🇧🇪', category: 'f2', teamId: 'f2_hitech', ovr: 80, speed: 81, technique: 79, combat: 83, focus: 79, strategy: 78 },
+  { name: 'Martinius Stenshorn', nationality: 'Noruega 🇳🇴', category: 'f2', teamId: 'f2_hitech', ovr: 79, speed: 81, technique: 80, combat: 78, focus: 78, strategy: 78 },
   // Rodin Carlin F2 (f2_rodin)
-  { name: 'Ritomo Miyatta', nationality: 'Japão 🇯🇵', category: 'f2', teamId: 'f2_rodin', ovr: 80, speed: 81, cornering: 81, defense: 79, consistency: 80, starts: 79 },
-  { name: 'Alex Dunnn', nationality: 'Irlanda 🇮🇪', category: 'f2', teamId: 'f2_rodin', ovr: 79, speed: 80, cornering: 79, defense: 78, consistency: 78, starts: 79 },
+  { name: 'Ritomo Miyatta', nationality: 'Japão 🇯🇵', category: 'f2', teamId: 'f2_rodin', ovr: 80, speed: 78, technique: 82, combat: 77, focus: 82, strategy: 81 },
+  { name: 'Alex Dunnn', nationality: 'Irlanda 🇮🇪', category: 'f2', teamId: 'f2_rodin', ovr: 79, speed: 82, technique: 79, combat: 80, focus: 77, strategy: 77 },
   // DAMS Lucas Oil F2 (f2_dams)
-  { name: 'Jak Crauford', nationality: 'Estados Unidos 🇺🇸', category: 'f2', teamId: 'f2_dams', ovr: 81, speed: 82, cornering: 80, defense: 81, consistency: 81, starts: 81 },
-  { name: 'Juan Manuel Correa', nationality: 'Estados Unidos 🇺🇸', category: 'f2', teamId: 'f2_dams', ovr: 78, speed: 79, cornering: 78, defense: 79, consistency: 78, starts: 77 },
+  { name: 'Jak Crauford', nationality: 'Estados Unidos 🇺🇸', category: 'f2', teamId: 'f2_dams', ovr: 81, speed: 80, technique: 79, combat: 85, focus: 81, strategy: 80 },
+  { name: 'Juan Manuel Correa', nationality: 'Estados Unidos 🇺🇸', category: 'f2', teamId: 'f2_dams', ovr: 78, speed: 77, technique: 77, combat: 79, focus: 79, strategy: 78 },
   // Tridente Motorsport F2 (f2_trident)
-  { name: 'Roman Stanek', nationality: 'República Tcheca 🇨🇿', category: 'f2', teamId: 'f2_trident', ovr: 79, speed: 78, cornering: 80, defense: 80, consistency: 79, starts: 78 },
-  { name: 'Richard Verschor', nationality: 'Holanda 🇳🇱', category: 'f2', teamId: 'f2_trident', ovr: 80, speed: 82, cornering: 79, defense: 80, consistency: 80, starts: 79 },
+  { name: 'Roman Stanek', nationality: 'República Tcheca 🇨🇿', category: 'f2', teamId: 'f2_trident', ovr: 79, speed: 77, technique: 80, combat: 80, focus: 79, strategy: 79 },
+  { name: 'Richard Verschor', nationality: 'Holanda 🇳🇱', category: 'f2', teamId: 'f2_trident', ovr: 80, speed: 81, technique: 79, combat: 82, focus: 79, strategy: 79 },
   // Van Amersfoort F2 (f2_var)
-  { name: 'Enzo Fittipalde', nationality: 'Brasil 🇧🇷', category: 'f2', teamId: 'f2_var', ovr: 80, speed: 81, cornering: 80, defense: 80, consistency: 79, starts: 80 },
-  { name: 'Rafael Villagomes', nationality: 'México 🇲🇽', category: 'f2', teamId: 'f2_var', ovr: 78, speed: 78, cornering: 77, defense: 78, consistency: 78, starts: 78 },
+  { name: 'Enzo Fittipalde', nationality: 'Brasil 🇧🇷', category: 'f2', teamId: 'f2_var', ovr: 80, speed: 80, technique: 81, combat: 81, focus: 79, strategy: 79 },
+  { name: 'Rafael Villagomes', nationality: 'México 🇲🇽', category: 'f2', teamId: 'f2_var', ovr: 78, speed: 78, technique: 77, combat: 79, focus: 78, strategy: 78 },
 ];
 
 // F3 DRIVERS - 20 DRIVERS (EXACTLY 2 PER TEAM across the 10 F3 Teams)
 export const REAL_F3_DRIVERS: RivalDriver[] = [
   // Prima Racing F3 (f3_prema)
-  { name: 'Gabriele Minni', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 77, cornering: 75, defense: 74, consistency: 75, starts: 74 },
-  { name: 'Arvid Lindblade', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 76, cornering: 75, defense: 73, consistency: 75, starts: 76 },
+  { name: 'Gabriele Minni', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 79, technique: 76, combat: 73, focus: 75, strategy: 72 },
+  { name: 'Arvid Lindblade', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_prema', ovr: 75, speed: 77, technique: 75, combat: 78, focus: 73, strategy: 72 },
   // Tridente F3 (f3_trident)
-  { name: 'Leonardo Fornarolli', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_trident', ovr: 76, speed: 75, cornering: 78, defense: 76, consistency: 76, starts: 75 },
-  { name: 'Sami Meguetunif', nationality: 'França 🇫🇷', category: 'f3', teamId: 'f3_trident', ovr: 73, speed: 74, cornering: 73, defense: 72, consistency: 73, starts: 73 },
+  { name: 'Leonardo Fornarolli', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_trident', ovr: 76, speed: 73, technique: 79, combat: 74, focus: 77, strategy: 77 },
+  { name: 'Sami Meguetunif', nationality: 'França 🇫🇷', category: 'f3', teamId: 'f3_trident', ovr: 73, speed: 75, technique: 73, combat: 72, focus: 73, strategy: 72 },
   // ARC Grand Prix F3 (f3_art)
-  { name: 'Christian Mansel', nationality: 'Austrália 🇦🇺', category: 'f3', teamId: 'f3_art', ovr: 74, speed: 74, cornering: 75, defense: 74, consistency: 74, starts: 73 },
-  { name: 'Nikola Solov', nationality: 'Bulgária 🇧🇬', category: 'f3', teamId: 'f3_art', ovr: 71, speed: 72, cornering: 70, defense: 70, consistency: 71, starts: 72 },
+  { name: 'Christian Mansel', nationality: 'Austrália 🇦🇺', category: 'f3', teamId: 'f3_art', ovr: 74, speed: 74, technique: 76, combat: 75, focus: 73, strategy: 72 },
+  { name: 'Nikola Solov', nationality: 'Bulgária 🇧🇬', category: 'f3', teamId: 'f3_art', ovr: 71, speed: 73, technique: 70, combat: 72, focus: 70, strategy: 70 },
   // Campas Junior F3 (f3_campos)
-  { name: 'Mari Boia', nationality: 'Espanha 🇪🇸', category: 'f3', teamId: 'f3_campos', ovr: 72, speed: 72, cornering: 73, defense: 71, consistency: 72, starts: 72 },
-  { name: 'Sebastian Montoia', nationality: 'Colômbia 🇨🇴', category: 'f3', teamId: 'f3_campos', ovr: 72, speed: 73, cornering: 72, defense: 71, consistency: 71, starts: 73 },
+  { name: 'Mari Boia', nationality: 'Espanha 🇪🇸', category: 'f3', teamId: 'f3_campos', ovr: 72, speed: 71, technique: 74, combat: 72, focus: 72, strategy: 71 },
+  { name: 'Sebastian Montoia', nationality: 'Colômbia 🇨🇴', category: 'f3', teamId: 'f3_campos', ovr: 72, speed: 74, technique: 72, combat: 75, focus: 70, strategy: 69 },
   // HiTech Pulse F3 (f3_hitech)
-  { name: 'Luke Brownin', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_hitech', ovr: 74, speed: 75, cornering: 74, defense: 74, consistency: 74, starts: 73 },
-  { name: 'Cian Shiellds', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_hitech', ovr: 70, speed: 71, cornering: 70, defense: 70, consistency: 70, starts: 70 },
+  { name: 'Luke Brownin', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_hitech', ovr: 74, speed: 75, technique: 74, combat: 76, focus: 73, strategy: 72 },
+  { name: 'Cian Shiellds', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_hitech', ovr: 70, speed: 71, technique: 70, combat: 70, focus: 70, strategy: 69 },
   // NP Junior Motorsport F3 (f3_mp)
-  { name: 'Tim Tramnit', nationality: 'Alemanha 🇩🇪', category: 'f3', teamId: 'f3_mp', ovr: 73, speed: 74, cornering: 72, defense: 73, consistency: 73, starts: 73 },
-  { name: 'Alex Giustti', nationality: 'França 🇫🇷', category: 'f3', teamId: 'f3_mp', ovr: 71, speed: 72, cornering: 71, defense: 70, consistency: 71, starts: 71 },
+  { name: 'Tim Tramnit', nationality: 'Alemanha 🇩🇪', category: 'f3', teamId: 'f3_mp', ovr: 73, speed: 74, technique: 72, combat: 74, focus: 73, strategy: 72 },
+  { name: 'Alex Giustti', nationality: 'França 🇫🇷', category: 'f3', teamId: 'f3_mp', ovr: 71, speed: 72, technique: 71, combat: 71, focus: 71, strategy: 70 },
   // Van Amersfoort F3 (f3_var)
-  { name: 'Noel Leonn', nationality: 'México 🇲🇽', category: 'f3', teamId: 'f3_var', ovr: 72, speed: 72, cornering: 73, defense: 71, consistency: 72, starts: 72 },
-  { name: 'Sophia Florsch', nationality: 'Alemanha 🇩🇪', category: 'f3', teamId: 'f3_var', ovr: 70, speed: 71, cornering: 70, defense: 70, consistency: 70, starts: 69 },
+  { name: 'Noel Leonn', nationality: 'México 🇲🇽', category: 'f3', teamId: 'f3_var', ovr: 72, speed: 72, technique: 74, combat: 71, focus: 72, strategy: 71 },
+  { name: 'Sophia Florsch', nationality: 'Alemanha 🇩🇪', category: 'f3', teamId: 'f3_var', ovr: 70, speed: 71, technique: 70, combat: 70, focus: 70, strategy: 69 },
   // Rodin Carlin F3 (f3_rodin)
-  { name: 'Callum Voisim', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_rodin', ovr: 73, speed: 74, cornering: 73, defense: 72, consistency: 73, starts: 72 },
-  { name: 'Joseph Loake', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_rodin', ovr: 70, speed: 70, cornering: 71, defense: 70, consistency: 70, starts: 70 },
+  { name: 'Callum Voisim', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_rodin', ovr: 73, speed: 74, technique: 73, combat: 73, focus: 73, strategy: 72 },
+  { name: 'Joseph Loake', nationality: 'Reino Unido 🇬🇧', category: 'f3', teamId: 'f3_rodin', ovr: 70, speed: 70, technique: 71, combat: 70, focus: 70, strategy: 69 },
   // AIX Performance F3 (f3_aix)
-  { name: 'Dino Beganovik', nationality: 'Suécia 🇸🇪', category: 'f3', teamId: 'f3_aix', ovr: 74, speed: 73, cornering: 76, defense: 73, consistency: 74, starts: 74 },
-  { name: 'Nikita Bedrim', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_aix', ovr: 71, speed: 72, cornering: 71, defense: 70, consistency: 71, starts: 71 },
+  { name: 'Dino Beganovik', nationality: 'Suécia 🇸🇪', category: 'f3', teamId: 'f3_aix', ovr: 74, speed: 73, technique: 77, combat: 73, focus: 74, strategy: 73 },
+  { name: 'Nikita Bedrim', nationality: 'Itália 🇮🇹', category: 'f3', teamId: 'f3_aix', ovr: 71, speed: 72, technique: 71, combat: 71, focus: 71, strategy: 70 },
   // Jenzer Swiss F3 (f3_jenzer)
-  { name: 'Charlie Wurzz', nationality: 'Áustria 🇦🇹', category: 'f3', teamId: 'f3_jenzer', ovr: 71, speed: 71, cornering: 72, defense: 70, consistency: 71, starts: 71 },
-  { name: 'Matias Zagazetta', nationality: 'Peru 🇵🇪', category: 'f3', teamId: 'f3_jenzer', ovr: 70, speed: 70, cornering: 70, defense: 71, consistency: 70, starts: 70 },
+  { name: 'Charlie Wurzz', nationality: 'Áustria 🇦🇹', category: 'f3', teamId: 'f3_jenzer', ovr: 71, speed: 71, technique: 72, combat: 70, focus: 71, strategy: 71 },
+  { name: 'Matias Zagazetta', nationality: 'Peru 🇵🇪', category: 'f3', teamId: 'f3_jenzer', ovr: 70, speed: 70, technique: 70, combat: 71, focus: 70, strategy: 69 },
 ];
 
 // KART RIVALS - 20 DRIVERS (EXACTLY 2 PER TEAM across the 10 Kart Teams)
 export const KART_RIVAL_DRIVERS: RivalDriver[] = [
   // Toni Kart Official (kart_tony)
-  { name: 'Enzo Rossini', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_tony', ovr: 54, speed: 55, cornering: 54, defense: 52, consistency: 54, starts: 55 },
-  { name: 'Noah Beckert', nationality: 'Alemanha 🇩🇪', category: 'kart', teamId: 'kart_tony', ovr: 51, speed: 50, cornering: 52, defense: 52, consistency: 51, starts: 50 },
+  { name: 'Enzo Rossini', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_tony', ovr: 54, speed: 56, technique: 55, combat: 54, focus: 53, strategy: 52 },
+  { name: 'Noah Beckert', nationality: 'Alemanha 🇩🇪', category: 'kart', teamId: 'kart_tony', ovr: 51, speed: 50, technique: 52, combat: 52, focus: 51, strategy: 50 },
   // Birex ART Karting (kart_birel)
-  { name: 'Lucas Vancce', nationality: 'Reino Unido 🇬🇧', category: 'kart', teamId: 'kart_birel', ovr: 53, speed: 52, cornering: 55, defense: 52, consistency: 53, starts: 53 },
-  { name: 'Leo Laurenti', nationality: 'França 🇫🇷', category: 'kart', teamId: 'kart_birel', ovr: 50, speed: 51, cornering: 50, defense: 49, consistency: 50, starts: 50 },
+  { name: 'Lucas Vancce', nationality: 'Reino Unido 🇬🇧', category: 'kart', teamId: 'kart_birel', ovr: 53, speed: 51, technique: 56, combat: 53, focus: 53, strategy: 52 },
+  { name: 'Leo Laurenti', nationality: 'França 🇫🇷', category: 'kart', teamId: 'kart_birel', ovr: 50, speed: 51, technique: 50, combat: 50, focus: 50, strategy: 49 },
   // CRX Racing Team (kart_crg)
-  { name: 'Matteo Silveira', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_crg', ovr: 52, speed: 54, cornering: 51, defense: 51, consistency: 52, starts: 52 },
-  { name: 'Daniel Santoro', nationality: 'Portugal 🇵🇹', category: 'kart', teamId: 'kart_crg', ovr: 49, speed: 48, cornering: 51, defense: 48, consistency: 49, starts: 49 },
+  { name: 'Matteo Silveira', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_crg', ovr: 52, speed: 55, technique: 51, combat: 53, focus: 51, strategy: 50 },
+  { name: 'Daniel Santoro', nationality: 'Portugal 🇵🇹', category: 'kart', teamId: 'kart_crg', ovr: 49, speed: 48, technique: 51, combat: 49, focus: 49, strategy: 48 },
   // Kosmic Mercury Kart (kart_kosmic)
-  { name: 'Julian Webner', nationality: 'Áustria 🇦🇹', category: 'kart', teamId: 'kart_kosmic', ovr: 51, speed: 52, cornering: 50, defense: 51, consistency: 51, starts: 51 },
-  { name: 'Marco Moretto', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_kosmic', ovr: 48, speed: 48, cornering: 49, defense: 47, consistency: 48, starts: 48 },
+  { name: 'Julian Webner', nationality: 'Áustria 🇦🇹', category: 'kart', teamId: 'kart_kosmic', ovr: 51, speed: 52, technique: 50, combat: 52, focus: 51, strategy: 50 },
+  { name: 'Marco Moretto', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_kosmic', ovr: 48, speed: 48, technique: 49, combat: 48, focus: 48, strategy: 47 },
   // Exprit Noesis Kart (kart_exprit)
-  { name: 'Theo Marten', nationality: 'Bélgica 🇧🇪', category: 'kart', teamId: 'kart_exprit', ovr: 50, speed: 51, cornering: 49, defense: 50, consistency: 50, starts: 50 },
-  { name: 'Alexandre Costta', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_exprit', ovr: 47, speed: 47, cornering: 48, defense: 46, consistency: 47, starts: 47 },
+  { name: 'Theo Marten', nationality: 'Bélgica 🇧🇪', category: 'kart', teamId: 'kart_exprit', ovr: 50, speed: 51, technique: 49, combat: 51, focus: 50, strategy: 49 },
+  { name: 'Alexandre Costta', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_exprit', ovr: 47, speed: 47, technique: 48, combat: 47, focus: 47, strategy: 46 },
   // Sodi Sigma Karting (kart_sodi)
-  { name: 'Hugo Delacroix', nationality: 'França 🇫🇷', category: 'kart', teamId: 'kart_sodi', ovr: 50, speed: 50, cornering: 51, defense: 50, consistency: 49, starts: 50 },
-  { name: 'Arthur Vermeulen', nationality: 'Holanda 🇳🇱', category: 'kart', teamId: 'kart_sodi', ovr: 47, speed: 48, cornering: 47, defense: 47, consistency: 47, starts: 46 },
+  { name: 'Hugo Delacroix', nationality: 'França 🇫🇷', category: 'kart', teamId: 'kart_sodi', ovr: 50, speed: 50, technique: 51, combat: 51, focus: 49, strategy: 49 },
+  { name: 'Arthur Vermeulen', nationality: 'Holanda 🇳🇱', category: 'kart', teamId: 'kart_sodi', ovr: 47, speed: 48, technique: 47, combat: 47, focus: 47, strategy: 46 },
   // Parolin Factory Kart (kart_parolin)
-  { name: 'Lorenzo Bellini', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_parolin', ovr: 49, speed: 50, cornering: 49, defense: 48, consistency: 49, starts: 49 },
-  { name: 'Gael Mendoza', nationality: 'Espanha 🇪🇸', category: 'kart', teamId: 'kart_parolin', ovr: 46, speed: 46, cornering: 47, defense: 46, consistency: 46, starts: 46 },
+  { name: 'Lorenzo Bellini', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_parolin', ovr: 49, speed: 50, technique: 49, combat: 49, focus: 49, strategy: 48 },
+  { name: 'Gael Mendoza', nationality: 'Espanha 🇪🇸', category: 'kart', teamId: 'kart_parolin', ovr: 46, speed: 46, technique: 47, combat: 46, focus: 46, strategy: 45 },
   // KR Republic Motorsport (kart_kr)
-  { name: 'Kasper Lindqvist', nationality: 'Suécia 🇸🇪', category: 'kart', teamId: 'kart_kr', ovr: 52, speed: 53, cornering: 52, defense: 51, consistency: 52, starts: 52 },
-  { name: 'Oliver Lindholm', nationality: 'Finlândia 🇫🇮', category: 'kart', teamId: 'kart_kr', ovr: 48, speed: 49, cornering: 48, defense: 48, consistency: 48, starts: 47 },
+  { name: 'Kasper Lindqvist', nationality: 'Suécia 🇸🇪', category: 'kart', teamId: 'kart_kr', ovr: 52, speed: 54, technique: 52, combat: 52, focus: 51, strategy: 51 },
+  { name: 'Oliver Lindholm', nationality: 'Finlândia 🇫🇮', category: 'kart', teamId: 'kart_kr', ovr: 48, speed: 49, technique: 48, combat: 48, focus: 48, strategy: 47 },
   // Praga Dark Kart (kart_praga)
-  { name: 'Tomas Novak', nationality: 'República Tcheca 🇨🇿', category: 'kart', teamId: 'kart_praga', ovr: 48, speed: 48, cornering: 49, defense: 48, consistency: 48, starts: 47 },
-  { name: 'Rafael Pinheiro', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_praga', ovr: 46, speed: 47, cornering: 46, defense: 45, consistency: 46, starts: 46 },
+  { name: 'Tomas Novak', nationality: 'República Tcheca 🇨🇿', category: 'kart', teamId: 'kart_praga', ovr: 48, speed: 48, technique: 49, combat: 48, focus: 48, strategy: 47 },
+  { name: 'Rafael Pinheiro', nationality: 'Brasil 🇧🇷', category: 'kart', teamId: 'kart_praga', ovr: 46, speed: 47, technique: 46, combat: 46, focus: 46, strategy: 45 },
   // Maranello Corse Kart (kart_maranello)
-  { name: 'Dante Conti', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_maranello', ovr: 49, speed: 50, cornering: 49, defense: 48, consistency: 49, starts: 49 },
-  { name: 'Kenji Takahashi', nationality: 'Japão 🇯🇵', category: 'kart', teamId: 'kart_maranello', ovr: 45, speed: 46, cornering: 45, defense: 45, consistency: 45, starts: 45 },
+  { name: 'Dante Conti', nationality: 'Itália 🇮🇹', category: 'kart', teamId: 'kart_maranello', ovr: 49, speed: 50, technique: 49, combat: 49, focus: 49, strategy: 48 },
+  { name: 'Kenji Takahashi', nationality: 'Japão 🇯🇵', category: 'kart', teamId: 'kart_maranello', ovr: 45, speed: 46, technique: 45, combat: 45, focus: 45, strategy: 44 },
 ];
 
 export const LEGACY_DRIVER_NAME_MAP: Record<string, string> = {
@@ -1846,6 +1846,20 @@ export interface TireWearPerLapEstimate {
   estRemainingLaps: number;    // Estimated laps remaining from currentTireHealth down to pit threshold
 }
 
+export const getStrategyWearMultiplier = (strategyStat = 85): number => {
+  const s = Math.max(40, Math.min(99, strategyStat));
+  if (s >= 85) {
+    // 85 -> 1.00 | 92 -> 0.923 (-7.7%) | 99 -> 0.832 (-16.8% wear vs avg)
+    const basePart = Math.min(s, 92) - 85;
+    const elitePart = Math.max(0, s - 92);
+    return Number((1 - basePart * 0.011 - elitePart * 0.013).toFixed(4));
+  }
+  // 80..85 -> +0..4% | < 80 -> up to +12% wear (capped cleanly for Kart/F3 balance)
+  const mildPenalty = (85 - Math.max(80, s)) * 0.008;
+  const lowPenalty = Math.min(0.08, Math.max(0, 80 - s) * 0.006);
+  return Number((1 + mildPenalty + lowPenalty).toFixed(4));
+};
+
 export const getEstimatedTireWearPerLap = (params: {
   track: Track;
   totalLaps: number;
@@ -1859,6 +1873,7 @@ export const getEstimatedTireWearPerLap = (params: {
   tireTempC?: number;
   currentTireHealth?: number;
   chassiLevel?: number;
+  strategyStat?: number;
 }): TireWearPerLapEstimate => {
   const {
     track,
@@ -1872,6 +1887,7 @@ export const getEstimatedTireWearPerLap = (params: {
     ersBoostActive = false,
     tireTempC = 90,
     currentTireHealth = 100,
+    strategyStat = 85,
   } = params;
 
   const catRules = CATEGORY_RULES[category];
@@ -1941,19 +1957,22 @@ export const getEstimatedTireWearPerLap = (params: {
     }
   }
 
-  if (catRules.hasTireTemp && tireTempC > 108) {
+  const hotThreshold = 108 + Math.max(0, (strategyStat - 85) * 0.35);
+  if (catRules.hasTireTemp && tireTempC > hotThreshold) {
     proWearMult *= 1.25;
   }
 
   const proWearFactor = catRules.hasErs || catRules.hasTireTemp ? proWearMult : 1.0;
   const chassiWearMult = Math.max(0.76, 1 - ((params.chassiLevel ?? 1) - 1) * 0.025);
+  const strategyWearMult = getStrategyWearMultiplier(strategyStat);
   const rawWear =
     baseWearUnit *
     track.tireAbrasion *
     wearStyleMult *
     compoundWearMult *
     proWearFactor *
-    chassiWearMult;
+    chassiWearMult *
+    strategyWearMult;
   const wearPerLap = Math.max(0.5, Number(rawWear.toFixed(1)));
 
   const pitThreshold = !catRules.hasPitStops ? 42 : 25;
@@ -2094,7 +2113,7 @@ export interface MarketDriverCandidate {
   baseSalaryPerSeason: number; // $M por temporada
   signingBonus: number;        // $M luvas de assinatura
   buyoutMultiplier: number;    // Multiplicador para multa rescisória
-  defaultPreference?: 'equilibrado' | 'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts';
+  defaultPreference?: 'equilibrado' | 'speed' | 'technique' | 'combat' | 'focus' | 'strategy';
 }
 
 export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
@@ -2108,7 +2127,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 15,
     helmetColor: '#10b981',
     helmetSecondaryColor: '#facc15',
-    attributes: { speed: 51, overtaking: 50, defense: 47, consistency: 49, starts: 50 },
+    attributes: { speed: 52, technique: 50, combat: 49, focus: 49, strategy: 47 },
     potential: 89,
     baseSalaryPerSeason: 0.15,
     signingBonus: 0.08,
@@ -2123,7 +2142,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 15,
     helmetColor: '#ef4444',
     helmetSecondaryColor: '#ffffff',
-    attributes: { speed: 50, overtaking: 51, defense: 48, consistency: 48, starts: 49 },
+    attributes: { speed: 49, technique: 52, combat: 49, focus: 48, strategy: 48 },
     potential: 88,
     baseSalaryPerSeason: 0.15,
     signingBonus: 0.08,
@@ -2138,7 +2157,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 16,
     helmetColor: '#38bdf8',
     helmetSecondaryColor: '#1e3a8a',
-    attributes: { speed: 54, overtaking: 53, defense: 52, consistency: 53, starts: 52 },
+    attributes: { speed: 54, technique: 53, combat: 52, focus: 53, strategy: 52 },
     potential: 85,
     baseSalaryPerSeason: 0.22,
     signingBonus: 0.12,
@@ -2153,7 +2172,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 16,
     helmetColor: '#a855f7',
     helmetSecondaryColor: '#f8fafc',
-    attributes: { speed: 53, overtaking: 54, defense: 51, consistency: 52, starts: 54 },
+    attributes: { speed: 53, technique: 53, combat: 55, focus: 52, strategy: 51 },
     potential: 86,
     baseSalaryPerSeason: 0.22,
     signingBonus: 0.12,
@@ -2168,7 +2187,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 17,
     helmetColor: '#f97316',
     helmetSecondaryColor: '#111827',
-    attributes: { speed: 57, overtaking: 56, defense: 55, consistency: 56, starts: 55 },
+    attributes: { speed: 56, technique: 56, combat: 57, focus: 55, strategy: 55 },
     potential: 90,
     baseSalaryPerSeason: 0.30,
     signingBonus: 0.18,
@@ -2183,7 +2202,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 17,
     helmetColor: '#e6ff55',
     helmetSecondaryColor: '#0f172a',
-    attributes: { speed: 56, overtaking: 57, defense: 54, consistency: 55, starts: 56 },
+    attributes: { speed: 55, technique: 56, combat: 55, focus: 57, strategy: 55 },
     potential: 89,
     baseSalaryPerSeason: 0.28,
     signingBonus: 0.16,
@@ -2200,7 +2219,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 18,
     helmetColor: '#22c55e',
     helmetSecondaryColor: '#facc15',
-    attributes: { speed: 71, overtaking: 70, defense: 68, consistency: 69, starts: 70 },
+    attributes: { speed: 72, technique: 70, combat: 69, focus: 69, strategy: 68 },
     potential: 91,
     baseSalaryPerSeason: 0.35,
     signingBonus: 0.20,
@@ -2215,7 +2234,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 18,
     helmetColor: '#38bdf8',
     helmetSecondaryColor: '#ffffff',
-    attributes: { speed: 70, overtaking: 69, defense: 70, consistency: 71, starts: 69 },
+    attributes: { speed: 69, technique: 70, combat: 69, focus: 72, strategy: 69 },
     potential: 90,
     baseSalaryPerSeason: 0.34,
     signingBonus: 0.18,
@@ -2230,7 +2249,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 19,
     helmetColor: '#ef4444',
     helmetSecondaryColor: '#1e3a8a',
-    attributes: { speed: 74, overtaking: 74, defense: 72, consistency: 73, starts: 74 },
+    attributes: { speed: 75, technique: 74, combat: 76, focus: 72, strategy: 70 },
     potential: 91,
     baseSalaryPerSeason: 0.48,
     signingBonus: 0.26,
@@ -2245,7 +2264,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 19,
     helmetColor: '#f43f5e',
     helmetSecondaryColor: '#f8fafc',
-    attributes: { speed: 73, overtaking: 72, defense: 73, consistency: 73, starts: 72 },
+    attributes: { speed: 72, technique: 72, combat: 73, focus: 73, strategy: 73 },
     potential: 88,
     baseSalaryPerSeason: 0.45,
     signingBonus: 0.24,
@@ -2260,7 +2279,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 20,
     helmetColor: '#0284c7',
     helmetSecondaryColor: '#facc15',
-    attributes: { speed: 76, overtaking: 77, defense: 75, consistency: 76, starts: 75 },
+    attributes: { speed: 73, technique: 79, combat: 74, focus: 77, strategy: 77 },
     potential: 92,
     baseSalaryPerSeason: 0.62,
     signingBonus: 0.35,
@@ -2275,7 +2294,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 20,
     helmetColor: '#e10600',
     helmetSecondaryColor: '#ffffff',
-    attributes: { speed: 77, overtaking: 75, defense: 74, consistency: 75, starts: 75 },
+    attributes: { speed: 79, technique: 76, combat: 73, focus: 75, strategy: 72 },
     potential: 92,
     baseSalaryPerSeason: 0.60,
     signingBonus: 0.34,
@@ -2292,7 +2311,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 21,
     helmetColor: '#10b981',
     helmetSecondaryColor: '#facc15',
-    attributes: { speed: 81, overtaking: 80, defense: 80, consistency: 80, starts: 80 },
+    attributes: { speed: 80, technique: 81, combat: 81, focus: 79, strategy: 79 },
     potential: 91,
     baseSalaryPerSeason: 0.78,
     signingBonus: 0.40,
@@ -2307,7 +2326,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 19,
     helmetColor: '#f97316',
     helmetSecondaryColor: '#111827',
-    attributes: { speed: 80, overtaking: 81, defense: 78, consistency: 79, starts: 79 },
+    attributes: { speed: 79, technique: 84, combat: 81, focus: 78, strategy: 78 },
     potential: 92,
     baseSalaryPerSeason: 0.70,
     signingBonus: 0.35,
@@ -2322,7 +2341,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 20,
     helmetColor: '#38bdf8',
     helmetSecondaryColor: '#0f172a',
-    attributes: { speed: 83, overtaking: 84, defense: 81, consistency: 82, starts: 80 },
+    attributes: { speed: 82, technique: 87, combat: 79, focus: 83, strategy: 79 },
     potential: 93,
     baseSalaryPerSeason: 0.95,
     signingBonus: 0.50,
@@ -2337,7 +2356,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 20,
     helmetColor: '#f59e0b',
     helmetSecondaryColor: '#1e3a8a',
-    attributes: { speed: 85, overtaking: 83, defense: 82, consistency: 82, starts: 81 },
+    attributes: { speed: 89, technique: 84, combat: 86, focus: 79, strategy: 77 },
     potential: 94,
     baseSalaryPerSeason: 1.05,
     signingBonus: 0.55,
@@ -2352,7 +2371,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 22,
     helmetColor: '#8b5cf6',
     helmetSecondaryColor: '#ffffff',
-    attributes: { speed: 83, overtaking: 82, defense: 79, consistency: 80, starts: 80 },
+    attributes: { speed: 87, technique: 83, combat: 78, focus: 79, strategy: 78 },
     potential: 90,
     baseSalaryPerSeason: 0.85,
     signingBonus: 0.45,
@@ -2367,7 +2386,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 19,
     helmetColor: '#2563eb',
     helmetSecondaryColor: '#f43f5e',
-    attributes: { speed: 81, overtaking: 80, defense: 80, consistency: 80, starts: 81 },
+    attributes: { speed: 80, technique: 79, combat: 85, focus: 81, strategy: 80 },
     potential: 91,
     baseSalaryPerSeason: 0.75,
     signingBonus: 0.38,
@@ -2384,7 +2403,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 20,
     helmetColor: '#22c55e',
     helmetSecondaryColor: '#facc15',
-    attributes: { speed: 88, overtaking: 89, defense: 86, consistency: 87, starts: 85 },
+    attributes: { speed: 88, technique: 91, combat: 86, focus: 87, strategy: 83 },
     potential: 95,
     baseSalaryPerSeason: 1.40,
     signingBonus: 0.75,
@@ -2399,7 +2418,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 19,
     helmetColor: '#2dd4bf',
     helmetSecondaryColor: '#ffffff',
-    attributes: { speed: 90, overtaking: 87, defense: 83, consistency: 85, starts: 88 },
+    attributes: { speed: 95, technique: 91, combat: 86, focus: 82, strategy: 81 },
     potential: 96,
     baseSalaryPerSeason: 1.45,
     signingBonus: 0.80,
@@ -2414,7 +2433,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 29,
     helmetColor: '#ef4444',
     helmetSecondaryColor: '#facc15',
-    attributes: { speed: 89, overtaking: 90, defense: 91, consistency: 91, starts: 88 },
+    attributes: { speed: 84, technique: 89, combat: 90, focus: 91, strategy: 96 },
     potential: 93,
     baseSalaryPerSeason: 2.10,
     signingBonus: 1.10,
@@ -2429,7 +2448,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 28,
     helmetColor: '#0284c7',
     helmetSecondaryColor: '#ec4899',
-    attributes: { speed: 88, overtaking: 88, defense: 88, consistency: 87, starts: 86 },
+    attributes: { speed: 88, technique: 89, combat: 87, focus: 87, strategy: 84 },
     potential: 91,
     baseSalaryPerSeason: 1.75,
     signingBonus: 0.90,
@@ -2444,7 +2463,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 25,
     helmetColor: '#e6ff55',
     helmetSecondaryColor: '#ff8000',
-    attributes: { speed: 93, overtaking: 92, defense: 88, consistency: 89, starts: 88 },
+    attributes: { speed: 96, technique: 94, combat: 81, focus: 90, strategy: 89 },
     potential: 96,
     baseSalaryPerSeason: 2.80,
     signingBonus: 1.50,
@@ -2459,7 +2478,7 @@ export const DRIVER_MARKET_POOL: MarketDriverCandidate[] = [
     age: 26,
     helmetColor: '#e10600',
     helmetSecondaryColor: '#ffffff',
-    attributes: { speed: 95, overtaking: 92, defense: 85, consistency: 87, starts: 91 },
+    attributes: { speed: 98, technique: 95, combat: 88, focus: 89, strategy: 80 },
     potential: 96,
     baseSalaryPerSeason: 2.95,
     signingBonus: 1.60,
@@ -2488,42 +2507,42 @@ export const getDriverMarketCandidates = (
 
 const MARKET_DEFAULT_PREFERENCE_BY_ID: Record<
   string,
-  'equilibrado' | 'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts'
+  'equilibrado' | 'speed' | 'technique' | 'combat' | 'focus' | 'strategy'
 > = {
   mkt_kart_1: 'speed',
-  mkt_kart_2: 'overtaking',
+  mkt_kart_2: 'technique',
   mkt_kart_3: 'equilibrado',
-  mkt_kart_4: 'starts',
-  mkt_kart_5: 'defense',
-  mkt_kart_6: 'consistency',
+  mkt_kart_4: 'combat',
+  mkt_kart_5: 'combat',
+  mkt_kart_6: 'focus',
   mkt_f3_1: 'speed',
-  mkt_f3_2: 'consistency',
-  mkt_f3_3: 'starts',
-  mkt_f3_4: 'defense',
-  mkt_f3_5: 'overtaking',
-  mkt_f3_6: 'equilibrado',
+  mkt_f3_2: 'focus',
+  mkt_f3_3: 'combat',
+  mkt_f3_4: 'strategy',
+  mkt_f3_5: 'technique',
+  mkt_f3_6: 'speed',
   mkt_f2_1: 'equilibrado',
-  mkt_f2_2: 'overtaking',
-  mkt_f2_3: 'consistency',
+  mkt_f2_2: 'technique',
+  mkt_f2_3: 'technique',
   mkt_f2_4: 'speed',
-  mkt_f2_5: 'starts',
-  mkt_f2_6: 'defense',
-  mkt_f1_1: 'overtaking',
+  mkt_f2_5: 'speed',
+  mkt_f2_6: 'combat',
+  mkt_f1_1: 'technique',
   mkt_f1_2: 'speed',
-  mkt_f1_3: 'defense',
+  mkt_f1_3: 'strategy',
   mkt_f1_4: 'equilibrado',
-  mkt_f1_5: 'consistency',
-  mkt_f1_6: 'starts',
+  mkt_f1_5: 'focus',
+  mkt_f1_6: 'speed',
 };
 
 export const getCandidateDefaultPreference = (
   candidate: MarketDriverCandidate
-): 'equilibrado' | 'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts' => {
+): 'equilibrado' | 'speed' | 'technique' | 'combat' | 'focus' | 'strategy' => {
   if (candidate.defaultPreference) return candidate.defaultPreference;
   if (MARKET_DEFAULT_PREFERENCE_BY_ID[candidate.id]) {
     return MARKET_DEFAULT_PREFERENCE_BY_ID[candidate.id];
   }
-  const attrKeys: (keyof DriverAttributes)[] = ['speed', 'overtaking', 'defense', 'consistency', 'starts'];
+  const attrKeys: (keyof DriverAttributes)[] = ['speed', 'technique', 'combat', 'focus', 'strategy'];
   const avgAttr = attrKeys.reduce((acc, k) => acc + candidate.attributes[k], 0) / 5;
   const strongestKey = [...attrKeys].sort((a, b) => candidate.attributes[b] - candidate.attributes[a])[0];
   return candidate.attributes[strongestKey] >= avgAttr + 2 ? strongestKey : 'equilibrado';
@@ -2615,10 +2634,10 @@ export const getDepartmentPerformanceEffects = (
 
   const attributeBonuses: Partial<DriverAttributes> = {
     speed: Math.max(1, Math.round(departments.motor * 0.8)),
-    overtaking: Math.max(1, Math.round(departments.aero * 0.8)),
-    consistency: Math.max(1, Math.round(departments.chassi * 0.75)),
-    defense: Math.max(1, Math.round((departments.aero + departments.chassi) * 0.35)),
-    starts: Math.max(1, Math.round((departments.motor + departments.box) * 0.35)),
+    technique: Math.max(1, Math.round(departments.aero * 0.8)),
+    combat: Math.max(1, Math.round((departments.motor + departments.aero) * 0.38)),
+    focus: Math.max(1, Math.round(departments.chassi * 0.75)),
+    strategy: Math.max(1, Math.round((departments.box + departments.centroTreino) * 0.38)),
   };
 
   return {

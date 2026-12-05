@@ -59,30 +59,30 @@ const ATTRIBUTE_PREF_META: Record<
     label: 'Velocidade',
     badgeClass: 'bg-[#38bdf8]/15 text-[#38bdf8] border-[#38bdf8]/40'
   },
-  overtaking: {
-    short: 'ULT',
-    label: 'Ultrapassagem',
+  technique: {
+    short: 'TEC',
+    label: 'Técnica',
     badgeClass: 'bg-[#e6ff55]/15 text-[#e6ff55] border-[#e6ff55]/40'
   },
-  defense: {
-    short: 'DEF',
-    label: 'Defesa',
+  combat: {
+    short: 'CMB',
+    label: 'Combate',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
   },
-  consistency: {
-    short: 'CON',
-    label: 'Condução',
+  focus: {
+    short: 'FOC',
+    label: 'Foco',
     badgeClass: 'bg-[#ff5f8f]/15 text-[#ff5f8f] border-[#ff5f8f]/40'
   },
-  starts: {
-    short: 'LAR',
-    label: 'Largada',
+  strategy: {
+    short: 'EST',
+    label: 'Estratégia',
     badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-400/40'
   }
 };
 
 const calculateOvr = (attrs: DriverAttributes): number => {
-  const sum = attrs.speed + attrs.overtaking + attrs.defense + attrs.consistency + attrs.starts;
+  const sum = attrs.speed + attrs.technique + attrs.combat + attrs.focus + attrs.strategy;
   return Number((sum / 5).toFixed(1));
 };
 
@@ -279,10 +279,10 @@ export const TeamDriversAndMarketPanel: React.FC<TeamManagementHubProps> = ({
               <div className="grid grid-cols-5 gap-1.5 text-center font-mono bg-[#070709] p-2 rounded-xl border border-white/5">
                 {([
                   { k: 'speed' as const, label: 'VEL', color: 'text-[#38bdf8]' },
-                  { k: 'overtaking' as const, label: 'ULT', color: 'text-[#e6ff55]' },
-                  { k: 'defense' as const, label: 'DEF', color: 'text-emerald-400' },
-                  { k: 'consistency' as const, label: 'CON', color: 'text-[#ff5f8f]' },
-                  { k: 'starts' as const, label: 'LAR', color: 'text-purple-400' }
+                  { k: 'technique' as const, label: 'TEC', color: 'text-[#e6ff55]' },
+                  { k: 'combat' as const, label: 'CMB', color: 'text-emerald-400' },
+                  { k: 'focus' as const, label: 'FOC', color: 'text-[#ff5f8f]' },
+                  { k: 'strategy' as const, label: 'EST', color: 'text-purple-400' }
                 ]).map(attr => {
                   const gain = d.lastRaceGrowth?.[attr.k] || 0;
                   const isFocusedAttr = prefKey === attr.k;
@@ -424,42 +424,42 @@ export const TeamDepartmentsFactoryPanel: React.FC<TeamManagementHubProps> = ({
     {
       key: 'motor',
       title: '1. Departamento de Motor (Power Unit)',
-      subtitle: 'Aumenta a potência de reta, velocidade final e desempenho geral do carro.',
+      subtitle: 'Aumenta a potência de reta, velocidade final e arranque em largadas e duelos.',
       icon: Zap,
       accentClass: 'text-[#38bdf8]',
       badgeClass: 'bg-[#38bdf8]/20 text-[#38bdf8] border-[#38bdf8]/40',
-      currentEffectLabel: `+${(depts.motor - 1) * 2} VEL nos 2 carros · Perf Carro ${effects.carPerformance}`,
-      nextEffectLabel: `+2 Velocidade de Reta & +2.2 Performance de Chassi`
+      currentEffectLabel: `+${effects.attributeBonuses?.speed || 1} VEL / +${effects.attributeBonuses?.combat || 1} CMB nos 2 carros · Perf Carro ${effects.carPerformance}`,
+      nextEffectLabel: `+Velocidade de Reta, Combate & +1.4 Performance de Chassi`
     },
     {
       key: 'aero',
       title: '2. Túnel de Vento & Aerodinâmica',
-      subtitle: 'Melhora o downforce em curvas de alta, poder de ultrapassagem e defesa.',
+      subtitle: 'Melhora a aderência técnica em curvas e chuva, além do poder de duelo roda a roda.',
       icon: Flame,
       accentClass: 'text-[#e6ff55]',
       badgeClass: 'bg-[#e6ff55]/20 text-[#e6ff55] border-[#e6ff55]/40',
-      currentEffectLabel: `+${(depts.aero - 1) * 2} ULT / +${depts.aero - 1} DEF nos 2 carros`,
-      nextEffectLabel: `+2 Ultrapassagem em Curva & +1 Defesa`
+      currentEffectLabel: `+${effects.attributeBonuses?.technique || 1} TEC / +${effects.attributeBonuses?.combat || 1} CMB nos 2 carros`,
+      nextEffectLabel: `+Técnica em Curva/Chuva & +1.3 Performance de Chassi`
     },
     {
       key: 'chassi',
       title: '3. Engenharia de Chassi & Suspensão',
-      subtitle: 'Reduz o desgaste de pneus por volta dos 2 carros e aumenta a confiabilidade.',
+      subtitle: 'Reduz o desgaste de pneus, melhora o Foco/estabilidade dos pilotos e eleva a confiabilidade.',
       icon: Shield,
       accentClass: 'text-emerald-400',
       badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
-      currentEffectLabel: `-${Math.round((1 - effects.tireWearMultiplier) * 100)}% Desgaste de Pneu/volta · Conf. ${effects.reliability}%`,
-      nextEffectLabel: `-2.5% Desgaste de Pneu por volta & +1.2% Confiabilidade`
+      currentEffectLabel: `-${Math.round((1 - effects.tireWearMultiplier) * 100)}% Desgaste · +${effects.attributeBonuses?.focus || 1} FOC · Conf. ${effects.reliability}%`,
+      nextEffectLabel: `-2.5% Desgaste de Pneu por volta & +Foco/Confiabilidade`
     },
     {
       key: 'box',
-      title: '4. Equipe de Pit Stop & Pistolas Pneumáticas',
-      subtitle: 'Reduz o tempo parado no box e diminui o risco de erro na troca de pneus.',
+      title: '4. Equipe de Pit Stop & Estratégia',
+      subtitle: 'Reduz o tempo parado no box, eleva a Estratégia da dupla e reduz risco de erro.',
       icon: Wrench,
       accentClass: 'text-amber-400',
       badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
-      currentEffectLabel: `-${effects.pitStopReductionSec.toFixed(2)}s no tempo de Box · -${Math.round(effects.pitErrorReduction * 100)}% Risco de Erro`,
-      nextEffectLabel: `-0.22s em todos os Pit Stops dos 2 carros`
+      currentEffectLabel: `-${effects.pitStopReductionSec.toFixed(2)}s no Box · +${effects.attributeBonuses?.strategy || 1} EST · -${Math.round(effects.pitErrorReduction * 100)}% Erro`,
+      nextEffectLabel: `-0.24s nos Pit Stops & +Estratégia para os 2 carros`
     },
     {
       key: 'centroTreino',
@@ -835,20 +835,20 @@ export const TeamDepartmentsFactoryPanel: React.FC<TeamManagementHubProps> = ({
                         <strong className="text-[#38bdf8]">{cand.attributes.speed}</strong>
                       </div>
                       <div>
-                        <span className="text-[8px] text-[#8e8e9c] block">ULT</span>
-                        <strong className="text-[#e6ff55]">{cand.attributes.overtaking}</strong>
+                        <span className="text-[8px] text-[#8e8e9c] block">TEC</span>
+                        <strong className="text-[#e6ff55]">{cand.attributes.technique}</strong>
                       </div>
                       <div>
-                        <span className="text-[8px] text-[#8e8e9c] block">DEF</span>
-                        <strong className="text-emerald-400">{cand.attributes.defense}</strong>
+                        <span className="text-[8px] text-[#8e8e9c] block">CMB</span>
+                        <strong className="text-emerald-400">{cand.attributes.combat}</strong>
                       </div>
                       <div>
-                        <span className="text-[8px] text-[#8e8e9c] block">CON</span>
-                        <strong className="text-[#ff5f8f]">{cand.attributes.consistency}</strong>
+                        <span className="text-[8px] text-[#8e8e9c] block">FOC</span>
+                        <strong className="text-[#ff5f8f]">{cand.attributes.focus}</strong>
                       </div>
                       <div>
-                        <span className="text-[8px] text-[#8e8e9c] block">LAR</span>
-                        <strong className="text-purple-400">{cand.attributes.starts}</strong>
+                        <span className="text-[8px] text-[#8e8e9c] block">EST</span>
+                        <strong className="text-purple-400">{cand.attributes.strategy}</strong>
                       </div>
                     </div>
 

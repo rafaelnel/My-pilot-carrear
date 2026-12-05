@@ -11,11 +11,11 @@ export type TrackFlagState = 'green' | 'yellow' | 'sc';
 export type TireTempState = 'cold' | 'optimal' | 'hot';
 
 export interface DriverAttributes {
-  speed: number;        
-  overtaking: number;   
-  defense: number;      
-  consistency: number;  
-  starts: number;       
+  speed: number;
+  technique: number;
+  combat: number;
+  focus: number;
+  strategy: number;
 }
 
 export interface Team {
@@ -141,10 +141,10 @@ export interface GameSettings {
 export type AttributePreference =
   | 'equilibrado'
   | 'speed'
-  | 'overtaking'
-  | 'defense'
-  | 'consistency'
-  | 'starts';
+  | 'technique'
+  | 'combat'
+  | 'focus'
+  | 'strategy';
 
 export interface TeamContractDriver {
   id: string;
@@ -267,10 +267,10 @@ export interface RivalDriver {
   teamId: string;
   ovr: number;
   speed: number;
-  cornering: number;
-  defense: number;
-  consistency?: number;
-  starts?: number;
+  technique: number;
+  combat: number;
+  focus: number;
+  strategy: number;
 }
 
 export interface QualifyingResult {
@@ -283,6 +283,8 @@ export interface QualifyingResult {
   helmetColor?: string;
   helmetSecondaryColor?: string;
 }
+
+export type CarTrafficState = 'RACING' | 'FOLLOWING' | 'OVERTAKING' | 'IN_PIT' | 'DNF';
 
 export interface LiveRaceCar {
   driverName: string;
@@ -307,11 +309,10 @@ export interface LiveRaceCar {
   inPit: boolean;
   pitPenaltySeconds?: number;
   speedStat: number;
-  cornerStat: number;
-  defenseStat: number;
-  overtakingStat?: number;
-  consistencyStat?: number;
-  startsStat?: number;
+  techniqueStat: number;
+  combatStat: number;
+  focusStat: number;
+  strategyStat: number;
   currentStyle?: DrivingStyleMode;
   carPerf: number;
   statusTag?: string;       // e.g. '⬆️ +1', '🔧 BOX', '🛡️ DEF'
@@ -323,6 +324,15 @@ export interface LiveRaceCar {
   tireTempC?: number;
   helmetColor?: string;
   helmetSecondaryColor?: string;
+  // Continuous real-time physics state (Single Source of Truth)
+  totalProgress?: number;
+  currentSpeed?: number;
+  laneOffset?: number;
+  targetLane?: number;
+  trafficState?: CarTrafficState;
+  pitPhase?: 'none' | 'entering' | 'stopping' | 'stopped' | 'exiting';
+  pitProgress?: number;
+  hasCrossedFinish?: boolean;
 }
 
 export interface RaceEvent {

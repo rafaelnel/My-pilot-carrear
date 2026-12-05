@@ -64,7 +64,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     highlights: [
       {
         title: 'Os 5 Pilares de Performance',
-        desc: 'Velocidade (retas), Ultrapassagem (ataque), Defesa (segurar posição), Consistência (curvas e chuva) e Largada (reação no semáforo).',
+        desc: 'Velocidade (retas e vácuo), Técnica (curvas e chuva), Combate (duelos e largada), Foco (constância e controle de erro) e Estratégia (desgaste de pneus, ERS e boxes).',
         tag: '5 ATRIBUTOS',
         color: 'text-[#38bdf8] border-[#38bdf8]/40 bg-[#38bdf8]/10',
       },

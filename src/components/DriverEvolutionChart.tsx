@@ -29,20 +29,20 @@ const ATTR_META: Record<
   { short: string; label: string; color: string }
 > = {
   speed: { short: 'VEL', label: 'Velocidade', color: '#38bdf8' },
-  overtaking: { short: 'ULT', label: 'Ultrapassagem', color: '#e6ff55' },
-  defense: { short: 'DEF', label: 'Defesa', color: '#10b981' },
-  consistency: { short: 'CON', label: 'Controle', color: '#ff5f8f' },
-  starts: { short: 'LAR', label: 'Largada', color: '#a855f7' },
+  technique: { short: 'TEC', label: 'Técnica', color: '#e6ff55' },
+  combat: { short: 'CMB', label: 'Combate', color: '#10b981' },
+  focus: { short: 'FOC', label: 'Foco', color: '#ff5f8f' },
+  strategy: { short: 'EST', label: 'Estratégia', color: '#a855f7' },
 };
 
 const calcAvg = (attrs: DriverAttributes): number =>
   Number(
     (
       (attrs.speed +
-        attrs.overtaking +
-        attrs.defense +
-        attrs.consistency +
-        attrs.starts) /
+        attrs.technique +
+        attrs.combat +
+        attrs.focus +
+        attrs.strategy) /
       5
     ).toFixed(1)
   );
@@ -63,10 +63,10 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
       return {
         ovr: 60,
         speed: 60,
-        overtaking: 60,
-        defense: 60,
-        consistency: 60,
-        starts: 60,
+        technique: 60,
+        combat: 60,
+        focus: 60,
+        strategy: 60,
       };
     }
     const count = rivals.length;
@@ -74,21 +74,21 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
       (acc, r) => ({
         ovr: acc.ovr + r.ovr,
         speed: acc.speed + r.speed,
-        overtaking: acc.overtaking + r.cornering,
-        defense: acc.defense + r.defense,
-        consistency: acc.consistency + (r.consistency ?? r.cornering),
-        starts: acc.starts + (r.starts ?? r.speed),
+        technique: acc.technique + r.technique,
+        combat: acc.combat + r.combat,
+        focus: acc.focus + r.focus,
+        strategy: acc.strategy + r.strategy,
       }),
-      { ovr: 0, speed: 0, overtaking: 0, defense: 0, consistency: 0, starts: 0 }
+      { ovr: 0, speed: 0, technique: 0, combat: 0, focus: 0, strategy: 0 }
     );
 
     return {
       ovr: Number((sum.ovr / count).toFixed(1)),
       speed: Number((sum.speed / count).toFixed(1)),
-      overtaking: Number((sum.overtaking / count).toFixed(1)),
-      defense: Number((sum.defense / count).toFixed(1)),
-      consistency: Number((sum.consistency / count).toFixed(1)),
-      starts: Number((sum.starts / count).toFixed(1)),
+      technique: Number((sum.technique / count).toFixed(1)),
+      combat: Number((sum.combat / count).toFixed(1)),
+      focus: Number((sum.focus / count).toFixed(1)),
+      strategy: Number((sum.strategy / count).toFixed(1)),
     };
   }, [rivals]);
 
@@ -134,10 +134,10 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
       isFuture: boolean;
       ovr: number | null;
       speed: number | null;
-      overtaking: number | null;
-      defense: number | null;
-      consistency: number | null;
-      starts: number | null;
+      technique: number | null;
+      combat: number | null;
+      focus: number | null;
+      strategy: number | null;
       refLine: number;
     }> = [];
 
@@ -154,10 +154,10 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
       isFuture: false,
       ovr: calcAvg(seasonStartAttrs),
       speed: seasonStartAttrs.speed,
-      overtaking: seasonStartAttrs.overtaking,
-      defense: seasonStartAttrs.defense,
-      consistency: seasonStartAttrs.consistency,
-      starts: seasonStartAttrs.starts,
+      technique: seasonStartAttrs.technique,
+      combat: seasonStartAttrs.combat,
+      focus: seasonStartAttrs.focus,
+      strategy: seasonStartAttrs.strategy,
       refLine: activeRefValue,
     });
 
@@ -182,20 +182,20 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
           const maxStep = Math.max(1, currentRaceIndex + 1);
           stageAttrs = {
             speed: interpolateAttr(seasonStartAttrs.speed, target.speed, stageNum, maxStep),
-            overtaking: interpolateAttr(
-              seasonStartAttrs.overtaking,
-              target.overtaking,
+            technique: interpolateAttr(
+              seasonStartAttrs.technique,
+              target.technique,
               stageNum,
               maxStep
             ),
-            defense: interpolateAttr(seasonStartAttrs.defense, target.defense, stageNum, maxStep),
-            consistency: interpolateAttr(
-              seasonStartAttrs.consistency,
-              target.consistency,
+            combat: interpolateAttr(seasonStartAttrs.combat, target.combat, stageNum, maxStep),
+            focus: interpolateAttr(
+              seasonStartAttrs.focus,
+              target.focus,
               stageNum,
               maxStep
             ),
-            starts: interpolateAttr(seasonStartAttrs.starts, target.starts, stageNum, maxStep),
+            strategy: interpolateAttr(seasonStartAttrs.strategy, target.strategy, stageNum, maxStep),
           };
         }
       }
@@ -207,10 +207,10 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
         isFuture,
         ovr: stageAttrs ? calcAvg(stageAttrs) : null,
         speed: stageAttrs ? stageAttrs.speed : null,
-        overtaking: stageAttrs ? stageAttrs.overtaking : null,
-        defense: stageAttrs ? stageAttrs.defense : null,
-        consistency: stageAttrs ? stageAttrs.consistency : null,
-        starts: stageAttrs ? stageAttrs.starts : null,
+        technique: stageAttrs ? stageAttrs.technique : null,
+        combat: stageAttrs ? stageAttrs.combat : null,
+        focus: stageAttrs ? stageAttrs.focus : null,
+        strategy: stageAttrs ? stageAttrs.strategy : null,
         refLine: activeRefValue,
       });
     }
@@ -236,10 +236,10 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
     chartData.forEach(d => {
       if (d.ovr !== null) vals.push(d.ovr);
       if (d.speed !== null) vals.push(d.speed);
-      if (d.overtaking !== null) vals.push(d.overtaking);
-      if (d.defense !== null) vals.push(d.defense);
-      if (d.consistency !== null) vals.push(d.consistency);
-      if (d.starts !== null) vals.push(d.starts);
+      if (d.technique !== null) vals.push(d.technique);
+      if (d.combat !== null) vals.push(d.combat);
+      if (d.focus !== null) vals.push(d.focus);
+      if (d.strategy !== null) vals.push(d.strategy);
     });
     const minVal = Math.max(35, Math.floor((Math.min(...vals) - 4) / 5) * 5);
     const maxVal = Math.min(100, Math.ceil((Math.max(...vals) + 4) / 5) * 5);
@@ -294,10 +294,10 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
             { id: 'all' as const, label: 'TODOS' },
             { id: 'ovr' as const, label: 'MÉDIA OVR' },
             { id: 'speed' as const, label: 'VEL' },
-            { id: 'overtaking' as const, label: 'ULT' },
-            { id: 'defense' as const, label: 'DEF' },
-            { id: 'consistency' as const, label: 'CON' },
-            { id: 'starts' as const, label: 'LAR' },
+            { id: 'technique' as const, label: 'TEC' },
+            { id: 'combat' as const, label: 'CMB' },
+            { id: 'focus' as const, label: 'FOC' },
+            { id: 'strategy' as const, label: 'EST' },
           ].map(tab => {
             const isActive = viewMode === tab.id;
             return (
@@ -408,7 +408,7 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
                           <span>Média do Piloto (OVR):</span>
                           <strong>{row.ovr}</strong>
                         </div>
-                        {(['speed', 'overtaking', 'defense', 'consistency', 'starts'] as const).map(
+                        {(['speed', 'technique', 'combat', 'focus', 'strategy'] as const).map(
                           k => (
                             <div
                               key={k}
@@ -466,7 +466,7 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
                   stroke="none"
                   connectNulls={false}
                 />
-                {(['speed', 'overtaking', 'defense', 'consistency', 'starts'] as const).map(
+                {(['speed', 'technique', 'combat', 'focus', 'strategy'] as const).map(
                   attrKey => (
                     <Line
                       key={attrKey}
@@ -556,7 +556,7 @@ export const DriverEvolutionChart: React.FC<DriverEvolutionChartProps> = ({
             <span className="w-2.5 h-0.5 bg-white inline-block" />
             OVR Geral
           </span>
-          {(['speed', 'overtaking', 'defense', 'consistency', 'starts'] as const).map(k => (
+          {(['speed', 'technique', 'combat', 'focus', 'strategy'] as const).map(k => (
             <span
               key={k}
               onClick={() => handleFilterClick(k)}

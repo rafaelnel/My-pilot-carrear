@@ -8,7 +8,7 @@ import {
   handleFirestoreError
 } from '../firebase';
 import { Driver, GameSettings } from '../types';
-import { migrateDriverNamesAndTeams } from './browserCache';
+import { migrateDriverAttributes, migrateDriverNamesAndTeams } from './browserCache';
 
 export interface CloudSaveDocument {
   uid: string;
@@ -39,12 +39,13 @@ export function getDriverProgressScore(driver: Driver | null | undefined): numbe
   const championshipsScore = (driver.careerStats?.championships || 0) * 12000;
   const winsScore = (driver.careerStats?.wins || 0) * 350;
   const pointsScore = (driver.careerStats?.points || 0) * 15;
+  const normAttrs = migrateDriverAttributes(driver.attributes);
   const attrsSum =
-    (driver.attributes?.speed || 0) +
-    (driver.attributes?.overtaking || 0) +
-    (driver.attributes?.defense || 0) +
-    (driver.attributes?.consistency || 0) +
-    (driver.attributes?.starts || 0);
+    normAttrs.speed +
+    normAttrs.technique +
+    normAttrs.combat +
+    normAttrs.focus +
+    normAttrs.strategy;
   const moneyScore = Math.round((driver.money || 0) * 10);
   const xpScore = driver.trainingPoints || 0;
 

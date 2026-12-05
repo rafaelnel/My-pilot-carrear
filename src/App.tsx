@@ -16,13 +16,24 @@ import {
 } from './types';
 import {
   TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES,
-  getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getEstimatedTireWearPerLap, getInitialSeasonGoals, getTimeOfDayMeta,
+  getCategoryTireLabel, getCategoryTireShortCode, getTeamTireAdvice, getTireDurabilityDetails, getEstimatedTireWearPerLap, getStrategyWearMultiplier, getInitialSeasonGoals, getTimeOfDayMeta,
   MarketDriverCandidate, DRIVER_MARKET_POOL, getDriverMarketCandidates, buildContractFromCandidate, getDepartmentUpgradeCost, getDepartmentPerformanceEffects, getCustomTeamVirtualTeam
 } from './data/gameData';
 import { HelmetVector, CategoryCarVector, TrackMapVector, TireVector, ChampionshipTrophyVector, VictoryConfettiParticles } from './components/MotorsportVectors';
 import { LiveRaceTrackPanel } from './components/LiveRaceTrackPanel';
 import { FullscreenIsometricRace } from './components/FullscreenIsometricRace';
-import type { LiveTrackStandingEntry } from './components/IsometricRaceCanvas';
+import {
+  buildTrackDataForCircuit,
+  type LiveTrackStandingEntry,
+} from './components/IsometricRaceCanvas';
+import {
+  FIXED_DT,
+  type PhysicsFrameSnapshot,
+  type PlayerLiveControlsInput,
+  createContinuousRaceWorld,
+  stepContinuousRacePhysics,
+  buildLiveRaceCarsFromPhysics,
+} from './utils/continuousRacePhysics';
 import { TeamDriversAndMarketPanel, TeamDepartmentsFactoryPanel } from './components/TeamManagementHub';
 import { SettingsModal } from './components/SettingsModal';
 import { NewDriverTutorialModal } from './components/NewDriverTutorialModal';
@@ -36,7 +47,8 @@ import {
   loadSlotsFromLocalCache,
   saveSlotsToBrowserCache,
   recoverSlotsFromBrowserCacheIfNeeded,
-  requestPersistentBrowserCache
+  requestPersistentBrowserCache,
+  migrateDriverNamesAndTeams
 } from './utils/browserCache';
 import {
   auth,
@@ -131,6 +143,86 @@ export default function App() {
   const [newHelmetSecondary, setNewHelmetSecondary] = useState<string>('#1e3a8a');
   const [newDriverTeamId, setNewDriverTeamId] = useState<string>('kart_birel');
   const [isChoosingTeamModalOpen, setIsChoosingTeamModalOpen] = useState<boolean>(false);
+  const [driverTeamOfferIds, setDriverTeamOfferIds] = useState<string[]>([]);
+
+  const generateDriverTeamOffers = useCallback(
+    (
+      targetCategory: MotorsportCategory,
+      finalRank: number,
+      currentTeamId: string | undefined,
+      isPromotionOffer: boolean
+    ): string[] => {
+      const pool = TEAMS.filter(t => t.category === targetCategory).sort(
+        (a, b) => b.carPerformance - a.carPerformance
+      );
+      if (pool.length <= 3) return pool.map(t => t.id);
+
+      const pickRandomUnique = (candidates: Team[], count: number, excludeIds: Set<string>): Team[] => {
+        const available = candidates.filter(t => !excludeIds.has(t.id));
+        const shuffled = [...available].sort(() => Math.random() - 0.5);
+        const picked = shuffled.slice(0, count);
+        picked.forEach(t => excludeIds.add(t.id));
+        return picked;
+      };
+
+      const used = new Set<string>();
+      const selected: Team[] = [];
+
+      if (isPromotionOffer) {
+        const currentInPool = currentTeamId ? pool.find(t => t.id === currentTeamId) : undefined;
+        if (currentInPool) {
+          // Already in F1 Top 3: include current team renewal + up to 2 strong F1 rivals
+          selected.push(currentInPool);
+          used.add(currentInPool.id);
+          const topPool = finalRank === 1 ? pool.slice(0, 6) : pool.slice(0, 8);
+          selected.push(...pickRandomUnique(topPool, 2, used));
+        } else if (finalRank === 1) {
+          // Champion promoted: 3 offers weighted toward top & upper-midfield teams
+          selected.push(...pickRandomUnique(pool.slice(0, 4), 2, used));
+          selected.push(...pickRandomUnique(pool.slice(3, 8), 1, used));
+        } else if (finalRank === 2) {
+          // Runner-up promoted: 3 offers across upper-midfield & midfield
+          selected.push(...pickRandomUnique(pool.slice(1, 5), 1, used));
+          selected.push(...pickRandomUnique(pool.slice(3, 9), 2, used));
+        } else {
+          // 3rd place promoted: 2 to 3 offers from midfield & entry teams
+          const targetCount = Math.random() < 0.7 ? 3 : 2;
+          selected.push(...pickRandomUnique(pool.slice(2, 7), 1, used));
+          selected.push(...pickRandomUnique(pool.slice(5, 10), targetCount - 1, used));
+        }
+      } else {
+        // Staying in same category: always include current team renewal + 1 to 2 rival proposals (max 3 total)
+        const currentInPool = currentTeamId ? pool.find(t => t.id === currentTeamId) : undefined;
+        if (currentInPool) {
+          selected.push(currentInPool);
+          used.add(currentInPool.id);
+        }
+        const rivalCount = finalRank <= 7 ? 2 : finalRank <= 13 ? (Math.random() < 0.6 ? 2 : 1) : 1;
+        const rivalPool =
+          finalRank <= 7
+            ? pool.slice(0, 7)
+            : finalRank <= 13
+            ? pool.slice(3, 10)
+            : pool.slice(5, 10);
+        selected.push(...pickRandomUnique(rivalPool, Math.min(rivalCount, 3 - selected.length), used));
+      }
+
+      // Ensure at least 2 offers if pool permits, and NEVER exceed 3
+      if (selected.length < Math.min(2, pool.length)) {
+        selected.push(...pickRandomUnique(pool, Math.min(2, pool.length) - selected.length, used));
+      }
+
+      return selected
+        .slice(0, 3)
+        .sort((a, b) => {
+          if (a.id === currentTeamId) return -1;
+          if (b.id === currentTeamId) return 1;
+          return b.carPerformance - a.carPerformance;
+        })
+        .map(t => t.id);
+    },
+    []
+  );
 
   // New Team Creation states (Modo Equipe)
   const [newTeamName, setNewTeamName] = useState<string>('Apex Brasil Racing');
@@ -158,7 +250,7 @@ export default function App() {
   const [resultViewMode, setResultViewMode] = useState<'podio' | 'financas_metas'>('podio');
   const [tabDirection, setTabDirection] = useState<number>(1);
   const [isWidescreenMode, setIsWidescreenMode] = useState<boolean>(() => gameSettings.isWidescreenMode);
-  const [selectedTrainAttr, setSelectedTrainAttr] = useState<'speed' | 'overtaking' | 'defense' | 'consistency' | 'starts'>('speed');
+  const [selectedTrainAttr, setSelectedTrainAttr] = useState<'speed' | 'technique' | 'combat' | 'focus' | 'strategy'>('speed');
 
   const handleSaveSettings = (newSettings: GameSettings) => {
     setGameSettings(newSettings);
@@ -181,7 +273,14 @@ export default function App() {
   } | null>(() => {
     try {
       const saved = localStorage.getItem('apex_gp_last_deleted_driver_v1');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.driver) {
+          const slotIdx = typeof parsed.slotIndex === 'number' ? parsed.slotIndex : (parsed.driver.id ?? 0);
+          return { ...parsed, driver: migrateDriverNamesAndTeams(parsed.driver, slotIdx) };
+        }
+        return parsed;
+      }
     } catch (e) {
       console.error('Failed to load last deleted driver', e);
     }
@@ -274,10 +373,13 @@ export default function App() {
   const [drivingStyle, setDrivingStyle] = useState<'conservador' | 'equilibrado' | 'agressivo'>('equilibrado');
   const [drivingStyle2, setDrivingStyle2] = useState<'conservador' | 'equilibrado' | 'agressivo'>('equilibrado');
   const [autoPitMode, setAutoPitMode] = useState<'conservador' | 'arriscado'>('conservador');
+  const [autoPitEnabled, setAutoPitEnabled] = useState<boolean>(true);
   const [forcePitNextLap, setForcePitNextLap] = useState<boolean>(false);
   const [forcePitNextLap2, setForcePitNextLap2] = useState<boolean>(false);
   const [simSpeed, setSimSpeed] = useState<1 | 2 | 3>(() => gameSettings.simulationSpeed || 1);
   const [raceViewLayout, setRaceViewLayout] = useState<'isometric' | 'classic'>('isometric');
+  const raceViewLayoutRef = useRef<'isometric' | 'classic'>('isometric');
+  raceViewLayoutRef.current = raceViewLayout;
   const [showSeasonSummaryDetails, setShowSeasonSummaryDetails] = useState<boolean>(false);
 
   // Modo Profissional Live States (ERS Tactical Boost, Auto-ERS, Tire Temperature & Safety Car / Yellow Flag)
@@ -342,26 +444,58 @@ export default function App() {
     activeControlledCarSlotRef.current = activeControlledCarSlot;
   }, [activeControlledCarSlot]);
 
-  const getTireTempStatus = (tempC: number): {
+  // Non-linear stat curve: specialist upside (> 92) and real vulnerability (< 80)
+  const getStatEffectiveBonus = (val: number): number => {
+    const v = Math.max(40, Math.min(99, val));
+    const eliteBonus = v > 92 ? (v - 92) * 0.85 : 0;
+    const lowPenalty = v < 80 ? -Math.min(10, (80 - v) * 0.55) : 0;
+    return Number((eliteBonus + lowPenalty).toFixed(2));
+  };
+
+  const getEffectiveWeightedStat = (val: number): number =>
+    Math.max(30, val + getStatEffectiveBonus(val));
+
+  const getTireTempThresholds = (strategyStat = 85): { cold: number; hot: number } => {
+    const s = Math.max(40, Math.min(99, strategyStat));
+    if (s >= 85) {
+      return {
+        cold: Math.round(80 - (s - 85) * 0.35),
+        hot: Math.round(108 + (s - 85) * 0.35),
+      };
+    }
+    if (s < 80) {
+      return { cold: 82, hot: 106 };
+    }
+    return { cold: 80, hot: 108 };
+  };
+
+  const getTireTempStatus = (tempC: number, strategyStat = 85): {
     state: TireTempState;
     label: string;
     detail: string;
     badgeClass: string;
+    coldThreshold: number;
+    hotThreshold: number;
   } => {
-    if (tempC < 80) {
+    const { cold, hot } = getTireTempThresholds(strategyStat);
+    if (tempC < cold) {
       return {
         state: 'cold',
         label: `❄️ ${tempC}°C FRIO`,
         detail: '+0.30s/v · -15% Aderência (Use Ataque ou Boost ERS p/ aquecer)',
         badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-400/50',
+        coldThreshold: cold,
+        hotThreshold: hot,
       };
     }
-    if (tempC > 108) {
+    if (tempC > hot) {
       return {
         state: 'hot',
         label: `🌡️ ${tempC}°C QUENTE`,
         detail: '+0.20s/v · +25% Desgaste (Mude p/ Poupar p/ resfriar)',
         badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-400/50',
+        coldThreshold: cold,
+        hotThreshold: hot,
       };
     }
     return {
@@ -369,6 +503,8 @@ export default function App() {
       label: `🔥 ${tempC}°C IDEAL`,
       detail: '-0.15s/v · Aderência Máxima',
       badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50',
+      coldThreshold: cold,
+      hotThreshold: hot,
     };
   };
 
@@ -380,6 +516,7 @@ export default function App() {
   const [midLapPassed, setMidLapPassed] = useState<boolean>(false);
   const lapProgressRef = useRef<number>(0);
   const lapProgressListenerRef = useRef<((progress: number) => void) | null>(null);
+  const physicsFrameRef = useRef<PhysicsFrameSnapshot | null>(null);
   const [liveWeather, setLiveWeather] = useState<WeatherCondition>('Seco');
   const liveWeatherRef = useRef<WeatherCondition>('Seco');
   const [weatherChangeAlert, setWeatherChangeAlert] = useState<{
@@ -394,12 +531,13 @@ export default function App() {
   const handleLiveTrackStandings = useCallback((entries: LiveTrackStandingEntry[]) => {
     if (!entries || entries.length === 0) return;
     setLiveTrackMap((prev) => {
+      const isIso = raceViewLayoutRef.current === 'isometric';
       let changed = prev.size !== entries.length;
       if (!changed) {
         for (let i = 0; i < entries.length; i++) {
           const e = entries[i];
           const p = prev.get(e.driverName);
-          if (!p || p.livePos !== e.livePos || p.liveGapStr !== e.liveGapStr) {
+          if (!p || p.livePos !== e.livePos || (!isIso && p.liveGapStr !== e.liveGapStr)) {
             changed = true;
             break;
           }
@@ -514,6 +652,20 @@ export default function App() {
     return baseTeams;
   };
 
+  // Memoized active teams array for the current driver so race canvas / track memoization stays stable across renders
+  const activeCategoryTeams = useMemo(() => {
+    if (!driver) return TEAMS;
+    return getActiveCategoryTeams(driver.category, driver);
+  }, [driver?.category, driver?.careerMode, driver?.customTeam]);
+
+  const handleSwitchToClassicView = useCallback(() => {
+    setRaceViewLayout('classic');
+  }, []);
+
+  const handleDismissTeamRadio = useCallback(() => {
+    setTeamRadioBanner(null);
+  }, []);
+
   const getDriverTeamColor = (teamId: string) => {
     if (!driver) return '#38bdf8';
     const catTeams = getActiveCategoryTeams(driver.category, driver);
@@ -605,6 +757,7 @@ export default function App() {
 
   // Refs for real-time race loop access
   const autoPitModeRef = useRef<'conservador' | 'arriscado'>('conservador');
+  const autoPitEnabledRef = useRef<boolean>(true);
   const forcePitRef = useRef<boolean>(false);
   const forcePit2Ref = useRef<boolean>(false);
   const drivingStyleRef = useRef<'conservador' | 'equilibrado' | 'agressivo'>('equilibrado');
@@ -627,6 +780,10 @@ export default function App() {
   useEffect(() => {
     autoPitModeRef.current = autoPitMode;
   }, [autoPitMode]);
+
+  useEffect(() => {
+    autoPitEnabledRef.current = autoPitEnabled;
+  }, [autoPitEnabled]);
 
   useEffect(() => {
     simSpeedRef.current = simSpeed;
@@ -731,6 +888,23 @@ export default function App() {
       variant: 'info',
     });
   };
+
+  const handleToggleAutoPit = useCallback(() => {
+    const nextEnabled = !autoPitEnabledRef.current;
+    autoPitEnabledRef.current = nextEnabled;
+    setAutoPitEnabled(nextEnabled);
+    if (gameSettings.soundEnabled) {
+      startLineAudio.playErsModeSound(nextEnabled ? 'save' : 'neutral', gameSettings.soundVolume);
+    }
+    if (isRacing) {
+      setTeamRadioBanner({
+        text: nextEnabled
+          ? '🔧 Rádio Box: Pit Stop Automático ATIVADO! O carro entrará nos boxes automaticamente ao atingir 25% de pneu.'
+          : '🔧 Rádio Box: Pit Stop Automático DESATIVADO! Controle 100% manual — acione o botão BOX quando quiser parar.',
+        variant: 'box',
+      });
+    }
+  }, [gameSettings.soundEnabled, gameSettings.soundVolume, isRacing]);
 
   const [driverStandings, setDriverStandings] = useState<DriverStanding[]>([]);
   const [constructorStandings, setConstructorStandings] = useState<ConstructorStanding[]>([]);
@@ -1380,10 +1554,10 @@ export default function App() {
 
       const avgAttrs: DriverAttributes = {
         speed: Math.round((contract1.attributes.speed + contract2.attributes.speed) / 2),
-        overtaking: Math.round((contract1.attributes.overtaking + contract2.attributes.overtaking) / 2),
-        defense: Math.round((contract1.attributes.defense + contract2.attributes.defense) / 2),
-        consistency: Math.round((contract1.attributes.consistency + contract2.attributes.consistency) / 2),
-        starts: Math.round((contract1.attributes.starts + contract2.attributes.starts) / 2)
+        technique: Math.round((contract1.attributes.technique + contract2.attributes.technique) / 2),
+        combat: Math.round((contract1.attributes.combat + contract2.attributes.combat) / 2),
+        focus: Math.round((contract1.attributes.focus + contract2.attributes.focus) / 2),
+        strategy: Math.round((contract1.attributes.strategy + contract2.attributes.strategy) / 2)
       };
 
       const initialSeasonAutosave: SeasonAutosave = {
@@ -1458,12 +1632,12 @@ export default function App() {
       TEAMS.find(t => t.category === 'kart' && t.id === newDriverTeamId) ||
       TEAMS.find(t => t.category === 'kart')!;
 
-    const initialAttrs = {
+    const initialAttrs: DriverAttributes = {
       speed: 48,
-      overtaking: 47,
-      defense: 48,
-      consistency: 50,
-      starts: 49,
+      technique: 47,
+      combat: 48,
+      focus: 50,
+      strategy: 49,
     };
 
     const initialSeasonAutosave: SeasonAutosave = {
@@ -1548,10 +1722,10 @@ export default function App() {
 
     const avgAttrs: DriverAttributes = {
       speed: Math.round((nextHired[0].attributes.speed + nextHired[1].attributes.speed) / 2),
-      overtaking: Math.round((nextHired[0].attributes.overtaking + nextHired[1].attributes.overtaking) / 2),
-      defense: Math.round((nextHired[0].attributes.defense + nextHired[1].attributes.defense) / 2),
-      consistency: Math.round((nextHired[0].attributes.consistency + nextHired[1].attributes.consistency) / 2),
-      starts: Math.round((nextHired[0].attributes.starts + nextHired[1].attributes.starts) / 2)
+      technique: Math.round((nextHired[0].attributes.technique + nextHired[1].attributes.technique) / 2),
+      combat: Math.round((nextHired[0].attributes.combat + nextHired[1].attributes.combat) / 2),
+      focus: Math.round((nextHired[0].attributes.focus + nextHired[1].attributes.focus) / 2),
+      strategy: Math.round((nextHired[0].attributes.strategy + nextHired[1].attributes.strategy) / 2)
     };
 
     updateActiveDriver(prev => {
@@ -1678,14 +1852,14 @@ export default function App() {
     switch (pref) {
       case 'speed':
         return 'Velocidade';
-      case 'overtaking':
-        return 'Ultrapassagem';
-      case 'defense':
-        return 'Defesa';
-      case 'consistency':
-        return 'Condução';
-      case 'starts':
-        return 'Largada';
+      case 'technique':
+        return 'Técnica';
+      case 'combat':
+        return 'Combate';
+      case 'focus':
+        return 'Foco';
+      case 'strategy':
+        return 'Estratégia';
       default:
         return 'Equilibrado';
     }
@@ -1703,17 +1877,17 @@ export default function App() {
   } => {
     const attrKeys: (keyof DriverAttributes)[] = [
       'speed',
-      'overtaking',
-      'defense',
-      'consistency',
-      'starts',
+      'technique',
+      'combat',
+      'focus',
+      'strategy',
     ];
     const attrLabels: Record<keyof DriverAttributes, string> = {
       speed: 'Velocidade',
-      overtaking: 'Ultrapassagem',
-      defense: 'Defesa',
-      consistency: 'Controle',
-      starts: 'Largada',
+      technique: 'Técnica',
+      combat: 'Combate',
+      focus: 'Foco',
+      strategy: 'Estratégia',
     };
 
     const nextAttrs: DriverAttributes = { ...baseAttrs };
@@ -1725,10 +1899,10 @@ export default function App() {
       safetyIter++;
       const currentSum =
         nextAttrs.speed +
-        nextAttrs.overtaking +
-        nextAttrs.defense +
-        nextAttrs.consistency +
-        nextAttrs.starts;
+        nextAttrs.technique +
+        nextAttrs.combat +
+        nextAttrs.focus +
+        nextAttrs.strategy;
       if (currentSum >= 450) break;
 
       let targetKey: keyof DriverAttributes | null = null;
@@ -1850,7 +2024,7 @@ export default function App() {
   };
 
   const calculateDriverAvg = (attrs: Driver['attributes']) => {
-    const sum = attrs.speed + attrs.overtaking + attrs.defense + attrs.consistency + attrs.starts;
+    const sum = attrs.speed + attrs.technique + attrs.combat + attrs.focus + attrs.strategy;
     return Number((sum / 5).toFixed(1));
   };
 
@@ -1929,10 +2103,10 @@ export default function App() {
     const b = team.attributeBonuses || {};
     return {
       speed: Math.min(99, baseAttrs.speed + (b.speed || 0)),
-      overtaking: Math.min(99, baseAttrs.overtaking + (b.overtaking || 0)),
-      defense: Math.min(99, baseAttrs.defense + (b.defense || 0)),
-      consistency: Math.min(99, baseAttrs.consistency + (b.consistency || 0)),
-      starts: Math.min(99, baseAttrs.starts + (b.starts || 0))
+      technique: Math.min(99, baseAttrs.technique + (b.technique || 0)),
+      combat: Math.min(99, baseAttrs.combat + (b.combat || 0)),
+      focus: Math.min(99, baseAttrs.focus + (b.focus || 0)),
+      strategy: Math.min(99, baseAttrs.strategy + (b.strategy || 0))
     };
   };
 
@@ -1969,7 +2143,12 @@ export default function App() {
     if (!driver) return;
     const currentVal = driver.attributes[attr];
     const cost = getUpgradeCost(currentVal);
-    const sum = driver.attributes.speed + driver.attributes.overtaking + driver.attributes.defense + driver.attributes.consistency + driver.attributes.starts;
+    const sum =
+      driver.attributes.speed +
+      driver.attributes.technique +
+      driver.attributes.combat +
+      driver.attributes.focus +
+      driver.attributes.strategy;
 
     if (trainingPoints < cost) return;
     if (currentVal >= 99) return;
@@ -2025,7 +2204,7 @@ export default function App() {
   const resetPendingUpgrades = () => {
     if (!driver || !driver.lockedAttributes) return;
     let totalRefund = 0;
-    const keys: (keyof Driver['attributes'])[] = ['speed', 'overtaking', 'defense', 'consistency', 'starts'];
+    const keys: (keyof Driver['attributes'])[] = ['speed', 'technique', 'combat', 'focus', 'strategy'];
     keys.forEach(k => {
       const curr = driver.attributes[k];
       const locked = driver.lockedAttributes[k];
@@ -2061,11 +2240,10 @@ export default function App() {
         const eff = getDriverEffectiveAttributes(hired.attributes, teamId);
         return {
           speedStat: eff.speed,
-          overtakingStat: eff.overtaking,
-          cornerStat: Math.round((eff.overtaking * 0.55) + (eff.consistency * 0.45)),
-          defenseStat: eff.defense,
-          consistencyStat: eff.consistency,
-          startsStat: eff.starts,
+          techniqueStat: eff.technique,
+          combatStat: eff.combat,
+          focusStat: eff.focus,
+          strategyStat: eff.strategy,
           carPerf: team.carPerformance
         };
       }
@@ -2075,39 +2253,31 @@ export default function App() {
       const eff = getDriverEffectiveAttributes(driver.attributes, teamId);
       return {
         speedStat: eff.speed,
-        overtakingStat: eff.overtaking,
-        cornerStat: Math.round((eff.overtaking * 0.55) + (eff.consistency * 0.45)),
-        defenseStat: eff.defense,
-        consistencyStat: eff.consistency,
-        startsStat: eff.starts,
+        techniqueStat: eff.technique,
+        combatStat: eff.combat,
+        focusStat: eff.focus,
+        strategyStat: eff.strategy,
         carPerf: team.carPerformance
       };
     }
     const rivals = driver ? getCategoryRivals(driver.category) : REAL_F1_DRIVERS;
     const found = rivals.find(r => r.name === driverName);
     if (found) {
-      const effSpeed = Math.min(99, found.speed + (tB.speed || 0));
-      const effOvertaking = Math.min(99, found.cornering + (tB.overtaking || 0));
-      const effDef = Math.min(99, found.defense + (tB.defense || 0));
-      const effCons = Math.min(99, (found.consistency ?? found.cornering) + (tB.consistency || 0));
-      const effStarts = Math.min(99, (found.starts ?? found.speed) + (tB.starts || 0));
       return {
-        speedStat: effSpeed,
-        overtakingStat: effOvertaking,
-        cornerStat: Math.round((effOvertaking * 0.55) + (effCons * 0.45)),
-        defenseStat: effDef,
-        consistencyStat: effCons,
-        startsStat: effStarts,
+        speedStat: Math.min(99, found.speed + (tB.speed || 0)),
+        techniqueStat: Math.min(99, found.technique + (tB.technique || 0)),
+        combatStat: Math.min(99, found.combat + (tB.combat || 0)),
+        focusStat: Math.min(99, found.focus + (tB.focus || 0)),
+        strategyStat: Math.min(99, found.strategy + (tB.strategy || 0)),
         carPerf: team.carPerformance
       };
     }
     return {
       speedStat: 60,
-      overtakingStat: 60,
-      cornerStat: 60,
-      defenseStat: 60,
-      consistencyStat: 60,
-      startsStat: 60,
+      techniqueStat: 60,
+      combatStat: 60,
+      focusStat: 60,
+      strategyStat: 60,
       carPerf: team.carPerformance
     };
   };
@@ -2165,13 +2335,25 @@ export default function App() {
             : undefined;
 
         const stats = getDriverCombatStats(ds.driverName, ds.teamId);
-        const wetControlBonus = isWet ? ((stats.consistencyStat ?? stats.cornerStat) - 50) * 0.1 : 0;
+        const effSpeed = getEffectiveWeightedStat(stats.speedStat);
+        const effTech = getEffectiveWeightedStat(stats.techniqueStat);
+        const effCombat = getEffectiveWeightedStat(stats.combatStat);
+        const effFocus = getEffectiveWeightedStat(stats.focusStat);
+
+        const wetControlBonus = isWet
+          ? (effTech - 50) * 0.12 +
+            (stats.techniqueStat > 92 ? (stats.techniqueStat - 92) * 0.16 : 0) -
+            (stats.techniqueStat < 80 ? Math.min(3.5, (80 - stats.techniqueStat) * 0.14) : 0)
+          : 0;
+        const qualiSpeedEdge = (effSpeed - 75) * 0.08;
 
         const trackWeightedSkill =
-          stats.speedStat * effStraightW +
-          stats.cornerStat * effCornerW +
-          stats.defenseStat * track.defenseWeight +
+          effSpeed * effStraightW +
+          effTech * (effCornerW * 0.75) +
+          effFocus * (effCornerW * 0.25) +
+          effCombat * track.defenseWeight +
           stats.carPerf * 0.35 +
+          qualiSpeedEdge +
           wetControlBonus;
 
         const maxPossible = 135;
@@ -2274,6 +2456,7 @@ export default function App() {
     setCurrentLap(0);
     setMidLapPassed(false);
     lapProgressRef.current = 0;
+    physicsFrameRef.current = null;
     lapProgressListenerRef.current?.(0);
     setRaceEventsLog([]);
     setPostRaceResult(null);
@@ -2494,11 +2677,10 @@ export default function App() {
         pitStops: 0,
         inPit: false,
         speedStat: stats.speedStat,
-        cornerStat: stats.cornerStat,
-        defenseStat: stats.defenseStat,
-        overtakingStat: stats.overtakingStat,
-        consistencyStat: stats.consistencyStat,
-        startsStat: stats.startsStat,
+        techniqueStat: stats.techniqueStat,
+        combatStat: stats.combatStat,
+        focusStat: stats.focusStat,
+        strategyStat: stats.strategyStat,
         currentStyle: chosenStartStyle,
         carPerf: stats.carPerf,
         statusTag: undefined,
@@ -2535,8 +2717,6 @@ export default function App() {
     if (raceRafRef.current) cancelAnimationFrame(raceRafRef.current);
     setLiveTrackMap(new Map());
 
-    let lap = 0;
-    let cars = initialGrid.map(c => ({ ...c }));
     const totalLaps = getEffectiveRaceLaps(track, raceModeRef.current);
     const fallbackCatBaseLapSec =
       driver.category === 'kart' ? 52.0 : driver.category === 'f3' ? 92.0 : driver.category === 'f2' ? 85.0 : 78.0;
@@ -2544,1690 +2724,354 @@ export default function App() {
 
     // Synchronize live race weather schedule with the Paddock Weather Radar forecast
     const radarForecast = buildRaceWeatherForecast(track, currentRaceIndex, currentSeason, raceModeRef.current);
+    const weatherSchedule: WeatherCondition[] = radarForecast.laps.map((l) => l.weather);
+    const startWeather: WeatherCondition = weatherSchedule[0] || track.weather;
+    setLiveWeather(startWeather);
+    liveWeatherRef.current = startWeather;
 
-    // Active dynamic weather during the race starts from Lap 1 forecast
-    let currentRaceWeather: WeatherCondition = radarForecast.laps[0]?.weather || track.weather;
-    setLiveWeather(currentRaceWeather);
-    liveWeatherRef.current = currentRaceWeather;
+    const isTeamMode = driver.careerMode === 'team' && Boolean(driver.customTeam);
+    const teamDeptEffects =
+      isTeamMode && driver.customTeam
+        ? getDepartmentPerformanceEffects(driver.customTeam.departments, driver.category)
+        : null;
+    const chassiWearMult = teamDeptEffects ? teamDeptEffects.chassiWearMult : 1.0;
+    const pitDeptTimeBonusSec = teamDeptEffects ? teamDeptEffects.pitStopReductionSec : 0;
+    const pitDeptErrorMult = teamDeptEffects ? teamDeptEffects.pitErrorRiskMult : 1.0;
 
-    const catRules = CATEGORY_RULES[driver.category];
-    // Base wear per lap calibrated so:
-    // - Kart (no pit stops): matching compound wears ~48-52% across the full race (finishing at ~48-52% health, never hitting <40% cliff)
-    // - F3/F2/F1: Every driver naturally reaches the pit stop window (~30-35% health) at least once during the race to change tires!
-    const baseWearUnit = !catRules.hasPitStops
-      ? 48 / Math.max(5, totalLaps)
-      : 100 / Math.max(5.5, totalLaps * 0.72);
-    const allRaceEvents: RaceEvent[] = [];
-    let proModeHadFlagThisRace = false;
+    // Build exact circuit spline geometry shared 1:1 with the 2.5D Isometric Renderer
+    const trackData = buildTrackDataForCircuit(
+      track.id,
+      track.name,
+      track.svgPath,
+      driver.category,
+      activeCategoryTeams
+    );
 
-    setCurrentLap(0);
+    const world = createContinuousRaceWorld({
+      initialGrid,
+      track,
+      trackData,
+      category: driver.category,
+      raceMode: raceModeRef.current,
+      totalLaps,
+      baseLapSec,
+      weatherSchedule,
+      chassiWearMult,
+      pitDeptTimeBonusSec,
+      pitDeptErrorMult,
+      initialTempC: tireTempCRef.current,
+    });
+
+    const controls: PlayerLiveControlsInput = {
+      get drivingStyle1() {
+        return drivingStyleRef.current;
+      },
+      get drivingStyle2() {
+        return drivingStyle2Ref.current;
+      },
+      get nextPitTire1() {
+        return nextPitTireRef.current;
+      },
+      get nextPitTire2() {
+        return nextPitTire2Ref.current;
+      },
+      get forcePit1() {
+        return forcePitRef.current;
+      },
+      get forcePit2() {
+        return forcePit2Ref.current;
+      },
+      clearForcePit1: () => {
+        forcePitRef.current = false;
+        setForcePitNextLap(false);
+      },
+      clearForcePit2: () => {
+        forcePit2Ref.current = false;
+        setForcePitNextLap2(false);
+      },
+      get autoPitEnabled() {
+        return autoPitEnabledRef.current;
+      },
+      get autoPitMode() {
+        return autoPitModeRef.current;
+      },
+      get ersAutoMode() {
+        return ersAutoModeRef.current;
+      },
+      get ersBoostArmed1() {
+        return ersBoostArmedRef.current;
+      },
+      get ersBoostArmed2() {
+        return ersBoostArmed2Ref.current;
+      },
+      clearErsBoostArmed1: () => {
+        ersBoostArmedRef.current = false;
+        setErsBoostArmed(false);
+      },
+      clearErsBoostArmed2: () => {
+        ersBoostArmed2Ref.current = false;
+        setErsBoostArmed2(false);
+      },
+      isTeamCareerMode: isTeamMode,
+    };
+
+    const getLeaderSnapshotMeta = () => {
+      let bestProg = -999;
+      for (let i = 0; i < world.cars.length; i++) {
+        const c = world.cars[i];
+        if (!c.dnf && c.totalProgress > bestProg) {
+          bestProg = c.totalProgress;
+        }
+      }
+      if (bestProg <= -998) bestProg = 0;
+      const leaderLap = Math.min(totalLaps, Math.max(1, Math.floor(Math.max(0, bestProg)) + 1));
+      const leaderLapFrac = bestProg < 0 ? 0 : ((bestProg % 1) + 1) % 1;
+      return { leaderLap, leaderLapFrac };
+    };
+
+    const syncPlayerTelemetryUi = () => {
+      const p1 = world.cars.find((c) => c.isPlayer && c.playerCarSlot !== 2) || world.cars.find((c) => c.isPlayer);
+      const p2 = world.cars.find((c) => c.isPlayer && c.playerCarSlot === 2);
+
+      if (p1) {
+        const b1 = Math.round(p1.ersBattery);
+        if (b1 !== ersBatteryRef.current) {
+          ersBatteryRef.current = b1;
+          setErsBattery(b1);
+        }
+        const t1 = Math.round(p1.tireTempC);
+        if (t1 !== tireTempCRef.current) {
+          tireTempCRef.current = t1;
+          setTireTempC(t1);
+        }
+        setErsBoostActiveThisLap(Boolean(p1.ersBoostActive));
+      }
+      if (p2) {
+        const b2 = Math.round(p2.ersBattery);
+        if (b2 !== ersBattery2Ref.current) {
+          ersBattery2Ref.current = b2;
+          setErsBattery2(b2);
+        }
+        const t2 = Math.round(p2.tireTempC);
+        if (t2 !== tireTempC2Ref.current) {
+          tireTempC2Ref.current = t2;
+          setTireTempC2(t2);
+        }
+        setErsBoostActiveThisLap2(Boolean(p2.ersBoostActive));
+      }
+    };
+
+    const pushPhysicsSnapshot = (alpha: number) => {
+      const { leaderLap, leaderLapFrac } = getLeaderSnapshotMeta();
+      physicsFrameRef.current = {
+        cars: world.cars,
+        alpha: Math.max(0, Math.min(1, alpha)),
+        simTimeSec: world.simTimeSec,
+        leaderLap,
+        leaderLapFrac,
+        totalLaps,
+        refLapSec: world.refLapSec,
+        isParkedOnGrid: false,
+      };
+      lapProgressRef.current = leaderLapFrac;
+      lapProgressListenerRef.current?.(leaderLapFrac);
+    };
+
+    // Immediate synchronous resolution when Quick Sim ("Simular até o Fim") is triggered
+    const resolveRemainingSynchronously = () => {
+      let guard = 0;
+      const maxGuardSteps = Math.max(80000, Math.ceil((totalLaps * baseLapSec * 2.2) / FIXED_DT));
+      while (!world.raceFinished && guard < maxGuardSteps) {
+        stepContinuousRacePhysics(world, controls);
+        guard++;
+      }
+      const finalLiveCars = buildLiveRaceCarsFromPhysics(world);
+      syncPlayerTelemetryUi();
+      setCurrentLap(totalLaps);
+      setMidLapPassed(true);
+      setRacePositions(finalLiveCars);
+      setRaceEventsLog([...world.allRaceEvents].reverse().slice(0, 6));
+      pushPhysicsSnapshot(1);
+      finishRaceActions(finalLiveCars, track, world.allRaceEvents);
+    };
+
+    setCurrentLap(1);
     setMidLapPassed(false);
-    lapProgressRef.current = 0;
-    lapProgressListenerRef.current?.(0);
+    setRacePositions(buildLiveRaceCarsFromPhysics(world));
+    pushPhysicsSnapshot(0);
 
-    const stepLap = (initialProgress = 0) => {
-      lap += 1;
-      if (lap <= totalLaps) {
-        const lapEvents: RaceEvent[] = [];
-        const remainingLaps = totalLaps - lap;
-        const isStrategicMode = raceModeRef.current === 'estrategico' || raceModeRef.current === 'profissional';
-        const isProMode = raceModeRef.current === 'profissional';
-        const hasSafetyCarActive = catRules.hasSafetyCar && isProMode;
+    if (skipToFinishRef.current) {
+      resolveRemainingSynchronously();
+      return;
+    }
 
-        // 0. Safety Car / Yellow Flag countdown (Unlocked in F1 Pro Mode)
-        let activeFlag: TrackFlagState = hasSafetyCarActive ? trackFlagStateRef.current : 'green';
-        let wasScRestart = false;
-        if (hasSafetyCarActive && activeFlag !== 'green') {
-          if (scLapsRemainingRef.current > 1) {
-            scLapsRemainingRef.current -= 1;
-            setScLapsRemaining(scLapsRemainingRef.current);
-          } else {
-            scLapsRemainingRef.current = 0;
-            activeFlag = 'green';
-            wasScRestart = true;
-            trackFlagStateRef.current = 'green';
-            setTrackFlagState('green');
-            setScLapsRemaining(0);
-            lapEvents.push({
-              lap,
-              description: `🟢 BANDEIRA VERDE! Safety Car recolheu aos boxes — relargada autorizada na volta ${lap} (Aqueça os pneus)!`,
-              type: 'normal',
-              isPlayerInvolved: true,
-              intensity: 'intense'
-            });
-            setTeamRadioBanner({
-              text: `Rádio Engenheiro: Bandeira Verde na volta ${lap}! Pneus resfriaram atrás do SC (${tireTempCRef.current}°C) — use Ataque ou ERS para aquecer rápido!`,
-              variant: 'info'
-            });
-            if (gameSettings.soundEnabled && !skipToFinishRef.current) {
+    // Time compression: at 1x speed, 1 full simulated lap (~baseLapSec) takes ~baseLapDurationMs real wall-clock ms.
+    // 1x / 2x / 3x strictly multiply how many FIXED_DT physics steps execute per animation frame.
+    const baseLapDurationMs = track.lapDurationMs ?? 15000;
+    const simRate1x = (baseLapSec / Math.max(4, baseLapDurationMs / 1000)) * 0.85;
+
+    let simAccumulator = 0;
+    let lastFrameMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    let lastHudSyncMs = lastFrameMs;
+    let lastCommittedLap = 1;
+
+    const tick = (now: number) => {
+      if (skipToFinishRef.current) {
+        resolveRemainingSynchronously();
+        return;
+      }
+
+      if (racePausedForDnfRef.current) {
+        lastFrameMs = now;
+        raceRafRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
+      const dtRealSec = Math.max(0, Math.min(0.08, (now - lastFrameMs) / 1000));
+      lastFrameMs = now;
+
+      const speedMult = simSpeedRef.current === 3 ? 3 : simSpeedRef.current === 2 ? 2 : 1;
+      simAccumulator += dtRealSec * simRate1x * speedMult;
+
+      let stepsRun = 0;
+      const maxStepsPerFrame = 18 * speedMult;
+      let anyOrderChanged = false;
+      let anyLapChanged = false;
+      const frameNewEvents: RaceEvent[] = [];
+      const framePlayerDnfs: ReturnType<typeof stepContinuousRacePhysics>['playerDnfs'] = [];
+
+      while (simAccumulator >= FIXED_DT && stepsRun < maxStepsPerFrame && !world.raceFinished) {
+        const stepOut = stepContinuousRacePhysics(world, controls);
+        simAccumulator -= FIXED_DT;
+        stepsRun++;
+
+        if (stepOut.orderChanged) anyOrderChanged = true;
+        if (stepOut.leaderLapChanged) anyLapChanged = true;
+        if (stepOut.newEvents.length > 0) {
+          frameNewEvents.push(...stepOut.newEvents);
+        }
+
+        if (stepOut.weatherChangedTo) {
+          liveWeatherRef.current = stepOut.weatherChangedTo;
+          setLiveWeather(stepOut.weatherChangedTo);
+          setWeatherChangeAlert(null);
+        }
+
+        if (stepOut.flagChangedTo) {
+          trackFlagStateRef.current = stepOut.flagChangedTo.flag;
+          setTrackFlagState(stepOut.flagChangedTo.flag);
+          scLapsRemainingRef.current = stepOut.flagChangedTo.scLapsRemaining;
+          setScLapsRemaining(stepOut.flagChangedTo.scLapsRemaining);
+        }
+
+        if (stepOut.radioAlerts.length > 0) {
+          const latestAlert = stepOut.radioAlerts[stepOut.radioAlerts.length - 1];
+          setTeamRadioBanner({ text: latestAlert.text, variant: latestAlert.variant });
+          if (gameSettings.soundEnabled) {
+            if (latestAlert.sound === 'sc') {
+              startLineAudio.playSafetyCarAlert('sc', gameSettings.soundVolume);
+            } else if (latestAlert.sound === 'yellow') {
+              startLineAudio.playSafetyCarAlert('yellow', gameSettings.soundVolume);
+            } else if (latestAlert.sound === 'pit') {
+              startLineAudio.playPitStopWheelGun(gameSettings.soundVolume);
+            } else if (latestAlert.sound === 'warning') {
+              startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
+            } else if (latestAlert.sound === 'info') {
               startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'info');
             }
           }
         }
 
-        // Dynamic Mid-Race Weather Change in Strategic / Pro Mode (only when pit stops are enabled)
-        const plannedLapForecast = radarForecast.laps[lap - 1];
-        if (catRules.hasPitStops && isStrategicMode && plannedLapForecast && plannedLapForecast.weather !== currentRaceWeather) {
-          const nextWeather: WeatherCondition = plannedLapForecast.weather;
-          currentRaceWeather = nextWeather;
-          liveWeatherRef.current = nextWeather;
-          setLiveWeather(nextWeather);
-          if (gameSettings.soundEnabled && !skipToFinishRef.current) {
-            startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
-          }
-          setTeamRadioBanner({
-            text: `Rádio Meteorologia: Clima mudou para ${nextWeather} na volta ${lap}! Verifique os pneus!`,
-            variant: 'warning'
-          });
+        if (stepOut.playerDnfs.length > 0) {
+          framePlayerDnfs.push(...stepOut.playerDnfs);
+          break;
         }
-
-        const isLightRain = currentRaceWeather === 'Chuva Leve';
-        const isHeavyRain = currentRaceWeather === 'Chuva Pesada' || currentRaceWeather === 'Chuva';
-        const isRain = isLightRain || isHeavyRain;
-        const isCloudy = currentRaceWeather === 'Nublado';
-
-        // 0.5. Progressive Category Telemetry: ERS Battery (F1) & Tire Temperature (F2 & F1) for Car #1 and Car #2
-        const teamDeptEffects =
-          driver.careerMode === 'team' && driver.customTeam
-            ? getDepartmentPerformanceEffects(driver.customTeam.departments, driver.category)
-            : null;
-        const chassiWearMult = teamDeptEffects ? teamDeptEffects.chassiWearMult : 1.0;
-        const pitDeptTimeBonusSec = teamDeptEffects ? teamDeptEffects.pitStopReductionSec : 0;
-        const pitDeptErrorMult = teamDeptEffects ? teamDeptEffects.pitErrorRiskMult : 1.0;
-
-        let playerProWearMult = 1.0;
-        let playerProLapBonusSec = 0;
-        let playerProCombatBoost = 0;
-
-        let playerProWearMult2 = 1.0;
-        let playerProLapBonusSec2 = 0;
-        let playerProCombatBoost2 = 0;
-
-        const rawPlayerStyle = drivingStyleRef.current;
-        const effectivePlayerStyle: 'conservador' | 'equilibrado' | 'agressivo' =
-          catRules.allowedDrivingStyles.includes(rawPlayerStyle)
-            ? rawPlayerStyle
-            : 'equilibrado';
-
-        const rawPlayerStyle2 = drivingStyle2Ref.current;
-        const effectivePlayerStyle2: 'conservador' | 'equilibrado' | 'agressivo' =
-          catRules.allowedDrivingStyles.includes(rawPlayerStyle2)
-            ? rawPlayerStyle2
-            : 'equilibrado';
-
-        let boostFiredThisLap = false;
-        let boostFiredThisLap2 = false;
-
-        if (catRules.hasErs) {
-          const playerSnap = cars.find(c => c.playerCarSlot === 1 || (c.isPlayer && c.playerCarSlot !== 2));
-
-          if (activeFlag !== 'green') {
-            ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 18);
-            playerProWearMult = activeFlag === 'sc' ? 0.50 : 0.70;
-            playerProLapBonusSec = 0;
-            setErsBoostActiveThisLap(false);
-          } else {
-            let autoShouldFire = false;
-            if ((ersAutoModeRef.current || skipToFinishRef.current) && ersBatteryRef.current >= 25 && playerSnap && !playerSnap.dnf) {
-              const carAhead = cars.find(c => !c.dnf && c.pos === playerSnap.pos - 1);
-              const carBehind = cars.find(c => !c.dnf && c.pos === playerSnap.pos + 1);
-              const gapAhead = carAhead ? Math.max(0, playerSnap.cumulativeTime - carAhead.cumulativeTime) : 99;
-              const gapBehind = carBehind ? Math.max(0, carBehind.cumulativeTime - playerSnap.cumulativeTime) : 99;
-              const isColdTires = catRules.hasTireTemp && tireTempCRef.current < 78;
-              const isFinalSprint = lap >= totalLaps - 2;
-              if (gapAhead <= 1.2 || gapBehind <= 0.85 || isColdTires || isFinalSprint) {
-                autoShouldFire = true;
-              }
-            }
-
-            if ((ersBoostArmedRef.current || autoShouldFire) && ersBatteryRef.current >= 25) {
-              boostFiredThisLap = true;
-              ersBatteryRef.current = Math.max(0, ersBatteryRef.current - 25);
-              playerProWearMult = 1.15;
-              playerProLapBonusSec = -0.65;
-              playerProCombatBoost = 6.0;
-
-              if (ersBoostArmedRef.current) {
-                ersBoostArmedRef.current = false;
-                setErsBoostArmed(false);
-              }
-              setErsBoostActiveThisLap(true);
-
-              if (autoShouldFire && !skipToFinishRef.current) {
-                setTeamRadioBanner({
-                  text: `⚡ AUTO-ERS disparado na V.${lap}! Potência máxima (-25% bat) para ataque/defesa.`,
-                  variant: 'info'
-                });
-              }
-            } else {
-              setErsBoostActiveThisLap(false);
-              if (effectivePlayerStyle === 'conservador') {
-                ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 22);
-                playerProWearMult = 0.88;
-              } else if (effectivePlayerStyle === 'equilibrado') {
-                ersBatteryRef.current = Math.min(100, ersBatteryRef.current + 8);
-                playerProWearMult = 1.0;
-              } else {
-                ersBatteryRef.current = Math.max(0, ersBatteryRef.current - 5);
-                playerProWearMult = 1.0;
-              }
-            }
-          }
-          setErsBattery(ersBatteryRef.current);
-
-          // Car #2 ERS in Team Career Mode
-          if (driver.careerMode === 'team') {
-            const playerSnap2 = cars.find(c => c.playerCarSlot === 2);
-            if (activeFlag !== 'green') {
-              ersBattery2Ref.current = Math.min(100, ersBattery2Ref.current + 18);
-              playerProWearMult2 = activeFlag === 'sc' ? 0.50 : 0.70;
-              playerProLapBonusSec2 = 0;
-              setErsBoostActiveThisLap2(false);
-            } else {
-              let autoShouldFire2 = false;
-              if ((ersAutoModeRef.current || skipToFinishRef.current) && ersBattery2Ref.current >= 25 && playerSnap2 && !playerSnap2.dnf) {
-                const carAhead2 = cars.find(c => !c.dnf && c.pos === playerSnap2.pos - 1);
-                const carBehind2 = cars.find(c => !c.dnf && c.pos === playerSnap2.pos + 1);
-                const gapAhead2 = carAhead2 ? Math.max(0, playerSnap2.cumulativeTime - carAhead2.cumulativeTime) : 99;
-                const gapBehind2 = carBehind2 ? Math.max(0, carBehind2.cumulativeTime - playerSnap2.cumulativeTime) : 99;
-                const isColdTires2 = catRules.hasTireTemp && tireTempC2Ref.current < 78;
-                const isFinalSprint2 = lap >= totalLaps - 2;
-                if (gapAhead2 <= 1.2 || gapBehind2 <= 0.85 || isColdTires2 || isFinalSprint2) {
-                  autoShouldFire2 = true;
-                }
-              }
-
-              if ((ersBoostArmed2Ref.current || autoShouldFire2) && ersBattery2Ref.current >= 25) {
-                boostFiredThisLap2 = true;
-                ersBattery2Ref.current = Math.max(0, ersBattery2Ref.current - 25);
-                playerProWearMult2 = 1.15;
-                playerProLapBonusSec2 = -0.65;
-                playerProCombatBoost2 = 6.0;
-                if (ersBoostArmed2Ref.current) {
-                  ersBoostArmed2Ref.current = false;
-                  setErsBoostArmed2(false);
-                }
-                setErsBoostActiveThisLap2(true);
-              } else {
-                setErsBoostActiveThisLap2(false);
-                if (effectivePlayerStyle2 === 'conservador') {
-                  ersBattery2Ref.current = Math.min(100, ersBattery2Ref.current + 22);
-                  playerProWearMult2 = 0.88;
-                } else if (effectivePlayerStyle2 === 'equilibrado') {
-                  ersBattery2Ref.current = Math.min(100, ersBattery2Ref.current + 8);
-                  playerProWearMult2 = 1.0;
-                } else {
-                  ersBattery2Ref.current = Math.max(0, ersBattery2Ref.current - 5);
-                  playerProWearMult2 = 1.0;
-                }
-              }
-            }
-            setErsBattery2(ersBattery2Ref.current);
-          }
-        }
-
-        if (catRules.hasTireTemp) {
-          // Tire Temperature active in F2 and F1 (Car #1)
-          const prevTemp = tireTempCRef.current;
-          let nextTemp = prevTemp;
-
-          if (activeFlag === 'sc') {
-            nextTemp = Math.max(66, prevTemp - 12);
-          } else if (activeFlag === 'yellow') {
-            nextTemp = Math.max(72, prevTemp - 6);
-          } else {
-            let tempDelta = 0;
-            if (effectivePlayerStyle === 'agressivo') {
-              tempDelta += prevTemp < 82 ? 12 : 8;
-            } else if (effectivePlayerStyle === 'conservador') {
-              tempDelta -= 10;
-            } else {
-              tempDelta += prevTemp < 86 ? 7 : prevTemp > 98 ? -6 : 1;
-            }
-
-            if (boostFiredThisLap) {
-              tempDelta += prevTemp < 82 ? 12 : 7;
-            }
-
-            if (isRain) {
-              tempDelta -= isHeavyRain ? 6 : 4;
-            }
-
-            nextTemp = Math.max(62, Math.min(124, Math.round(prevTemp + tempDelta)));
-          }
-
-          tireTempCRef.current = nextTemp;
-          setTireTempC(nextTemp);
-
-          if (nextTemp < 80) {
-            playerProLapBonusSec += 0.30;
-            playerProCombatBoost -= 2.2;
-          } else if (nextTemp <= 108) {
-            playerProLapBonusSec -= 0.15;
-            playerProCombatBoost += 1.2;
-          } else {
-            playerProWearMult *= 1.25;
-            playerProLapBonusSec += 0.20;
-            playerProCombatBoost -= 1.8;
-            if (prevTemp <= 108 && nextTemp > 108) {
-              setTeamRadioBanner({
-                text: `🌡️ Rádio Engenheiro: Pneus superaquecendo (${nextTemp}°C)! Mude o Ritmo para Normal ou Poupar para resfriar.`,
-                variant: 'warning'
-              });
-              if (gameSettings.soundEnabled && !skipToFinishRef.current) {
-                startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
-              }
-            }
-          }
-
-          // Car #2 Tire Temperature in Team Career Mode
-          if (driver.careerMode === 'team') {
-            const prevTemp2 = tireTempC2Ref.current;
-            let nextTemp2 = prevTemp2;
-            if (activeFlag === 'sc') {
-              nextTemp2 = Math.max(66, prevTemp2 - 12);
-            } else if (activeFlag === 'yellow') {
-              nextTemp2 = Math.max(72, prevTemp2 - 6);
-            } else {
-              let tempDelta2 = 0;
-              if (effectivePlayerStyle2 === 'agressivo') {
-                tempDelta2 += prevTemp2 < 82 ? 12 : 8;
-              } else if (effectivePlayerStyle2 === 'conservador') {
-                tempDelta2 -= 10;
-              } else {
-                tempDelta2 += prevTemp2 < 86 ? 7 : prevTemp2 > 98 ? -6 : 1;
-              }
-              if (boostFiredThisLap2) {
-                tempDelta2 += prevTemp2 < 82 ? 12 : 7;
-              }
-              if (isRain) {
-                tempDelta2 -= isHeavyRain ? 6 : 4;
-              }
-              nextTemp2 = Math.max(62, Math.min(124, Math.round(prevTemp2 + tempDelta2)));
-            }
-            tireTempC2Ref.current = nextTemp2;
-            setTireTempC2(nextTemp2);
-
-            if (nextTemp2 < 80) {
-              playerProLapBonusSec2 += 0.30;
-              playerProCombatBoost2 -= 2.2;
-            } else if (nextTemp2 <= 108) {
-              playerProLapBonusSec2 -= 0.15;
-              playerProCombatBoost2 += 1.2;
-            } else {
-              playerProWearMult2 *= 1.25;
-              playerProLapBonusSec2 += 0.20;
-              playerProCombatBoost2 -= 1.8;
-            }
-          }
-        }
-
-        let incidentOccurredThisLap = false;
-        let dnfOccurredThisLap = false;
-        const newPlayerDnfsThisLap: Array<{
-          car: LiveRaceCar;
-          positionBeforeDnf: number;
-          dnfType: 'engine' | 'skid_solo' | 'skid_collision' | 'overtake_collision';
-          badgeLabel: string;
-          title: string;
-          description: string;
-          otherDriverName?: string;
-        }> = [];
-        let aiScPitCountThisLap = 0;
-        let aiErsAttackCountThisLap = 0;
-        const playerCurrentCar = cars.find(c => c.isPlayer);
-        const playerPrevTime = playerCurrentCar?.cumulativeTime ?? 0;
-        const prevActiveCars = cars.filter(c => !c.dnf);
-        const prevLeaderTime =
-          prevActiveCars.length > 0
-            ? Math.min(...prevActiveCars.map(c => c.cumulativeTime ?? 0))
-            : 0;
-
-        // Compute pre-lap time gap to the car directly ahead on track (for 1s slipstream/DRS speed & overtake boost)
-        const sortedPrevActive = [...prevActiveCars].sort(
-          (a, b) => (a.cumulativeTime ?? 0) - (b.cumulativeTime ?? 0) || a.pos - b.pos
-        );
-        const preLapGapToAheadMap = new Map<string, number>();
-        for (let i = 1; i < sortedPrevActive.length; i++) {
-          const currCar = sortedPrevActive[i];
-          const aheadCar = sortedPrevActive[i - 1];
-          const gapToAheadSec = Math.max(
-            0,
-            Number(((currCar.cumulativeTime ?? 0) - (aheadCar.cumulativeTime ?? 0)).toFixed(3))
-          );
-          preLapGapToAheadMap.set(currCar.driverName, gapToAheadSec);
-        }
-
-        // 1. Update each car's engine reliability, tire wear, pit stops, wrong-tire delays, skids, and lap pace
-        cars.forEach(car => {
-          if (typeof (car as any)._lapTargetTireHealth === 'number') {
-            car.tireHealth = (car as any)._lapTargetTireHealth;
-          }
-          car.prevPos = car.pos;
-          car.prevGapSeconds = car.dnf
-            ? (car.prevGapSeconds ?? car.gapSeconds ?? 0)
-            : Math.max(0, Number(((car.cumulativeTime ?? 0) - prevLeaderTime).toFixed(3)));
-          car.inPit = false;
-          car.pitPenaltySeconds = 0;
-
-          // If car already retired (DNF), keep its DNF state and skip lap calculation
-          if (car.dnf) {
-            car.lastLapTime = 'ABANDONO';
-            car.statusTag = car.dnfReason === 'Falha no Motor' ? '🔥 MOTOR (DNF)' : '💥 ACIDENTE (DNF)';
-            return;
-          }
-
-          car.statusTag = undefined;
-
-          // MODO ESTRATÉGICO / PROFISSIONAL: 1% de chance por carro na corrida de sofrer Falha no Motor
-          if (isStrategicMode && car.willFailEngineLap && lap === car.willFailEngineLap) {
-            const posBefore = car.pos;
-            car.dnf = true;
-            car.dnfReason = 'Falha no Motor';
-            car.dnfDetail = `O motor de ${car.driverName} estourou na volta ${lap} causando abandono imediato.`;
-            car.statusTag = '🔥 MOTOR (DNF)';
-            car.lastLapTime = 'ABANDONO';
-            car.cumulativeTime = 900000 - lap * 100 + car.pos;
-            dnfOccurredThisLap = true;
-            incidentOccurredThisLap = true;
-            lapEvents.push({
-              lap,
-              description: `🔥 FALHA NO MOTOR! O motor de ${car.driverName} estourou na volta ${lap} — abandono imediato!`,
-              type: 'incident',
-              isPlayerInvolved: car.isPlayer,
-              intensity: 'extreme'
-            });
-            if (car.isPlayer) {
-              newPlayerDnfsThisLap.push({
-                car,
-                positionBeforeDnf: posBefore,
-                dnfType: 'engine',
-                badgeLabel: 'FALHA MECÂNICA · MOTOR',
-                title: 'FALHA NO MOTOR',
-                description: `O motor de ${car.driverName} estourou na volta ${lap} enquanto ocupava a P${posBefore}. Sem potência para retornar aos boxes, o carro precisou abandonar a prova imediatamente.`,
-              });
-            }
-            return;
-          }
-
-          const isPlayer = car.isPlayer;
-          const isPlayerCar2 = isPlayer && car.playerCarSlot === 2;
-          const preLapGapHint = preLapGapToAheadMap.get(car.driverName) ?? 99;
-          const carOvertaking = car.overtakingStat ?? car.cornerStat;
-          const carConsistency = car.consistencyStat ?? car.cornerStat;
-
-          // Dynamic driving style for AI (probabilistic choice based on race context & attributes)
-          let aiChosenStyle: 'conservador' | 'equilibrado' | 'agressivo' = 'equilibrado';
-          if (!isPlayer) {
-            const aggRoll = Math.random();
-            const safeRoll = Math.random();
-            const attackTendency =
-              (preLapGapHint <= 1.6 ? 0.34 : 0.14) +
-              (carOvertaking - 60) * 0.004 +
-              (remainingLaps <= 2 ? 0.16 : 0) -
-              (isRain ? 0.22 : 0) -
-              (car.tireHealth < 42 ? 0.25 : 0);
-            const safeTendency =
-              (isHeavyRain ? 0.42 : isLightRain ? 0.28 : 0.10) +
-              (car.tireHealth < 45 ? 0.30 : 0) +
-              (car.pos === 1 && preLapGapHint > 2.0 ? 0.18 : 0) +
-              (carConsistency - 60) * 0.003;
-
-            if (aggRoll < Math.max(0.04, attackTendency)) {
-              aiChosenStyle = 'agressivo';
-            } else if (safeRoll < Math.max(0.05, safeTendency)) {
-              aiChosenStyle = 'conservador';
-            }
-          }
-
-          const style: 'conservador' | 'equilibrado' | 'agressivo' = isPlayer
-            ? isPlayerCar2
-              ? effectivePlayerStyle2
-              : effectivePlayerStyle
-            : aiChosenStyle;
-          car.currentStyle = style;
-          const wearStyleMult = style === 'agressivo' ? 1.26 : style === 'conservador' ? 0.78 : 1.0;
-
-          // Track consecutive laps driving in Aggressive (Agressivo) Mode in the rain
-          if (isRain && style === 'agressivo') {
-            car.aggressiveRainLaps = (car.aggressiveRainLaps || 0) + 1;
-          } else {
-            car.aggressiveRainLaps = Math.max(0, (car.aggressiveRainLaps || 0) - 1);
-          }
-
-          // Universal wet tire flag for Kart and F3 (where Chuva Leve is the single wet compound for any rain intensity)
-          const hasHeavyWetCompound = catRules.allowedCompounds.includes('Chuva Pesada');
-
-          // Recalibrated wear for 7-18 lap races:
-          // - In Kart (!catRules.hasPitStops), matching tire finishes with ~45-55% health
-          // - In F3/F2/F1, Soft lasts ~45-55% of race, Medium ~70-80%, Hard ~95-100%
-          let compoundWearMult = 1.0;
-          if (!catRules.hasPitStops) {
-            if (car.tireCompound === 'Chuva Leve') {
-              compoundWearMult = isRain ? 0.96 : 1.38;
-            } else {
-              compoundWearMult = !isRain ? 0.96 : 1.35;
-            }
-          } else if (car.tireCompound === 'Macio') {
-            compoundWearMult = isStrategicMode ? 1.38 : 1.28;
-          } else if (car.tireCompound === 'Médio') {
-            compoundWearMult = isStrategicMode ? 0.98 : 0.94;
-          } else if (car.tireCompound === 'Duro') {
-            compoundWearMult = isStrategicMode ? 0.72 : 0.70;
-          } else if (car.tireCompound === 'Chuva Leve') {
-            compoundWearMult = isLightRain
-              ? 0.96
-              : isHeavyRain
-              ? hasHeavyWetCompound
-                ? 1.22
-                : 1.0
-              : 1.75;
-          } else if (car.tireCompound === 'Chuva Pesada') {
-            compoundWearMult = isHeavyRain ? 0.94 : isLightRain ? 1.24 : 1.95;
-          }
-
-          // Track-dependent abrasion impact on dry tires
-          if (!isRain && catRules.hasPitStops) {
-            if (track.tireAbrasion >= 1.08) {
-              if (car.tireCompound === 'Macio') compoundWearMult *= 1.14;
-              if (car.tireCompound === 'Duro') compoundWearMult *= 0.88;
-            } else if (track.tireAbrasion <= 0.98) {
-              if (car.tireCompound === 'Macio') compoundWearMult *= 0.88;
-              if (car.tireCompound === 'Duro') compoundWearMult *= 1.06;
-            }
-          }
-
-          // Check if AI car is on wrong tires after a mid-race weather change in Strategic / Pro Mode
-          const isCarOnDryTire = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
-          const isCarOnWetTire = car.tireCompound === 'Chuva Leve' || car.tireCompound === 'Chuva Pesada';
-          const aiNeedsWeatherPit =
-            catRules.hasPitStops &&
-            !isPlayer &&
-            isStrategicMode &&
-            remainingLaps >= 2 &&
-            ((isRain && isCarOnDryTire) ||
-              (!isRain && isCarOnWetTire) ||
-              (hasHeavyWetCompound && isHeavyRain && car.tireCompound === 'Chuva Leve' && Math.random() < 0.55)) &&
-            Math.random() < 0.86;
-
-          // Smart AI Safety Car / Yellow Flag Pit Window in F1 Pro Mode:
-          const aiSafetyCarOpportunisticPit =
-            catRules.hasPitStops &&
-            hasSafetyCarActive &&
-            !isPlayer &&
-            activeFlag !== 'green' &&
-            remainingLaps >= 3 &&
-            car.pitStops < 2 &&
-            car.tireHealth <= 58 &&
-            Math.random() < 0.78;
-
-          // Automatic Pit Stop Trigger when tire health drops into the pit window (Disabled in Kart!)
-          const driverPitThreshold = isPlayer
-            ? 25
-            : 28 + ((car.startGridPos || 1) % 5) * 2;
-          const needsAutoPit =
-            catRules.hasPitStops &&
-            ((car.tireHealth <= driverPitThreshold && remainingLaps >= 1) ||
-              aiNeedsWeatherPit ||
-              aiSafetyCarOpportunisticPit);
-          const playerForcedPit =
-            catRules.hasPitStops &&
-            isPlayer &&
-            (isPlayerCar2 ? forcePit2Ref.current : forcePitRef.current) &&
-            remainingLaps >= 1;
-
-          // 50% Pit Stop time reduction during Safety Car / Yellow Flag!
-          const scPitDiscountMult = hasSafetyCarActive && activeFlag !== 'green' ? 0.5 : 1.0;
-
-          let pitPenaltySeconds = 0;
-
-          if (isPlayer && (needsAutoPit || playerForcedPit)) {
-            if (isPlayerCar2) {
-              forcePit2Ref.current = false;
-              setForcePitNextLap2(false);
-            } else {
-              forcePitRef.current = false;
-              setForcePitNextLap(false);
-            }
-            setWeatherChangeAlert(null);
-            car.pitStops += 1;
-            car.inPit = true;
-            car.aggressiveRainLaps = 0;
-
-            if (gameSettings.soundEnabled) {
-              startLineAudio.playPitStopWheelGun(gameSettings.soundVolume);
-            }
-
-            const rawNextCompound: TireCompound = isPlayerCar2
-              ? nextPitTire2Ref.current
-              : nextPitTireRef.current;
-
-            // Fresh tires exit the pit box cold (68°C) when category has Tire Temperature (F2 & F1)!
-            if (catRules.hasTireTemp) {
-              if (isPlayerCar2) {
-                tireTempC2Ref.current = 68;
-                setTireTempC2(68);
-              } else {
-                tireTempCRef.current = 68;
-                setTireTempC(68);
-              }
-              car.tireTempC = 68;
-              setTeamRadioBanner({
-                text: `❄️ Rádio Box: Pneus ${getCategoryTireLabel(rawNextCompound, driver.category)} novos instalados em ${car.driverName} (68°C Frios)!`,
-                variant: 'box'
-              });
-            }
-
-            const nextCompound: TireCompound = catRules.allowedCompounds.includes(rawNextCompound)
-              ? rawNextCompound
-              : isRain
-              ? 'Chuva Leve'
-              : 'Médio';
-            const shortCode = getCategoryTireShortCode(nextCompound, driver.category);
-            const scTag = scPitDiscountMult < 1 ? ' [JANELA SC -50%]' : '';
-
-            // Realistic Pit Stop Time (12s-14s total pit lane + tire change) reduced by Equipe de Box department level:
-            const safeBaseSec = Math.max(9.8, 13.5 - pitDeptTimeBonusSec);
-            const fastBaseSec = Math.max(8.8, 11.8 - pitDeptTimeBonusSec);
-            const errorBaseSec = Math.max(13.2, 16.0 - pitDeptTimeBonusSec * 0.5);
-            const riskySuccessChance = Math.min(0.95, 1 - 0.25 * pitDeptErrorMult);
-
-            if (!catRules.hasPitModeChoice || autoPitModeRef.current === 'conservador') {
-              pitPenaltySeconds = Number((safeBaseSec * scPitDiscountMult).toFixed(1));
-              car.tireHealth = 100;
-              car.tireCompound = nextCompound;
-              car.statusTag = `🔧 BOX ${shortCode} (${pitPenaltySeconds}s)`;
-              lapEvents.push({
-                lap,
-                description: `🔧 Pit Stop Seguro (${pitPenaltySeconds}s)${scTag}: ${car.driverName} colocou pneus ${getCategoryTireLabel(nextCompound, driver.category)} novos!`,
-                type: 'pit'
-              });
-            } else {
-              if (Math.random() < riskySuccessChance) {
-                pitPenaltySeconds = Number((fastBaseSec * scPitDiscountMult).toFixed(1));
-                car.tireHealth = 100;
-                car.tireCompound = nextCompound;
-                car.statusTag = `⚡ BOX ${shortCode} (${pitPenaltySeconds}s)`;
-                lapEvents.push({
-                  lap,
-                  description: `⚡ Box Rápido (${pitPenaltySeconds}s)${scTag}! ${car.driverName} voltou de pneus ${getCategoryTireLabel(nextCompound, driver.category)}!`,
-                  type: 'pit'
-                });
-              } else {
-                pitPenaltySeconds = Number((errorBaseSec * scPitDiscountMult).toFixed(1));
-                car.tireHealth = 100;
-                car.tireCompound = nextCompound;
-                car.statusTag = `⚠️ ERRO BOX (${pitPenaltySeconds}s)`;
-                lapEvents.push({
-                  lap,
-                  description: `⚠️ Porca travada no Box Arriscado! ${car.driverName} perdeu ${pitPenaltySeconds}s na troca para ${getCategoryTireLabel(nextCompound, driver.category)}.`,
-                  type: 'incident'
-                });
-              }
-            }
-            (car as any)._lapStartTireHealth = 100;
-            (car as any)._lapTargetTireHealth = 100;
-            car.pitPenaltySeconds = pitPenaltySeconds;
-          } else if (!isPlayer && needsAutoPit) {
-            car.pitStops += 1;
-            car.inPit = true;
-            pitPenaltySeconds = Number(((12.2 + Math.random() * 1.6) * scPitDiscountMult).toFixed(1));
-            car.pitPenaltySeconds = pitPenaltySeconds;
-            car.tireHealth = 100;
-            (car as any)._lapStartTireHealth = 100;
-            (car as any)._lapTargetTireHealth = 100;
-            if (isLightRain) {
-              car.tireCompound = 'Chuva Leve';
-            } else if (isHeavyRain) {
-              car.tireCompound = hasHeavyWetCompound ? 'Chuva Pesada' : 'Chuva Leve';
-            } else if (!catRules.allowedCompounds.includes('Duro')) {
-              // F3 dry pit choice: Macio or Médio
-              car.tireCompound = remainingLaps <= totalLaps * 0.45 ? 'Macio' : 'Médio';
-            } else {
-              car.tireCompound =
-                remainingLaps <= totalLaps * 0.42
-                  ? 'Macio'
-                  : car.tireCompound === 'Macio'
-                  ? 'Duro'
-                  : 'Médio';
-            }
-            const isScWindowStop = hasSafetyCarActive && activeFlag !== 'green';
-            car.statusTag = isScWindowStop ? `🔧 BOX SC (${pitPenaltySeconds}s)` : `🔧 BOX (${pitPenaltySeconds}s)`;
-            if (isScWindowStop && car.pos <= 8) {
-              aiScPitCountThisLap += 1;
-            }
-            if (car.pos <= 6) {
-              lapEvents.push({
-                lap,
-                description: isScWindowStop
-                  ? `🚨 JANELA SC: ${car.driverName} (P${car.pos}) aproveitou o Safety Car e trocou para pneus ${getCategoryTireLabel(car.tireCompound, driver.category)} perdendo apenas ${pitPenaltySeconds}s!`
-                  : `🔧 ${car.driverName} (P${car.pos}) fez parada no box para pneus ${getCategoryTireLabel(car.tireCompound, driver.category)} (${pitPenaltySeconds}s).`,
-                type: 'pit'
-              });
-            }
-          } else {
-            // Normal tire wear on track: record start and end-of-lap target so tireHealth ticks down 1 by 1 across the lap
-            const jitter = 0.93 + Math.random() * 0.14;
-            const proWearFactor =
-              catRules.hasErs || catRules.hasTireTemp
-                ? isPlayer
-                  ? isPlayerCar2
-                    ? playerProWearMult2
-                    : playerProWearMult
-                  : activeFlag === 'sc'
-                  ? 0.50
-                  : activeFlag === 'yellow'
-                  ? 0.70
-                  : 1.0
-                : 1.0;
-            const playerChassiDiscount = isPlayer ? chassiWearMult : 1.0;
-            const wearAmount =
-              baseWearUnit *
-              track.tireAbrasion *
-              wearStyleMult *
-              compoundWearMult *
-              proWearFactor *
-              playerChassiDiscount *
-              jitter;
-            const minFloor = !catRules.hasPitStops ? 42 : 5;
-            const startTireHealth = car.tireHealth;
-            const targetTireHealth = Math.max(minFloor, Math.round(startTireHealth - wearAmount));
-            (car as any)._lapStartTireHealth = startTireHealth;
-            (car as any)._lapTargetTireHealth = targetTireHealth;
-            car.tireHealth = targetTireHealth;
-          }
-
-          if (isPlayer) {
-            car.tireTempC = isPlayerCar2 ? tireTempC2Ref.current : tireTempCRef.current;
-          }
-
-          // In rain, straight speeds contribute less while cornering & consistency dominate
-          const straightWeight = isRain ? track.straightWeight * 0.65 : track.straightWeight;
-          const cornerWeight = isRain ? track.cornerWeight * 1.35 : track.cornerWeight;
-          const carStarts = car.startsStat ?? car.speedStat;
-
-          const trackSkill =
-            car.speedStat * straightWeight +
-            carOvertaking * (cornerWeight * 0.6) +
-            carConsistency * (cornerWeight * 0.4) +
-            car.defenseStat * track.defenseWeight +
-            car.carPerf * 0.38;
-
-          // Driving Style pace effect (meaningful from Kart to F1):
-          // Agressivo: ~-0.55s/lap faster | Equilibrado: 0 | Seguro: ~+0.45s/lap calmer
-          const stylePaceSec = style === 'agressivo' ? -0.55 : style === 'conservador' ? 0.45 : 0;
-
-          // Smart AI Late-Race & Post-SC Restart ERS Push in F1
-          let aiProErsLapBonusSec = 0;
-          const isCloseToPlayer = Math.abs((car.cumulativeTime ?? 0) - playerPrevTime) <= 1.6;
-          const aiUsesErsAttack =
-            catRules.hasErs &&
-            !isPlayer &&
-            isProMode &&
-            activeFlag === 'green' &&
-            !car.inPit &&
-            car.tireHealth >= 32 &&
-            (remainingLaps <= 1 || wasScRestart) &&
-            (car.pos <= 8 || isCloseToPlayer);
-
-          if (aiUsesErsAttack) {
-            aiProErsLapBonusSec = -0.35;
-            aiErsAttackCountThisLap += 1;
-            if (!car.statusTag) {
-              car.statusTag = '⚡ ERS MAX';
-            }
-          }
-
-          // Real Compound Pace Deltas:
-          // Since skillDelta multiplies by 0.068, 1.0s/lap = ~14.7 bonus units:
-          // - In Dry: Macio is ~0.62s/lap faster than Médio, Médio is ~0.46s/lap faster than Duro.
-          let compoundSpeedBonus = 0;
-          const isDryCompound = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
-
-          let wrongTireDelay = 0;
-
-          if (isLightRain) {
-            if (car.tireCompound === 'Chuva Leve') {
-              compoundSpeedBonus = 4.6;
-            } else if (car.tireCompound === 'Chuva Pesada') {
-              compoundSpeedBonus = 1.2;
-              wrongTireDelay = isStrategicMode ? 1.8 : 1.0;
-            } else {
-              compoundSpeedBonus = -5.5;
-              wrongTireDelay = isStrategicMode ? 4.4 : 2.8;
-            }
-          } else if (isHeavyRain) {
-            if (car.tireCompound === 'Chuva Pesada' || (!hasHeavyWetCompound && car.tireCompound === 'Chuva Leve')) {
-              // In Kart & F3, Chuva Leve is the universal wet tire even in heavy rain
-              compoundSpeedBonus = 4.8;
-            } else if (car.tireCompound === 'Chuva Leve') {
-              compoundSpeedBonus = 0.6;
-              wrongTireDelay = isStrategicMode ? 2.4 : 1.4;
-            } else {
-              compoundSpeedBonus = -8.5;
-              wrongTireDelay = isStrategicMode ? 6.8 : 4.2;
-            }
-          } else {
-            if (car.tireCompound === 'Macio') {
-              compoundSpeedBonus = track.tireAbrasion <= 0.98 ? 14.5 : track.tireAbrasion >= 1.08 ? 12.2 : 13.2;
-            } else if (car.tireCompound === 'Médio') {
-              compoundSpeedBonus = 3.8;
-            } else if (car.tireCompound === 'Duro') {
-              compoundSpeedBonus = track.tireAbrasion >= 1.08 ? -2.4 : track.tireAbrasion <= 0.98 ? -4.0 : -3.2;
-            } else {
-              compoundSpeedBonus = -4.5;
-              wrongTireDelay = isStrategicMode ? 3.8 : 2.2;
-            }
-          }
-
-          const wearCritMult = track.tireAbrasion >= 1.08 ? 0.20 : 0.12;
-          const tireWearPenalty = car.tireHealth < 40 ? (40 - car.tireHealth) * wearCritMult : (100 - car.tireHealth) * 0.015;
-
-          const wetControlBonus = isRain ? ((carConsistency - 58) * 0.14) : 0;
-          const weatherGripLoss = isHeavyRain ? 5.0 : isLightRain ? 3.2 : isCloudy ? 0.4 : 0;
-
-          // Probabilistic Attribute Sector Engine ("jogo constante de probabilidades"):
-          // Each attribute skews its own probabilistic roll so cars constantly close up, pull away, and create real gaps!
-          const gauss = () => (Math.random() + Math.random() + Math.random()) / 1.5 - 1.0; // centered [-1, 1]
-
-          // 1. Speed (Velocidade) probabilistic straight-line roll
-          const speedSkew = (car.speedStat - 65) / 100;
-          const speedProbSec = -(speedSkew * 0.55 + gauss() * 0.34) * (0.65 + straightWeight);
-
-          // 2. Overtaking / Cornering probabilistic attack roll
-          const cornerSkew = (carOvertaking - 65) / 100;
-          const cornerProbSec = -(cornerSkew * 0.48 + gauss() * 0.32) * (0.65 + cornerWeight);
-
-          // 3. Consistency (Consistência) governs lap-to-lap stability vs costly micro-mistakes
-          const consistencySpread = Math.max(0.20, (105 - carConsistency) * 0.0125); // High cons = 0.20s spread, low cons = 0.75s spread
-          let consistencyProbSec = gauss() * consistencySpread;
-          // Small probabilistic mistake (lock-up / apex miss) scaled by low consistency and Agressivo style
-          const mistakeChance = Math.max(
-            0.01,
-            (98 - carConsistency) * 0.0022 * (style === 'agressivo' ? 1.75 : style === 'conservador' ? 0.35 : 1.0) * (isRain ? 1.5 : 1.0)
-          );
-          if (!car.inPit && Math.random() < mistakeChance) {
-            consistencyProbSec += 0.45 + Math.random() * 0.75;
-          }
-
-          // 4. Starts (Largada) probabilistic race-start launch on Lap 1
-          let startLaunchSec = 0;
-          if (lap === 1) {
-            const startSkew = (carStarts - 65) / 35; // [-0.7, +1.0]
-            const styleStartMod = style === 'agressivo' ? -0.26 : style === 'conservador' ? 0.20 : 0;
-            startLaunchSec = -(startSkew * 0.65 + gauss() * 0.65) + styleStartMod;
-          }
-
-          // Fast mode rain spin / dry aggressive mistake check (so driving style matters in ALL modes from Kart to F1)
-          let spinPenalty = 0;
-          if (!car.inPit && !isStrategicMode) {
-            let spinChance = isRain ? Math.max(0.012, (88 - carConsistency) * 0.0032) : 0;
-            if (isRain) {
-              if (isDryCompound) {
-                spinChance *= isHeavyRain ? 3.2 : 2.4;
-              } else if (hasHeavyWetCompound && isHeavyRain && car.tireCompound === 'Chuva Leve') {
-                spinChance *= 1.45;
-              } else {
-                spinChance *= 0.65;
-              }
-            }
-            if (style === 'agressivo') {
-              spinChance = isRain ? spinChance * 1.9 + 0.024 : spinChance + 0.014;
-            } else if (style === 'conservador') {
-              spinChance *= 0.32;
-            }
-            if (car.tireHealth < 35) spinChance *= 1.35;
-
-            if (spinChance > 0 && Math.random() < spinChance) {
-              spinPenalty = Number((isRain ? 3.6 + Math.random() * 2.6 : 2.2 + Math.random() * 1.8).toFixed(1));
-              car.statusTag = isRain ? '🌀 RODOU!' : '⚠️ TRAVOU!';
-              if (car.isPlayer || car.pos <= 6) {
-                lapEvents.push({
-                  lap,
-                  description: isRain
-                    ? `🌀 RODADA NA CHUVA! ${car.driverName} (${style === 'agressivo' ? 'ritmo Agressivo' : 'asfalto molhado'}) rodou e perdeu ${spinPenalty}s!`
-                    : `⚠️ ERRO NO LIMITE! ${car.driverName} forçou demais no ritmo Agressivo, escapou da pista e perdeu ${spinPenalty}s!`,
-                  type: 'incident'
-                });
-              }
-            }
-          }
-
-          // Brief slipstream / DRS speed boost on the straights when trailing another car within ~1s (<= 1.35s)
-          const preLapGapToAhead = preLapGapToAheadMap.get(car.driverName) ?? 99;
-          const isInSlipstreamWindow =
-            activeFlag === 'green' &&
-            !car.inPit &&
-            car.prevPos > 1 &&
-            preLapGapToAhead > 0 &&
-            preLapGapToAhead <= 1.35;
-          const straightSpeedFactor = 0.85 + (car.speedStat / 100) * 0.35;
-          const slipstreamLapBonusSec = isInSlipstreamWindow
-            ? -(track.straightWeight * 1.15 * straightSpeedFactor + Math.max(0, 1.35 - preLapGapToAhead) * track.straightWeight * 0.32)
-            : 0;
-
-          if (isInSlipstreamWindow && !car.statusTag) {
-            car.statusTag = catRules.category === 'f1' ? '🚀 DRS / VÁCUO' : '💨 VÁCUO';
-          }
-
-          // Unclamped skill-to-time conversion centered around 108 so EVERY attribute & tire point changes real gaps!
-          const basePaceDelta = (108 - (trackSkill + compoundSpeedBonus + wetControlBonus)) * 0.068;
-          const activePlayerProLapBonus = isPlayerCar2 ? playerProLapBonusSec2 : playerProLapBonusSec;
-          const lapDelta =
-            basePaceDelta +
-            stylePaceSec +
-            speedProbSec +
-            cornerProbSec +
-            consistencyProbSec +
-            startLaunchSec +
-            tireWearPenalty +
-            pitPenaltySeconds +
-            spinPenalty +
-            wrongTireDelay +
-            weatherGripLoss +
-            slipstreamLapBonusSec +
-            (isPlayer && (catRules.hasErs || catRules.hasTireTemp) ? activePlayerProLapBonus : aiProErsLapBonusSec);
-          const lapSeconds = Number(Math.max(baseLapSec * 0.82, baseLapSec + lapDelta).toFixed(3));
-          car.cumulativeTime = Number(((car.cumulativeTime || 0) + lapSeconds).toFixed(3));
-
-          const mins = Math.floor(lapSeconds / 60);
-          const secs = (lapSeconds % 60).toFixed(3).padStart(6, '0');
-          car.lastLapTime = mins > 0 ? `${mins}:${secs}` : `${secs}s`;
-
-          if (lapSeconds < (car.bestLapSeconds || 9999)) {
-            car.bestLapSeconds = lapSeconds;
-            car.bestLapTimeStr = car.lastLapTime;
-            (car as any).bestLapLap = lap;
-          }
-        });
-
-        if (isProMode && aiScPitCountThisLap > 0) {
-          setTeamRadioBanner({
-            text: `🚨 Rádio Estrategista: ${aiScPitCountThisLap} rival(is) do Top 8 aproveitaram o Safety Car para colocar pneus novos com 50% menos tempo de box!`,
-            variant: 'sc'
-          });
-        } else if (isProMode && aiErsAttackCountThisLap > 0 && remainingLaps === 1) {
-          lapEvents.push({
-            lap,
-            description: `⚡ BATERIA NO LIMITE! Os rivais do pelotão da frente ativaram Ataque ERS máximo para as voltas finais!`,
-            type: 'normal',
-            isPlayerInvolved: true,
-            intensity: 'intense'
-          });
-        }
-
-        // Helper for any accident involving TWO cars (carA and carB):
-        // - 50% (< 0.50): Both cars retire from the race (DNF)
-        // - 20% (0.50 to < 0.70): Only carA retires (DNF), carB continues
-        // - 20% (0.70 to < 0.90): Only carB retires (DNF), carA continues
-        // - 10% (>= 0.90): Both cars escape unharmed (saem ilesos)
-        const formatLapTimeFromSeconds = (totalSec: number) => {
-          const m = Math.floor(totalSec / 60);
-          const s = (totalSec % 60).toFixed(3).padStart(6, '0');
-          return m > 0 ? `${m}:${s}` : `${s}s`;
-        };
-
-        const resolveTwoCarAccident = (
-          carA: LiveRaceCar,
-          carB: LiveRaceCar,
-          incidentReasonLabel: string,
-          dnfReasonType: 'Acidente (Derrapagem)' | 'Acidente (Ultrapassagem)'
-        ) => {
-          const outcomeRoll = Math.random();
-          const involvesPlayer = carA.isPlayer || carB.isPlayer;
-          incidentOccurredThisLap = true;
-          const isOvertakeCrash = dnfReasonType === 'Acidente (Ultrapassagem)';
-          const crashDnfType: 'skid_collision' | 'overtake_collision' = isOvertakeCrash
-            ? 'overtake_collision'
-            : 'skid_collision';
-          const crashBadgeLabel = isOvertakeCrash
-            ? 'ACIDENTE · ULTRAPASSAGEM'
-            : 'ACIDENTE · DERRAPAGEM';
-          const crashTitle = isOvertakeCrash
-            ? 'BATIDA EM ULTRAPASSAGEM'
-            : 'ENVOLVIDO EM ACIDENTE POR DERRAPAGEM';
-
-          const recordPlayerCollisionDnf = (
-            retiredCar: LiveRaceCar,
-            otherCar: LiveRaceCar,
-            bothRetired: boolean
-          ) => {
-            if (!retiredCar.isPlayer) return;
-            const detailText = bothRetired
-              ? `${retiredCar.driverName} se envolveu em uma colisão forte com ${otherCar.driverName} (${incidentReasonLabel}) na volta ${lap}. Ambos os carros ficaram danificados e abandonaram a corrida.`
-              : `${retiredCar.driverName} se envolveu em um acidente com ${otherCar.driverName} (${incidentReasonLabel}) na volta ${lap}. ${retiredCar.driverName} sofreu danos irreparáveis e abandonou, enquanto ${otherCar.driverName} conseguiu seguir na pista.`;
-            retiredCar.dnfDetail = detailText;
-            newPlayerDnfsThisLap.push({
-              car: retiredCar,
-              positionBeforeDnf: retiredCar.prevPos || retiredCar.pos,
-              dnfType: crashDnfType,
-              badgeLabel: crashBadgeLabel,
-              title: crashTitle,
-              description: detailText,
-              otherDriverName: otherCar.driverName,
-            });
-          };
-
-          if (outcomeRoll < 0.50) {
-            // 50%: Both cars retire from the race
-            dnfOccurredThisLap = true;
-            carA.dnf = true;
-            carA.dnfReason = dnfReasonType;
-            carA.statusTag = '💥 ACIDENTE (DNF)';
-            carA.lastLapTime = 'ABANDONO';
-            carA.cumulativeTime = 900000 - lap * 100 + carA.prevPos;
-
-            carB.dnf = true;
-            carB.dnfReason = dnfReasonType;
-            carB.statusTag = '💥 ACIDENTE (DNF)';
-            carB.lastLapTime = 'ABANDONO';
-            carB.cumulativeTime = 900000 - lap * 100 + carB.prevPos + 0.1;
-
-            recordPlayerCollisionDnf(carA, carB, true);
-            recordPlayerCollisionDnf(carB, carA, true);
-
-            lapEvents.push({
-              lap,
-              description: `💥 ACIDENTE ENTRE DOIS CARROS! ${carA.driverName} e ${carB.driverName} colidiram (${incidentReasonLabel}) e os dois saíram da corrida!`,
-              type: 'incident',
-              isPlayerInvolved: involvesPlayer,
-              intensity: 'extreme'
-            });
-          } else if (outcomeRoll < 0.70) {
-            // 20%: Only carA retires; carB continues
-            dnfOccurredThisLap = true;
-            carA.dnf = true;
-            carA.dnfReason = dnfReasonType;
-            carA.statusTag = '💥 ACIDENTE (DNF)';
-            carA.lastLapTime = 'ABANDONO';
-            carA.cumulativeTime = 900000 - lap * 100 + carA.prevPos;
-
-            recordPlayerCollisionDnf(carA, carB, false);
-
-            carB.cumulativeTime = Number(((carB.cumulativeTime || 0) + 3.2).toFixed(3));
-            carB.statusTag = '⚠️ TOQUE (SEGUIU)';
-
-            lapEvents.push({
-              lap,
-              description: `💥 COLISÃO NA PISTA! ${carA.driverName} e ${carB.driverName} bateram (${incidentReasonLabel}) — ${carA.driverName} saiu da corrida e ${carB.driverName} seguiu na prova!`,
-              type: 'incident',
-              isPlayerInvolved: involvesPlayer,
-              intensity: 'extreme'
-            });
-          } else if (outcomeRoll < 0.90) {
-            // 20%: Only carB retires; carA continues
-            dnfOccurredThisLap = true;
-            carB.dnf = true;
-            carB.dnfReason = dnfReasonType;
-            carB.statusTag = '💥 ACIDENTE (DNF)';
-            carB.lastLapTime = 'ABANDONO';
-            carB.cumulativeTime = 900000 - lap * 100 + carB.prevPos;
-
-            recordPlayerCollisionDnf(carB, carA, false);
-
-            carA.cumulativeTime = Number(((carA.cumulativeTime || 0) + 3.2).toFixed(3));
-            carA.statusTag = '⚠️ TOQUE (SEGUIU)';
-
-            lapEvents.push({
-              lap,
-              description: `💥 COLISÃO NA PISTA! ${carA.driverName} e ${carB.driverName} bateram (${incidentReasonLabel}) — ${carB.driverName} saiu da corrida e ${carA.driverName} seguiu na prova!`,
-              type: 'incident',
-              isPlayerInvolved: involvesPlayer,
-              intensity: 'extreme'
-            });
-          } else {
-            // 10%: Both cars escape unharmed (saem ilesos)
-            carA.cumulativeTime = Number(((carA.cumulativeTime || 0) + 1.6).toFixed(3));
-            carB.cumulativeTime = Number(((carB.cumulativeTime || 0) + 1.6).toFixed(3));
-            carA.statusTag = '⚠️ TOQUE (ILESO)';
-            carB.statusTag = '⚠️ TOQUE (ILESO)';
-
-            lapEvents.push({
-              lap,
-              description: `⚠️ TOQUE LADO A LADO! ${carA.driverName} e ${carB.driverName} se tocaram (${incidentReasonLabel}), mas os dois saíram ilesos e seguem na corrida!`,
-              type: 'incident',
-              isPlayerInvolved: involvesPlayer,
-              intensity: 'intense'
-            });
-          }
-        };
-
-        // 1.5. STRATEGIC / PRO MODE SKIDS (DERRAPAGEM) & SKID-INDUCED ACCIDENTS:
-        if (isStrategicMode) {
-          cars.forEach(car => {
-            if (!car || car.dnf || car.inPit) return;
-
-            const isPlayer = car.isPlayer;
-            const style = isPlayer
-              ? car.playerCarSlot === 2
-                ? drivingStyle2Ref.current
-                : drivingStyleRef.current
-              : car.currentStyle || ((car.aggressiveRainLaps || 0) > 0 ? 'agressivo' : 'equilibrado');
-            const carCons = car.consistencyStat ?? car.cornerStat;
-
-            const isDryCompound = car.tireCompound === 'Macio' || car.tireCompound === 'Médio' || car.tireCompound === 'Duro';
-            const isWetCompound = car.tireCompound === 'Chuva Leve' || car.tireCompound === 'Chuva Pesada';
-            const isSlickInRain = isRain && isDryCompound;
-            const isWetInDry = !isRain && isWetCompound;
-            const hasHeavyWet = catRules.allowedCompounds.includes('Chuva Pesada');
-            const isMismatchedWet =
-              (isLightRain && car.tireCompound === 'Chuva Pesada') ||
-              (hasHeavyWet && isHeavyRain && car.tireCompound === 'Chuva Leve');
-
-            let skidChance = 0;
-
-            if (isRain) {
-              // Realistic base wet skid probability governed by Consistency attribute
-              skidChance += Math.max(0.002, (88 - carCons) * 0.00038);
-            }
-
-            // Wrong tire compound skid risk
-            if (isSlickInRain) {
-              skidChance += isHeavyRain ? 0.068 : 0.042;
-            } else if (isWetInDry) {
-              skidChance += 0.015;
-            } else if (isMismatchedWet) {
-              skidChance += isHeavyRain ? 0.018 : 0.01;
-            }
-
-            // Driving style impact on skid & accident risk (both dry and especially rain!)
-            if (style === 'agressivo') {
-              if (isRain) {
-                const aggLaps = Math.max(1, car.aggressiveRainLaps || 1);
-                skidChance += aggLaps === 1 ? 0.024 : aggLaps === 2 ? 0.042 : 0.065;
-              } else {
-                // Pushing Agressivo on dry asphalt carries a real lock-up / off-track risk
-                skidChance += Math.max(0.006, (95 - carCons) * 0.00032);
-              }
-            } else if (style === 'conservador') {
-              // Seguro mode dramatically lowers skid/crash risk
-              skidChance *= 0.30;
-            }
-
-            if (car.tireHealth < 30) {
-              skidChance += 0.009;
-            }
-
-            if (skidChance > 0 && Math.random() < skidChance) {
-              incidentOccurredThisLap = true;
-              const causeText = isSlickInRain
-                ? `pneu seco (${car.tireCompound}) na chuva`
-                : isWetInDry
-                ? `pneu de chuva (${car.tireCompound}) no seco`
-                : isRain && style === 'agressivo'
-                ? `ritmo Agressivo na chuva`
-                : style === 'agressivo'
-                ? `ritmo Agressivo no limite`
-                : isMismatchedWet
-                ? `pneu ${car.tireCompound} inadequado`
-                : `pista escorregadia`;
-
-              // Check if there is an adjacent active car on track within < 1.0s distance
-              const carTime = car.cumulativeTime ?? 0;
-              const nearbyCar = cars
-                .filter(
-                  other =>
-                    other &&
-                    !other.dnf &&
-                    !other.inPit &&
-                    other.driverName !== car.driverName &&
-                    Math.abs(other.prevPos - car.prevPos) === 1 &&
-                    Math.abs((other.cumulativeTime ?? 0) - carTime) < 1.0
-                )
-                .sort(
-                  (a, b) =>
-                    Math.abs((a.cumulativeTime ?? 0) - carTime) -
-                    Math.abs((b.cumulativeTime ?? 0) - carTime)
-                )[0];
-
-              // 25% chance of accident with another car if it is < 1.0s away
-              if (nearbyCar && Math.random() < 0.25) {
-                resolveTwoCarAccident(car, nearbyCar, `derrapagem por ${causeText}`, 'Acidente (Derrapagem)');
-                return;
-              }
-
-              // Solo skid accident check: 20% chance in the rain (and 10% on dry track)
-              const soloAccidentChance = isRain ? 0.20 : 0.10;
-              if (Math.random() < soloAccidentChance) {
-                dnfOccurredThisLap = true;
-                car.dnf = true;
-                car.dnfReason = 'Acidente (Derrapagem)';
-                car.dnfDetail = `${car.driverName} perdeu o controle por ${causeText}, derrapou e bateu na barreira na volta ${lap}.`;
-                car.statusTag = '💥 ACIDENTE (DNF)';
-                car.lastLapTime = 'ABANDONO';
-                car.cumulativeTime = 900000 - lap * 100 + car.prevPos;
-                lapEvents.push({
-                  lap,
-                  description: `💥 ACIDENTE APÓS DERRAPAGEM! ${car.driverName} derrapou sozinho (${causeText}) e bateu na barreira — abandono!`,
-                  type: 'incident',
-                  isPlayerInvolved: car.isPlayer,
-                  intensity: 'extreme'
-                });
-                if (car.isPlayer) {
-                  newPlayerDnfsThisLap.push({
-                    car,
-                    positionBeforeDnf: car.prevPos || car.pos,
-                    dnfType: 'skid_solo',
-                    badgeLabel: 'DERRAPAGEM · BARREIRA',
-                    title: 'DERRAPOU E BATEU NA BARREIRA',
-                    description: `${car.driverName} perdeu a traseira por ${causeText}, derrapou forte e bateu na barreira na volta ${lap}, encerrando sua corrida imediatamente.`,
-                  });
-                }
-                return;
-              }
-
-              // Skid without crash: time loss (retardo no tempo)
-              const extraSpinLoss = Number((3.2 + Math.random() * 2.5).toFixed(1));
-              car.cumulativeTime = Number(((car.cumulativeTime || 0) + extraSpinLoss).toFixed(3));
-              car.lastLapTime = formatLapTimeFromSeconds(baseLapSec + extraSpinLoss);
-              car.statusTag = '🌀 DERRAPOU!';
-              if (car.isPlayer || car.pos <= 8) {
-                lapEvents.push({
-                  lap,
-                  description: `🌀 DERRAPAGEM! ${car.driverName} derrapou (${causeText}) e perdeu +${extraSpinLoss}s!`,
-                  type: 'incident',
-                  isPlayerInvolved: car.isPlayer,
-                  intensity: 'intense'
-                });
-              }
-            }
-          });
-        }
-
-        // 2. Single-pass Head-to-Head Overtaking (Blocked under Yellow Flag or Safety Car in Modo Profissional!)
-        const activeCars = cars.filter(c => !c.dnf);
-
-        if (!(isProMode && activeFlag !== 'green')) {
-          // Sort active cars by their previous track position first so we can resolve on-track battles cleanly
-          activeCars.sort((a, b) => a.prevPos - b.prevPos);
-          const battledThisLap = new Set<string>();
-
-          for (let i = 0; i < activeCars.length - 1; i++) {
-            const leader = activeCars[i];
-            const attacker = activeCars[i + 1];
-            if (!leader || !attacker || leader.dnf || attacker.dnf) continue;
-            if (leader.inPit || attacker.inPit) continue;
-            if (battledThisLap.has(attacker.driverName)) continue;
-
-            const leaderTime = leader.cumulativeTime ?? 0;
-            const attackerTime = attacker.cumulativeTime ?? 0;
-            const preLapGapSec = preLapGapToAheadMap.get(attacker.driverName) ?? 99;
-            const wasInOneSecondSlipstream = preLapGapSec > 0 && preLapGapSec <= 1.35;
-
-            // Attacker caught up to leader on track (or lunged from within the 1s slipstream window)
-            if (attackerTime < leaderTime || (wasInOneSecondSlipstream && attackerTime <= leaderTime + 0.22)) {
-              battledThisLap.add(attacker.driverName);
-
-              const aiLatePushBoost = isProMode && (remainingLaps <= 1 || wasScRestart) ? 3.2 : 0;
-              const attackerErsBoost = isProMode
-                ? attacker.isPlayer
-                  ? attacker.playerCarSlot === 2
-                    ? playerProCombatBoost2
-                    : playerProCombatBoost
-                  : aiLatePushBoost
-                : 0;
-              const defenderErsBoost = isProMode
-                ? leader.isPlayer
-                  ? leader.playerCarSlot === 2
-                    ? playerProCombatBoost2
-                    : playerProCombatBoost
-                  : aiLatePushBoost
-                : 0;
-
-              // Straight-line slipstream / DRS overtake power boost when attacking from <= ~1s behind on the straights
-              const slipstreamOvertakeBoost = wasInOneSecondSlipstream
-                ? track.straightWeight * (14.5 + (attacker.speedStat - leader.speedStat) * 0.18)
-                : track.straightWeight * 7.5;
-              const attackerStyleMod =
-                attacker.currentStyle === 'agressivo' ? 5.5 : attacker.currentStyle === 'conservador' ? -3.0 : 0;
-              const defenderStyleMod =
-                leader.currentStyle === 'conservador' ? 2.5 : leader.currentStyle === 'agressivo' ? -1.5 : 0;
-              const attackerOvertaking = attacker.overtakingStat ?? attacker.cornerStat;
-
-              const attackPower =
-                attacker.speedStat * track.straightWeight +
-                attackerOvertaking * (track.cornerWeight + 0.15) +
-                attacker.carPerf * 0.3 +
-                (attacker.tireHealth - leader.tireHealth) * 0.22 +
-                slipstreamOvertakeBoost +
-                attackerStyleMod +
-                attackerErsBoost;
-
-              // A quantidade de ultrapassagem reduz na chuva (maior dificuldade de visão/spray e linha única molhada)
-              const rainDefenseBonus = isRain ? (isHeavyRain ? 8.2 : 5.5) : 0;
-              const defensePower =
-                leader.defenseStat * (0.50 + track.defenseWeight) +
-                (leader.consistencyStat ?? leader.cornerStat) * (track.cornerWeight * 0.5) +
-                leader.carPerf * 0.3 +
-                1.4 +
-                rainDefenseBonus +
-                defenderStyleMod +
-                defenderErsBoost;
-
-              const wetSprayBlocked = isRain && Math.random() < (isHeavyRain ? 0.50 : 0.36);
-
-              if (wetSprayBlocked || attackPower + (Math.random() * 12 - 5) <= defensePower) {
-                // Defender holds position!
-                attacker.cumulativeTime = Number((leaderTime + (isRain ? 0.32 : 0.22)).toFixed(3));
-                if (leader.isPlayer || attacker.isPlayer || leader.pos <= 4) {
-                  leader.statusTag = leader.statusTag || '🛡️ DEF';
-                }
-              } else {
-                // Overtake executes! Ensure the passing car pulls cleanly ahead with its brief speed burst
-                if ((attacker.cumulativeTime ?? 0) >= leaderTime - 0.18) {
-                  attacker.cumulativeTime = Number(
-                    (leaderTime - (0.20 + Math.random() * 0.18)).toFixed(3)
-                  );
-                }
-
-                // Realistic wheel-to-wheel collision chance scaled by driving style (Agressivo raises risk, Seguro lowers it)
-                if (isStrategicMode) {
-                  const baseOvertakeRisk = isRain ? 0.016 : 0.008;
-                  const styleRiskMult =
-                    attacker.currentStyle === 'agressivo' || leader.currentStyle === 'agressivo'
-                      ? 1.75
-                      : attacker.currentStyle === 'conservador' && leader.currentStyle === 'conservador'
-                      ? 0.35
-                      : 1.0;
-                  if (Math.random() < baseOvertakeRisk * styleRiskMult) {
-                    resolveTwoCarAccident(attacker, leader, 'tentativa de ultrapassagem', 'Acidente (Ultrapassagem)');
-                  }
-                }
-              }
-            }
-          }
-        }
-
-        // 2.5. Safety Car or Yellow Flag trigger (F1 Pro Mode)
-        if (
-          hasSafetyCarActive &&
-          activeFlag === 'green' &&
-          remainingLaps >= 2 &&
-          lap >= 2 &&
-          (dnfOccurredThisLap ||
-            (incidentOccurredThisLap && Math.random() < 0.55) ||
-            (!proModeHadFlagThisRace && lap === Math.floor(totalLaps * 0.55) && Math.random() < 0.45))
-        ) {
-          proModeHadFlagThisRace = true;
-          const triggerSafetyCar = dnfOccurredThisLap || Math.random() < 0.55;
-          if (triggerSafetyCar) {
-            activeFlag = 'sc';
-            trackFlagStateRef.current = 'sc';
-            scLapsRemainingRef.current = totalLaps <= 9 ? 1 : Math.min(2, remainingLaps);
-            setTrackFlagState('sc');
-            setScLapsRemaining(scLapsRemainingRef.current);
-
-            if (gameSettings.soundEnabled && !skipToFinishRef.current) {
-              startLineAudio.playSafetyCarAlert('sc', gameSettings.soundVolume);
-            }
-            setTeamRadioBanner({
-              text: '🚨 SAFETY CAR NA PISTA! Pelotão reagrupado e parada nos Boxes com 50% menos perda de tempo!',
-              variant: 'sc'
-            });
-            lapEvents.unshift({
-              lap,
-              description: `🚨 SAFETY CAR NA PISTA! Direção de prova acionou o Safety Car (${scLapsRemainingRef.current} voltas) — janela de Box com 50% menos tempo perdido!`,
-              type: 'incident',
-              isPlayerInvolved: true,
-              intensity: 'extreme'
-            });
-          } else {
-            activeFlag = 'yellow';
-            trackFlagStateRef.current = 'yellow';
-            scLapsRemainingRef.current = 1;
-            setTrackFlagState('yellow');
-            setScLapsRemaining(1);
-
-            if (gameSettings.soundEnabled && !skipToFinishRef.current) {
-              startLineAudio.playSafetyCarAlert('yellow', gameSettings.soundVolume);
-            }
-            setTeamRadioBanner({
-              text: '⚠️ BANDEIRA AMARELA! Ultrapassagens proibidas e janela de Box reduzida (-50% tempo)!',
-              variant: 'warning'
-            });
-            lapEvents.unshift({
-              lap,
-              description: `⚠️ BANDEIRA AMARELA NO CIRCUITO! Ultrapassagens suspensas e desgaste de pneus reduzido nesta volta.`,
-              type: 'incident',
-              isPlayerInvolved: true,
-              intensity: 'intense'
-            });
-          }
-        }
-
-        // Pure deterministic sort by cumulativeTime (active cars first, DNF cars at bottom)
-        const finalActive = cars.filter(c => !c.dnf).sort((a, b) => (a.cumulativeTime ?? 0) - (b.cumulativeTime ?? 0));
-        const finalRetired = cars.filter(c => c.dnf).sort((a, b) => (a.cumulativeTime ?? 0) - (b.cumulativeTime ?? 0));
-
-        // Under Safety Car in Modo Profissional, compress the pack intervals to 0.25s per car!
-        if (isProMode && activeFlag === 'sc' && finalActive.length > 1) {
-          const scLeaderTime = finalActive[0].cumulativeTime ?? 0;
-          finalActive.forEach((c, idx) => {
-            if (idx > 0 && !c.inPit) {
-              c.cumulativeTime = Number((scLeaderTime + idx * 0.25).toFixed(3));
-            }
-          });
-        }
-
-        cars = [...finalActive, ...finalRetired];
-
-        // 3. Update positions, gaps, and record overtake badges/logs
-        if (cars.length === 0) return;
-        const leaderTime = cars[0]?.cumulativeTime ?? 0;
-        const fallbackRefLapSec = baseLapSec + 2.0;
-        cars.forEach((car, idx) => {
-          if (!car) return;
-          const newPos = idx + 1;
-          const posDiff = car.prevPos - newPos;
-          car.pos = newPos;
-          if (!car.referenceLapSeconds || car.referenceLapSeconds <= 10) {
-            car.referenceLapSeconds = fallbackRefLapSec;
-          }
-
-          if (car.dnf) {
-            car.gap = car.dnfReason === 'Falha no Motor' ? 'OUT (MOTOR)' : 'OUT (ACIDENTE)';
-            return;
-          }
-
-          const exactGapSec =
-            idx === 0 ? 0 : Math.max(0, Number(((car.cumulativeTime ?? 0) - leaderTime).toFixed(3)));
-          car.gapSeconds = exactGapSec;
-          car.gap = idx === 0 ? 'LÍDER' : `+${Math.max(0.2, exactGapSec).toFixed(1)}s`;
-
-          if (!car.inPit && posDiff > 0) {
-            car.overtakesCount = (car.overtakesCount || 0) + posDiff;
-            if (!car.statusTag || !car.statusTag.startsWith('💥')) {
-              car.statusTag = `⬆️+${posDiff}`;
-            }
-            const overtakenCar = cars[idx + 1];
-            const isPlayerAttacker = car.isPlayer;
-            const isPlayerDefender = overtakenCar?.isPlayer;
-
-            const struggleDescriptions = [
-              "Freada tardia e mergulho agressivo por dentro!",
-              "Vácuo fulminante e lado a lado na reta!",
-              "Grip superior e aceleração total na saída de curva!",
-              "Bote cirúrgico em alta velocidade no ponto de frenagem!",
-              "Pressão contínua, xadrez de pista e manobra impecável!"
-            ];
-            const struggleText = struggleDescriptions[(lap + idx) % struggleDescriptions.length];
-
-            if (isPlayerAttacker) {
-              lapEvents.push({
-                lap,
-                description: `🔥 ULTRAPASSAGEM SENSACIONAL! ${car.driverName} superou ${overtakenCar?.driverName || 'o rival'} e assumiu a P${newPos}! (${struggleText})`,
-                type: 'overtake',
-                attackerName: car.driverName,
-                defenderName: overtakenCar?.driverName || 'Rival',
-                attackerTeamId: car.teamId,
-                defenderTeamId: overtakenCar?.teamId,
-                isPlayerInvolved: true,
-                newPosition: newPos,
-                intensity: 'extreme'
-              });
-            } else if (isPlayerDefender) {
-              lapEvents.push({
-                lap,
-                description: `⚠️ PRESSÃO NO PADDOCK! ${car.driverName} ultrapassou ${overtakenCar?.driverName || 'seu carro'} pela P${newPos}! (${struggleText})`,
-                type: 'overtake',
-                attackerName: car.driverName,
-                defenderName: overtakenCar?.driverName || 'Você',
-                attackerTeamId: car.teamId,
-                defenderTeamId: overtakenCar?.teamId || car.teamId,
-                isPlayerInvolved: true,
-                newPosition: newPos,
-                intensity: 'extreme'
-              });
-            } else if (newPos <= 6 && lapEvents.length < 3) {
-              lapEvents.push({
-                lap,
-                description: `⚔️ LUTA DE WHEEL-TO-WHEEL! ${car.driverName} ultrapassa ${overtakenCar?.driverName || 'o rival'} pela P${newPos}! (${struggleText})`,
-                type: 'overtake',
-                attackerName: car.driverName,
-                defenderName: overtakenCar?.driverName || 'Rival',
-                attackerTeamId: car.teamId,
-                defenderTeamId: overtakenCar?.teamId,
-                isPlayerInvolved: false,
-                newPosition: newPos,
-                intensity: 'intense'
-              });
-            }
-          } else if (!car.inPit && posDiff < 0 && !car.statusTag) {
-            car.statusTag = `⬇️${posDiff}`;
-          }
-        });
-
-        if (lapEvents.length === 0 && cars[0]) {
-          lapEvents.push({
-            lap,
-            description: `Volta ${lap}/${totalLaps} · ${cars[0].driverName} lidera (${cars[0].tireCompound?.[0] || 'M'} ${cars[0].tireHealth || 100}%).`,
-            type: 'normal'
-          });
-        }
-
-        allRaceEvents.push(...lapEvents);
-        const startProgress = Math.max(0, Math.min(0.05, initialProgress));
-        if (!skipToFinishRef.current) {
-          cars.forEach(c => {
-            if (!c.dnf && !c.inPit) {
-              const sH = (c as any)._lapStartTireHealth ?? c.tireHealth;
-              const eH = (c as any)._lapTargetTireHealth ?? c.tireHealth;
-              c.tireHealth = Math.round(sH + (eH - sH) * startProgress);
-            }
-          });
-        }
-        setCurrentLap(lap);
-        setRacePositions([...cars]);
-        setMidLapPassed(false);
-        lapProgressRef.current = startProgress;
-        lapProgressListenerRef.current?.(startProgress);
-
-        // If any player car retired (DNF) on this lap during a live race, pause and open the DNF modal
-        // so the player sees the exact failure cause and can choose to Fast Simulate Remaining or Continue Watching.
-        let dnfEventsCommittedEarly = false;
-        if (newPlayerDnfsThisLap.length > 0 && !skipToFinishRef.current) {
-          const primaryDnf = newPlayerDnfsThisLap[0];
-          const secondaryDnf = newPlayerDnfsThisLap[1];
-          const allPlayerCars = cars.filter(c => c.isPlayer);
-          const survivingTeammate = allPlayerCars.find(c => !c.dnf);
-          const allPlayerCarsDnf = allPlayerCars.length > 0 && !survivingTeammate;
-
-          racePausedForDnfRef.current = true;
-          dnfEventsCommittedEarly = true;
-          setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
-          if (gameSettings.soundEnabled) {
-            startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
-          }
-          setPlayerDnfModal({
-            driverName: primaryDnf.car.driverName,
-            carSlot: primaryDnf.car.playerCarSlot,
-            lap,
-            totalLaps,
-            positionBeforeDnf: primaryDnf.positionBeforeDnf,
-            dnfType: primaryDnf.dnfType,
-            badgeLabel: primaryDnf.badgeLabel,
-            title: primaryDnf.title,
-            description: primaryDnf.description,
-            otherDriverName: primaryDnf.otherDriverName,
-            secondaryDnfSummary: secondaryDnf
-              ? `${secondaryDnf.car.playerCarSlot ? `Carro #${secondaryDnf.car.playerCarSlot} · ` : ''}${secondaryDnf.car.driverName} também abandonou (${secondaryDnf.title.toLowerCase()}).`
-              : undefined,
-            allPlayerCarsDnf,
-            survivingCarSlot: survivingTeammate?.playerCarSlot,
-            survivingDriverName: survivingTeammate?.driverName,
-          });
-        }
-
-        // If player clicked "Simular até o Fim" / Simulação Rápida, resolve remaining laps immediately!
-        if (skipToFinishRef.current) {
-          cars.forEach(c => {
-            if (typeof (c as any)._lapTargetTireHealth === 'number') {
-              c.tireHealth = (c as any)._lapTargetTireHealth;
-            }
-          });
-          setRacePositions([...cars]);
-          setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
-          setCurrentLap(lap);
-          if (lap < totalLaps) {
-            stepLap();
-          } else {
-            lapProgressRef.current = 1;
-            lapProgressListenerRef.current?.(1);
-            setMidLapPassed(true);
-            finishRaceActions(cars, track, allRaceEvents);
-          }
-          return;
-        }
-
-        // Duration for P1 to complete 1 full lap around the circuit (~15s average at 1x, scaled per track length):
-        const baseLapDurationMs = track.lapDurationMs ?? 15000;
-        const getLapDurationMs = () => {
-          if (skipToFinishRef.current) {
-            return 80;
-          }
-          const rawSpeed = simSpeedRef.current || 1;
-          const speedMultiplier = rawSpeed === 1 ? 0.81 : rawSpeed;
-          return Math.round(baseLapDurationMs / speedMultiplier);
-        };
-
-        let currentProgress = startProgress;
-        let lastFrameTime = performance.now();
-        let lastTireUiSyncTime = lastFrameTime;
-        let eventsCommitted = dnfEventsCommittedEarly;
-        let p1CompletedCommitted = false;
-
-        // On the final lap (lap === totalLaps), continue the simulation past P1's finish (currentProgress = 1.0)
-        // until EVERY active (non-DNF) car on the grid has crossed the finish line!
-        const maxRemToFinish =
-          lap < totalLaps
-            ? 0
-            : cars.reduce((maxRem, c) => {
-                if (c.dnf) return maxRem;
-                const refSec = Math.max(20, c.referenceLapSeconds || baseLapSec);
-                const endOffset = Math.max(0, c.gapSeconds ?? 0) / refSec;
-                const rem = ((endOffset % 1) + 1) % 1;
-                return Math.max(maxRem, rem);
-              }, 0);
-        const targetEndProgress = lap < totalLaps ? 1 : 1 + maxRemToFinish + 0.025;
-
-        const animateLapProgress = (now: number) => {
-          if (skipToFinishRef.current) {
-            cars.forEach(c => {
-              if (typeof (c as any)._lapTargetTireHealth === 'number') {
-                c.tireHealth = (c as any)._lapTargetTireHealth;
-              }
-            });
-            setRacePositions([...cars]);
-            if (!eventsCommitted) {
-              eventsCommitted = true;
-              setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
-            }
-            setCurrentLap(lap);
-            if (lap < totalLaps) {
-              stepLap();
-            } else {
-              lapProgressRef.current = targetEndProgress;
-              lapProgressListenerRef.current?.(targetEndProgress);
-              setMidLapPassed(true);
-              finishRaceActions(cars, track, allRaceEvents);
-            }
-            return;
-          }
-
-          if (racePausedForDnfRef.current) {
-            lastFrameTime = now;
-            raceRafRef.current = requestAnimationFrame(animateLapProgress);
-            return;
-          }
-
-          const dt = Math.max(0, Math.min(100, now - lastFrameTime));
-          lastFrameTime = now;
-          const lapDuration = getLapDurationMs();
-          currentProgress += dt / lapDuration;
-
-          // Step down each car's tireHealth 1 by 1 gradually across the lap
-          const clampedProg = Math.max(0, Math.min(1, currentProgress));
-          let playerTireTicked = false;
-          let anyAiTireTicked = false;
-          for (let i = 0; i < cars.length; i++) {
-            const c = cars[i];
-            if (c.dnf || c.inPit) continue;
-            const sH = (c as any)._lapStartTireHealth ?? c.tireHealth;
-            const eH = (c as any)._lapTargetTireHealth ?? c.tireHealth;
-            const nextH = Math.round(sH + (eH - sH) * clampedProg);
-            if (nextH !== c.tireHealth) {
-              c.tireHealth = nextH;
-              if (c.isPlayer) playerTireTicked = true;
-              else anyAiTireTicked = true;
-            }
-          }
-          if (playerTireTicked || (anyAiTireTicked && now - lastTireUiSyncTime >= 220)) {
-            lastTireUiSyncTime = now;
-            setRacePositions([...cars]);
-          }
-
-          // Commit overtake/incident log mid-lap right as the cars pass each other on track
-          if (!eventsCommitted && currentProgress >= 0.48) {
-            eventsCommitted = true;
-            setMidLapPassed(true);
-            setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
-          }
-
-          // When P1 crosses the finish line on the final lap (currentProgress >= 1), lock final lap tire targets
-          // while trailing cars continue racing to the finish line
-          if (!p1CompletedCommitted && currentProgress >= 1) {
-            p1CompletedCommitted = true;
-            cars.forEach(c => {
-              if (typeof (c as any)._lapTargetTireHealth === 'number') {
-                c.tireHealth = (c as any)._lapTargetTireHealth;
-              }
-            });
-            setCurrentLap(lap);
-            setRacePositions([...cars]);
-          }
-
-          if (currentProgress < targetEndProgress) {
-            lapProgressRef.current = currentProgress;
-            lapProgressListenerRef.current?.(currentProgress);
-            raceRafRef.current = requestAnimationFrame(animateLapProgress);
-          } else {
-            // All active cars on the grid have now crossed the Start/Finish line!
-            cars.forEach(c => {
-              if (typeof (c as any)._lapTargetTireHealth === 'number') {
-                c.tireHealth = (c as any)._lapTargetTireHealth;
-              }
-            });
-            if (!eventsCommitted) {
-              eventsCommitted = true;
-              setMidLapPassed(true);
-              setRaceEventsLog(prev => [...lapEvents, ...prev].slice(0, 6));
-            }
-            setCurrentLap(lap);
-
-            if (lap < totalLaps) {
-              const overshoot = Math.max(0, Math.min(0.04, currentProgress - 1));
-              stepLap(overshoot);
-            } else {
-              setRacePositions([...cars]);
-              lapProgressRef.current = targetEndProgress;
-              lapProgressListenerRef.current?.(targetEndProgress);
-              finishRaceActions(cars, track, allRaceEvents);
-            }
-          }
-        };
-
-        raceRafRef.current = requestAnimationFrame(animateLapProgress);
-      } else {
-        finishRaceActions(cars, track, allRaceEvents);
       }
+
+      if (simAccumulator > FIXED_DT * maxStepsPerFrame) {
+        simAccumulator = 0;
+      }
+
+      const alpha = Math.max(0, Math.min(1, simAccumulator / FIXED_DT));
+      pushPhysicsSnapshot(alpha);
+
+      if (frameNewEvents.length > 0) {
+        setRaceEventsLog((prev) => [...frameNewEvents.slice().reverse(), ...prev].slice(0, 6));
+      }
+
+      const { leaderLap, leaderLapFrac } = getLeaderSnapshotMeta();
+      if (leaderLap !== lastCommittedLap) {
+        lastCommittedLap = leaderLap;
+        setCurrentLap(leaderLap);
+        setMidLapPassed(false);
+      } else if (leaderLapFrac >= 0.48) {
+        setMidLapPassed(true);
+      }
+
+      // Pause & open Player DNF Modal if one of the player's cars retired
+      if (framePlayerDnfs.length > 0 && !skipToFinishRef.current) {
+        const liveCarsNow = buildLiveRaceCarsFromPhysics(world);
+        setRacePositions(liveCarsNow);
+        syncPlayerTelemetryUi();
+
+        const primaryDnf = framePlayerDnfs[0];
+        const secondaryDnf = framePlayerDnfs[1];
+        const allPlayerCars = liveCarsNow.filter((c) => c.isPlayer);
+        const survivingTeammate = allPlayerCars.find((c) => !c.dnf);
+        const allPlayerCarsDnf = allPlayerCars.length > 0 && !survivingTeammate;
+
+        racePausedForDnfRef.current = true;
+        if (gameSettings.soundEnabled) {
+          startLineAudio.playTeamRadioBeep(gameSettings.soundVolume, 'warning');
+        }
+        setPlayerDnfModal({
+          driverName: primaryDnf.car.driverName,
+          carSlot: primaryDnf.car.playerCarSlot,
+          lap: leaderLap,
+          totalLaps,
+          positionBeforeDnf: primaryDnf.positionBeforeDnf,
+          dnfType: primaryDnf.dnfType,
+          badgeLabel: primaryDnf.badgeLabel,
+          title: primaryDnf.title,
+          description: primaryDnf.description,
+          otherDriverName: primaryDnf.otherDriverName,
+          secondaryDnfSummary: secondaryDnf
+            ? `${secondaryDnf.car.playerCarSlot ? `Carro #${secondaryDnf.car.playerCarSlot} · ` : ''}${secondaryDnf.car.driverName} também abandonou (${secondaryDnf.title.toLowerCase()}).`
+            : undefined,
+          allPlayerCarsDnf,
+          survivingCarSlot: survivingTeammate?.playerCarSlot,
+          survivingDriverName: survivingTeammate?.driverName,
+        });
+      }
+
+      // Check checkered flag completion
+      if (world.raceFinished) {
+        const finalCars = buildLiveRaceCarsFromPhysics(world);
+        syncPlayerTelemetryUi();
+        setCurrentLap(totalLaps);
+        setRacePositions(finalCars);
+        finishRaceActions(finalCars, track, world.allRaceEvents);
+        return;
+      }
+
+      // React HUD sync: instant on overtake / lap crossing / race event, throttled (~220ms) for smooth continuous telemetry
+      const hudDue = now - lastHudSyncMs >= 220;
+      if (anyOrderChanged || anyLapChanged || frameNewEvents.length > 0 || hudDue) {
+        lastHudSyncMs = now;
+        setRacePositions(buildLiveRaceCarsFromPhysics(world));
+        syncPlayerTelemetryUi();
+      }
+
+      raceRafRef.current = requestAnimationFrame(tick);
     };
 
-    stepLap();
+    raceRafRef.current = requestAnimationFrame(tick);
   };
 
   const finishRaceActions = (finalCars: LiveRaceCar[], track: Track, allRaceEvents: RaceEvent[] = []) => {
     if (!driver) return;
     if (raceRafRef.current) cancelAnimationFrame(raceRafRef.current);
+    physicsFrameRef.current = null;
     racePausedForDnfRef.current = false;
     setPlayerDnfModal(null);
     setIsRacing(false);
@@ -4437,17 +3281,17 @@ export default function App() {
       const deptEffects = getDepartmentPerformanceEffects(driver.customTeam.departments, driver.category);
       const attrLabels: Record<keyof Driver['attributes'], string> = {
         speed: 'Velocidade',
-        overtaking: 'Ultrapassagem',
-        defense: 'Defesa',
-        consistency: 'Controle',
-        starts: 'Largada',
+        technique: 'Técnica',
+        combat: 'Combate',
+        focus: 'Foco',
+        strategy: 'Estratégia',
       };
       const attrKeys: (keyof Driver['attributes'])[] = [
         'speed',
-        'overtaking',
-        'defense',
-        'consistency',
-        'starts',
+        'technique',
+        'combat',
+        'focus',
+        'strategy',
       ];
 
       updatedHiredDrivers = driver.customTeam.hiredDrivers.map((contract, idx) => {
@@ -4488,10 +3332,10 @@ export default function App() {
 
         const initialOvr = Math.round(
           (contract.attributes.speed +
-            contract.attributes.overtaking +
-            contract.attributes.defense +
-            contract.attributes.consistency +
-            contract.attributes.starts) /
+            contract.attributes.technique +
+            contract.attributes.combat +
+            contract.attributes.focus +
+            contract.attributes.strategy) /
             5
         );
         const youthMult = contract.age <= 20 && contract.potential - initialOvr >= 8 ? 1.12 : 1.0;
@@ -4510,13 +3354,13 @@ export default function App() {
         const pref: AttributePreference = contract.attributePreference || 'equilibrado';
         const raceHighlightAttr: keyof Driver['attributes'] = isFastestForDriver
           ? 'speed'
-          : overtakes >= 3
-          ? 'overtaking'
-          : gridGain >= 2
-          ? 'starts'
-          : !fDnf && fPos <= 10
-          ? 'consistency'
-          : 'defense';
+          : overtakes >= 3 || gridGain >= 2
+          ? 'combat'
+          : !fDnf && fPos <= 5
+          ? 'technique'
+          : !fDnf && fPos <= 12
+          ? 'strategy'
+          : 'focus';
 
         let totalXp = (contract.xpProgress || 0) + xpGain;
         const nextAttrs = { ...contract.attributes };
@@ -4527,10 +3371,10 @@ export default function App() {
         while (totalXp >= 100) {
           const curOvr = Math.round(
             (nextAttrs.speed +
-              nextAttrs.overtaking +
-              nextAttrs.defense +
-              nextAttrs.consistency +
-              nextAttrs.starts) /
+              nextAttrs.technique +
+              nextAttrs.combat +
+              nextAttrs.focus +
+              nextAttrs.strategy) /
               5
           );
           if (curOvr >= contract.potential) {
@@ -4545,10 +3389,10 @@ export default function App() {
           for (let u = 0; u < numUpgrades; u++) {
             const loopOvr = Math.round(
               (nextAttrs.speed +
-                nextAttrs.overtaking +
-                nextAttrs.defense +
-                nextAttrs.consistency +
-                nextAttrs.starts) /
+                nextAttrs.technique +
+                nextAttrs.combat +
+                nextAttrs.focus +
+                nextAttrs.strategy) /
                 5
             );
             if (loopOvr >= contract.potential) {
@@ -4589,10 +3433,10 @@ export default function App() {
 
         const finalOvr = Math.round(
           (nextAttrs.speed +
-            nextAttrs.overtaking +
-            nextAttrs.defense +
-            nextAttrs.consistency +
-            nextAttrs.starts) /
+            nextAttrs.technique +
+            nextAttrs.combat +
+            nextAttrs.focus +
+            nextAttrs.strategy) /
             5
         );
         if (finalOvr >= contract.potential) {
@@ -4806,13 +3650,13 @@ export default function App() {
             const soloAutoEnabled = driver.autoEvolveXp !== false;
             const soloHighlightAttr: keyof Driver['attributes'] = isPlayerFastestLap
               ? 'speed'
-              : isPlayerMostOvertakes || (playerEntry.overtakesCount || 0) >= 3
-              ? 'overtaking'
-              : soloGridGain >= 2
-              ? 'starts'
-              : !isPlayerDnf && position <= 10
-              ? 'consistency'
-              : 'defense';
+              : isPlayerMostOvertakes || (playerEntry.overtakesCount || 0) >= 3 || soloGridGain >= 2
+              ? 'combat'
+              : !isPlayerDnf && position <= 5
+              ? 'technique'
+              : !isPlayerDnf && position <= 12
+              ? 'strategy'
+              : 'focus';
             const previewAuto = soloAutoEnabled
               ? applyAutoEvolutionToDriver(
                   driver.attributes,
@@ -4862,13 +3706,13 @@ export default function App() {
       const soloPref: AttributePreference = driver.attributePreference || 'equilibrado';
       const soloHighlightAttr: keyof Driver['attributes'] = isPlayerFastestLap
         ? 'speed'
-        : isPlayerMostOvertakes || (playerEntry.overtakesCount || 0) >= 3
-        ? 'overtaking'
-        : soloGridGainFinal >= 2
-        ? 'starts'
-        : !isPlayerDnf && position <= 10
-        ? 'consistency'
-        : 'defense';
+        : isPlayerMostOvertakes || (playerEntry.overtakesCount || 0) >= 3 || soloGridGainFinal >= 2
+        ? 'combat'
+        : !isPlayerDnf && position <= 5
+        ? 'technique'
+        : !isPlayerDnf && position <= 12
+        ? 'strategy'
+        : 'focus';
       const autoResult = applyAutoEvolutionToDriver(
         driver.attributes,
         trainingPoints + totalTpWon,
@@ -5139,8 +3983,16 @@ export default function App() {
       setTrainingPoints(prev => prev + seasonGoalXp);
 
       if (isPromoted) {
+        const nextCat: MotorsportCategory =
+          driver.category === 'kart' ? 'f3' : driver.category === 'f3' ? 'f2' : 'f1';
+        setDriverTeamOfferIds(
+          generateDriverTeamOffers(nextCat, playerRank, driver.teamId, true)
+        );
         setGameState('promotion');
       } else {
+        setDriverTeamOfferIds(
+          generateDriverTeamOffers(driver.category, playerRank, driver.teamId, false)
+        );
         setGameState('season_failed');
       }
     }
@@ -5397,17 +4249,17 @@ export default function App() {
     if (b.speed) {
       list.push({ key: 'speed', label: 'Velocidade', short: 'VEL', val: b.speed, colorClass: 'bg-[#38bdf8]/20 text-[#38bdf8] border-[#38bdf8]/40' });
     }
-    if (b.overtaking) {
-      list.push({ key: 'overtaking', label: 'Ultrapassagem', short: 'ULT', val: b.overtaking, colorClass: 'bg-[#e6ff55]/20 text-[#e6ff55] border-[#e6ff55]/40' });
+    if (b.technique) {
+      list.push({ key: 'technique', label: 'Técnica', short: 'TEC', val: b.technique, colorClass: 'bg-[#e6ff55]/20 text-[#e6ff55] border-[#e6ff55]/40' });
     }
-    if (b.defense) {
-      list.push({ key: 'defense', label: 'Defesa', short: 'DEF', val: b.defense, colorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' });
+    if (b.combat) {
+      list.push({ key: 'combat', label: 'Combate', short: 'CMB', val: b.combat, colorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' });
     }
-    if (b.consistency) {
-      list.push({ key: 'consistency', label: 'Controle/Chuva', short: 'CON', val: b.consistency, colorClass: 'bg-[#ff5f8f]/20 text-[#ff5f8f] border-[#ff5f8f]/40' });
+    if (b.focus) {
+      list.push({ key: 'focus', label: 'Foco', short: 'FOC', val: b.focus, colorClass: 'bg-[#ff5f8f]/20 text-[#ff5f8f] border-[#ff5f8f]/40' });
     }
-    if (b.starts) {
-      list.push({ key: 'starts', label: 'Largada', short: 'LAR', val: b.starts, colorClass: 'bg-purple-500/20 text-purple-300 border-purple-400/40' });
+    if (b.strategy) {
+      list.push({ key: 'strategy', label: 'Estratégia', short: 'EST', val: b.strategy, colorClass: 'bg-purple-500/20 text-purple-300 border-purple-400/40' });
     }
     return list;
   };
@@ -6193,7 +5045,7 @@ export default function App() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {TEAMS.filter(t => t.category === 'kart').map(t => {
+                        {TEAMS.filter(t => t.category === 'kart').slice(0, 3).map(t => {
                           const isSelected = newDriverTeamId === t.id;
                           const bonuses = getTeamBonusBadges(t);
                           return (
@@ -6455,10 +5307,10 @@ export default function App() {
                                 {catCandidates.map(cand => {
                                   const ovr = Math.round(
                                     (cand.attributes.speed +
-                                      cand.attributes.overtaking +
-                                      cand.attributes.defense +
-                                      cand.attributes.consistency +
-                                      cand.attributes.starts) /
+                                      cand.attributes.technique +
+                                      cand.attributes.combat +
+                                      cand.attributes.focus +
+                                      cand.attributes.strategy) /
                                       5
                                   );
                                   return (
@@ -6492,10 +5344,10 @@ export default function App() {
                                   .map(cand => {
                                     const ovr = Math.round(
                                       (cand.attributes.speed +
-                                        cand.attributes.overtaking +
-                                        cand.attributes.defense +
-                                        cand.attributes.consistency +
-                                        cand.attributes.starts) /
+                                        cand.attributes.technique +
+                                        cand.attributes.combat +
+                                        cand.attributes.focus +
+                                        cand.attributes.strategy) /
                                         5
                                     );
                                     return (
@@ -7375,10 +6227,10 @@ export default function App() {
                         {([
                           { id: 'equilibrado' as const, label: 'Equilibrado', activeClass: 'bg-white text-black border-white' },
                           { id: 'speed' as const, label: 'VEL · Velocidade', activeClass: 'bg-[#38bdf8] text-black border-[#38bdf8]' },
-                          { id: 'overtaking' as const, label: 'ULT · Ultrap.', activeClass: 'bg-[#e6ff55] text-black border-[#e6ff55]' },
-                          { id: 'defense' as const, label: 'DEF · Defesa', activeClass: 'bg-emerald-400 text-black border-emerald-400' },
-                          { id: 'consistency' as const, label: 'CON · Controle', activeClass: 'bg-[#ff5f8f] text-black border-[#ff5f8f]' },
-                          { id: 'starts' as const, label: 'LAR · Largada', activeClass: 'bg-purple-400 text-black border-purple-400' },
+                          { id: 'technique' as const, label: 'TEC · Técnica', activeClass: 'bg-[#e6ff55] text-black border-[#e6ff55]' },
+                          { id: 'combat' as const, label: 'CMB · Combate', activeClass: 'bg-emerald-400 text-black border-emerald-400' },
+                          { id: 'focus' as const, label: 'FOC · Foco', activeClass: 'bg-[#ff5f8f] text-black border-[#ff5f8f]' },
+                          { id: 'strategy' as const, label: 'EST · Estratégia', activeClass: 'bg-purple-400 text-black border-purple-400' },
                         ]).map(opt => {
                           const isActive = (driver.attributePreference || 'equilibrado') === opt.id;
                           return (
@@ -7406,22 +6258,22 @@ export default function App() {
                           ATRIBUTOS DO PILOTO (AJUSTE FINO OPCIONAL)
                         </h4>
                         <span className="text-[11px] sm:text-xs font-mono text-[#e6ff55] font-bold shrink-0">
-                          Soma: {driver.attributes.speed + driver.attributes.overtaking + driver.attributes.defense + driver.attributes.consistency + driver.attributes.starts} / 450
+                          Soma: {driver.attributes.speed + driver.attributes.technique + driver.attributes.combat + driver.attributes.focus + driver.attributes.strategy} / 450
                         </span>
                       </div>
 
                       <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
                         {([
                           { icon: Zap, key: 'speed' as const, shortLabel: 'VEL', badge: 'bg-[#38bdf8]/20 text-[#38bdf8]' },
-                          { icon: Flame, key: 'overtaking' as const, shortLabel: 'ULT', badge: 'bg-[#e6ff55]/20 text-[#e6ff55]' },
-                          { icon: Shield, key: 'defense' as const, shortLabel: 'DEF', badge: 'bg-emerald-500/20 text-emerald-400' },
-                          { icon: Activity, key: 'consistency' as const, shortLabel: 'CON', badge: 'bg-[#ff5f8f]/20 text-[#ff5f8f]' },
-                          { icon: Target, key: 'starts' as const, shortLabel: 'LAR', badge: 'bg-purple-500/20 text-purple-400' }
+                          { icon: Flame, key: 'technique' as const, shortLabel: 'TEC', badge: 'bg-[#e6ff55]/20 text-[#e6ff55]' },
+                          { icon: Swords, key: 'combat' as const, shortLabel: 'CMB', badge: 'bg-emerald-500/20 text-emerald-400' },
+                          { icon: Activity, key: 'focus' as const, shortLabel: 'FOC', badge: 'bg-[#ff5f8f]/20 text-[#ff5f8f]' },
+                          { icon: Target, key: 'strategy' as const, shortLabel: 'EST', badge: 'bg-purple-500/20 text-purple-400' }
                         ]).map(item => {
                           const Icon = item.icon;
                           const val = driver.attributes[item.key];
                           const cost = getUpgradeCost(val);
-                          const currentSum = driver.attributes.speed + driver.attributes.overtaking + driver.attributes.defense + driver.attributes.consistency + driver.attributes.starts;
+                          const currentSum = driver.attributes.speed + driver.attributes.technique + driver.attributes.combat + driver.attributes.focus + driver.attributes.strategy;
                           const isCapReached = currentSum >= 450;
 
                           return (
@@ -7478,7 +6330,7 @@ export default function App() {
                       </div>
 
                       <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
-                        {(['speed', 'overtaking', 'defense', 'consistency', 'starts'] as const).some(
+                        {(['speed', 'technique', 'combat', 'focus', 'strategy'] as const).some(
                           k => driver.attributes[k] > (driver.lockedAttributes?.[k] ?? driver.attributes[k])
                         ) && (
                           <button
@@ -7866,6 +6718,7 @@ export default function App() {
 
                             <div className="w-full h-[112px] sm:h-36 lg:flex-1 lg:min-h-[120px] flex items-center justify-center bg-black/50 rounded-xl p-1.5 sm:p-2 border border-white/5">
                               <TrackMapVector 
+                                trackId={currentTrack.id}
                                 svgPath={currentTrack.svgPath} 
                                 accentColor="#e6ff55" 
                                 className="w-full h-full"
@@ -7906,18 +6759,18 @@ export default function App() {
                                 {driver.customTeam.hiredDrivers.map((hd, idx) => {
                                   const ovr = Math.round(
                                     (hd.attributes.speed +
-                                      hd.attributes.overtaking +
-                                      hd.attributes.defense +
-                                      hd.attributes.consistency +
-                                      hd.attributes.starts) /
+                                      hd.attributes.technique +
+                                      hd.attributes.combat +
+                                      hd.attributes.focus +
+                                      hd.attributes.strategy) /
                                       5
                                   );
                                   const statItems = [
                                     { label: 'VEL', value: hd.attributes.speed, cls: 'text-[#38bdf8]' },
-                                    { label: 'ULT', value: hd.attributes.overtaking, cls: 'text-[#e6ff55]' },
-                                    { label: 'DEF', value: hd.attributes.defense, cls: 'text-emerald-400' },
-                                    { label: 'CON', value: hd.attributes.consistency, cls: 'text-[#ff5f8f]' },
-                                    { label: 'LAR', value: hd.attributes.starts, cls: 'text-purple-400' },
+                                    { label: 'TEC', value: hd.attributes.technique, cls: 'text-[#e6ff55]' },
+                                    { label: 'CMB', value: hd.attributes.combat, cls: 'text-emerald-400' },
+                                    { label: 'FOC', value: hd.attributes.focus, cls: 'text-[#ff5f8f]' },
+                                    { label: 'EST', value: hd.attributes.strategy, cls: 'text-purple-400' },
                                   ];
                                   return (
                                     <button
@@ -7983,10 +6836,10 @@ export default function App() {
                               <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                                 {[
                                   { icon: Zap, key: 'speed' as const, val: driver.attributes.speed, short: 'VEL', label: 'Velocidade', bar: 'bg-[#38bdf8]', badge: 'bg-[#38bdf8]/20 text-[#38bdf8]' },
-                                  { icon: Flame, key: 'overtaking' as const, val: driver.attributes.overtaking, short: 'ULT', label: 'Ultrapassagem', bar: 'bg-[#e6ff55]', badge: 'bg-[#e6ff55]/20 text-[#e6ff55]' },
-                                  { icon: Shield, key: 'defense' as const, val: driver.attributes.defense, short: 'DEF', label: 'Defesa', bar: 'bg-emerald-400', badge: 'bg-emerald-500/20 text-emerald-400' },
-                                  { icon: Activity, key: 'consistency' as const, val: driver.attributes.consistency, short: 'CON', label: 'Condução', bar: 'bg-[#ff5f8f]', badge: 'bg-[#ff5f8f]/20 text-[#ff5f8f]' },
-                                  { icon: Target, key: 'starts' as const, val: driver.attributes.starts, short: 'LAR', label: 'Largada', bar: 'bg-purple-400', badge: 'bg-purple-500/20 text-purple-400' }
+                                  { icon: Flame, key: 'technique' as const, val: driver.attributes.technique, short: 'TEC', label: 'Técnica', bar: 'bg-[#e6ff55]', badge: 'bg-[#e6ff55]/20 text-[#e6ff55]' },
+                                  { icon: Swords, key: 'combat' as const, val: driver.attributes.combat, short: 'CMB', label: 'Combate', bar: 'bg-emerald-400', badge: 'bg-emerald-500/20 text-emerald-400' },
+                                  { icon: Activity, key: 'focus' as const, val: driver.attributes.focus, short: 'FOC', label: 'Foco', bar: 'bg-[#ff5f8f]', badge: 'bg-[#ff5f8f]/20 text-[#ff5f8f]' },
+                                  { icon: Target, key: 'strategy' as const, val: driver.attributes.strategy, short: 'EST', label: 'Estratégia', bar: 'bg-purple-400', badge: 'bg-purple-500/20 text-purple-400' }
                                 ].map((attr) => {
                                   const Icon = attr.icon;
                                   const teamBonus = currentTeam.attributeBonuses?.[attr.key] || 0;
@@ -8571,6 +7424,11 @@ export default function App() {
                   const activeNextTire = isTeamCareerMode && activeControlledCarSlot === 2 ? nextPitTire2 : nextPitTire;
                   const activeStyle = isTeamCareerMode && activeControlledCarSlot === 2 ? drivingStyle2 : drivingStyle;
                   const chassiLvl = driver.customTeam?.departments.chassi;
+                  const activeStratAttrs =
+                    isTeamCareerMode && driver.customTeam
+                      ? driver.customTeam.hiredDrivers[activeControlledCarSlot === 2 ? 1 : 0]?.attributes || driver.attributes
+                      : driver.attributes;
+                  const activeStrategyStat = getDriverEffectiveAttributes(activeStratAttrs, driver.teamId).strategy;
 
                   const tireDurability = getTireDurabilityDetails(
                     { ...currentTrack, weather: rf.initialWeather },
@@ -8645,6 +7503,7 @@ export default function App() {
                     raceMode,
                     weather: rf.initialWeather,
                     chassiLevel: chassiLvl,
+                    strategyStat: activeStrategyStat,
                   });
                   const chosenNextPitWearEst = getEstimatedTireWearPerLap({
                     track: currentTrack,
@@ -8655,6 +7514,7 @@ export default function App() {
                     raceMode,
                     weather: rf.initialWeather,
                     chassiLevel: chassiLvl,
+                    strategyStat: activeStrategyStat,
                   });
 
                   return (
@@ -8681,6 +7541,7 @@ export default function App() {
                             raceMode,
                             weather: rf.initialWeather,
                             chassiLevel: chassiLvl,
+                            strategyStat: activeStrategyStat,
                           });
 
                           return (
@@ -8757,6 +7618,7 @@ export default function App() {
                                   raceMode,
                                   weather: rf.initialWeather,
                                   chassiLevel: chassiLvl,
+                                  strategyStat: activeStrategyStat,
                                 });
                                 return (
                                   <button
@@ -8814,6 +7676,7 @@ export default function App() {
                                     raceMode,
                                     weather: rf.initialWeather,
                                     chassiLevel: chassiLvl,
+                                    strategyStat: activeStrategyStat,
                                   });
                                   return (
                                     <button
@@ -8846,9 +7709,25 @@ export default function App() {
                         </div>
 
                         <div className="lg:col-span-3 bg-[#14141c] p-2.5 rounded-xl border border-white/5 flex flex-col justify-between gap-1.5">
-                          <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
-                            3. POSTURA NO PIT STOP
-                          </span>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[10px] font-display font-black italic uppercase text-slate-300">
+                              3. POSTURA NO PIT STOP
+                            </span>
+                            {catRules.hasPitStops && (
+                              <button
+                                type="button"
+                                onClick={handleToggleAutoPit}
+                                title="Ativar ou desativar o Pit Stop Automático ao atingir 25% de pneu (também pode mudar durante a corrida)"
+                                className={`px-2 py-0.5 rounded-lg text-[9px] font-mono font-bold uppercase cursor-pointer border transition-all ${
+                                  autoPitEnabled
+                                    ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-sm'
+                                    : 'bg-[#070709] border-white/15 text-[#8e8e9c] hover:text-white'
+                                }`}
+                              >
+                                AUTO-BOX: {autoPitEnabled ? 'ON' : 'OFF'}
+                              </button>
+                            )}
+                          </div>
                           {catRules.hasPitStops && catRules.hasPitModeChoice ? (
                             <div className="grid grid-cols-2 gap-1.5">
                               {([
@@ -8871,7 +7750,10 @@ export default function App() {
                             </div>
                           ) : catRules.hasPitStops ? (
                             <div className="text-[11px] font-mono text-slate-300">
-                              🔧 Parada Padrão F3: <strong className="text-[#e6ff55]">13.5s</strong> (Pit Lane + Troca)
+                              🔧 Parada Padrão F3: <strong className="text-[#e6ff55]">13.5s</strong> ·{' '}
+                              <span className={autoPitEnabled ? 'text-[#38bdf8]' : 'text-slate-400'}>
+                                {autoPitEnabled ? 'Auto-Box ≤25%' : 'Box Manual'}
+                              </span>
                             </div>
                           ) : (
                             <div className="text-[11px] font-mono text-slate-400">
@@ -9099,6 +7981,14 @@ export default function App() {
                       {(() => {
                         const effLaps = getEffectiveRaceLaps(currentTrack, raceMode);
                         const rf = getTrackRainChance(currentTrack);
+                        const qualStratAttrs =
+                          driver?.customTeam
+                            ? driver.customTeam.hiredDrivers[0]?.attributes || driver.attributes
+                            : driver?.attributes;
+                        const qualStrategyStat =
+                          driver && qualStratAttrs
+                            ? getDriverEffectiveAttributes(qualStratAttrs, driver.teamId).strategy
+                            : 85;
                         const qualWearEst = getEstimatedTireWearPerLap({
                           track: currentTrack,
                           totalLaps: effLaps,
@@ -9108,6 +7998,7 @@ export default function App() {
                           raceMode,
                           weather: rf.initialWeather,
                           chassiLevel: driver?.customTeam?.departments.chassi,
+                          strategyStat: qualStrategyStat,
                         });
                         return (
                           <div className="bg-[#14141c] border border-white/5 rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px] font-mono">
@@ -9642,7 +8533,7 @@ export default function App() {
               racePositions={displayRacePositions}
               rawRacePositions={racePositions}
               onLiveTrackStandings={handleLiveTrackStandings}
-              teams={getActiveCategoryTeams(driver.category, driver)}
+              teams={activeCategoryTeams}
               currentLap={currentLap}
               totalLaps={getEffectiveRaceLaps(currentTrack, raceMode)}
               initialLapProgress={lapProgressRef.current}
@@ -9659,6 +8550,8 @@ export default function App() {
               onSelectNextPitTire={handleSelectNextPitTire}
               autoPitMode={autoPitMode}
               onSetAutoPitMode={setAutoPitMode}
+              autoPitEnabled={autoPitEnabled}
+              onToggleAutoPit={handleToggleAutoPit}
               forcePitNextLap={isTeamCareerMode && activeControlledCarSlot === 2 ? forcePitNextLap2 : forcePitNextLap}
               onTriggerManualPitNow={triggerManualPitNow}
               tireTempC={isTeamCareerMode && activeControlledCarSlot === 2 ? tireTempC2 : tireTempC}
@@ -9670,9 +8563,9 @@ export default function App() {
               onToggleErsAuto={handleToggleErsAuto}
               simSpeed={simSpeed}
               onSetSimSpeed={setSimSpeed}
-              onSwitchToClassicView={() => setRaceViewLayout('classic')}
+              onSwitchToClassicView={handleSwitchToClassicView}
               teamRadioBanner={teamRadioBanner}
-              onDismissTeamRadio={() => setTeamRadioBanner(null)}
+              onDismissTeamRadio={handleDismissTeamRadio}
               startLineStage={startLineStage}
               redLightsCount={redLightsCount}
               isTeamCareerMode={isTeamCareerMode}
@@ -9683,6 +8576,7 @@ export default function App() {
               car1ForcePit={forcePitNextLap}
               car2ForcePit={forcePitNextLap2}
               chassiLevel={driver.customTeam?.departments.chassi}
+              physicsFrameRef={physicsFrameRef}
             />
           ) : (
             <>
@@ -9814,7 +8708,7 @@ export default function App() {
                     playerRaceCar={playerRaceCar}
                     racePositions={racePositions}
                     onLiveTrackStandings={handleLiveTrackStandings}
-                    teams={getActiveCategoryTeams(driver.category, driver)}
+                    teams={activeCategoryTeams}
                     currentLap={currentLap}
                     totalLaps={getEffectiveRaceLaps(currentTrack, raceMode)}
                     initialLapProgress={lapProgressRef.current}
@@ -9826,6 +8720,7 @@ export default function App() {
                     driverHelmetSecondaryColor={playerRaceCar.helmetSecondaryColor || driver.helmetSecondaryColor}
                     ersBoostActiveThisLap={isTeamCareerMode && activeControlledCarSlot === 2 ? ersBoostActiveThisLap2 : ersBoostActiveThisLap}
                     category={driver.category}
+                    physicsFrameRef={physicsFrameRef}
                   />
 
                   {/* BANDEIRA AMARELA / SAFETY CAR BANNER (MODO PROFISSIONAL) */}
@@ -10040,6 +8935,7 @@ export default function App() {
                       tireTempC: activeTempC,
                       currentTireHealth: playerRaceCar.tireHealth,
                       chassiLevel: chassiLvl,
+                      strategyStat: playerRaceCar.strategyStat,
                     });
                     const liveNextPitWearEst = getEstimatedTireWearPerLap({
                       track: currentTrack,
@@ -10050,7 +8946,9 @@ export default function App() {
                       raceMode,
                       weather: liveWeather,
                       chassiLevel: chassiLvl,
+                      strategyStat: playerRaceCar.strategyStat,
                     });
+                    const liveTempStatus = getTireTempStatus(activeTempC, playerRaceCar.strategyStat);
 
                     return (
                       <>
@@ -10071,10 +8969,10 @@ export default function App() {
                                 </span>
                                 {catRules.hasTireTemp && (
                                   <span
-                                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${getTireTempStatus(activeTempC).badgeClass}`}
-                                    title={getTireTempStatus(activeTempC).detail}
+                                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${liveTempStatus.badgeClass}`}
+                                    title={liveTempStatus.detail}
                                   >
-                                    {getTireTempStatus(activeTempC).label}
+                                    {liveTempStatus.label}
                                   </span>
                                 )}
                                 {catRules.hasErs && activeErsAct && (
@@ -10101,7 +8999,7 @@ export default function App() {
                                 <strong className="text-white uppercase">{activeDriveStyle}</strong>
                               </span>
                               {catRules.hasTireTemp ? (
-                                <span>{getTireTempStatus(activeTempC).detail} (Ideal: 80°C–108°C)</span>
+                                <span>{liveTempStatus.detail} (Ideal: {liveTempStatus.coldThreshold}°C–{liveTempStatus.hotThreshold}°C)</span>
                               ) : (
                                 <span>
                                   {catRules.hasPitStops
@@ -10180,6 +9078,7 @@ export default function App() {
                                     ersBoostActive: activeErsAct || activeErsArm,
                                     tireTempC: activeTempC,
                                     chassiLevel: chassiLvl,
+                                    strategyStat: playerRaceCar.strategyStat,
                                   });
                                   return (
                                     <button
@@ -10308,6 +9207,7 @@ export default function App() {
                                     raceMode,
                                     weather: liveWeather,
                                     chassiLevel: chassiLvl,
+                                    strategyStat: playerRaceCar.strategyStat,
                                   });
                                   return (
                                     <button
@@ -10376,31 +9276,47 @@ export default function App() {
                                 </div>
                               )}
 
-                              <button
-                                type="button"
-                                onClick={triggerManualPitNow}
-                                disabled={Boolean(playerRaceCar.dnf)}
-                                className={`w-full min-h-[48px] py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-display font-black italic uppercase cursor-pointer border transition-all flex items-center justify-center gap-2 ${
-                                  playerRaceCar.dnf
-                                    ? 'bg-[#ff5f8f]/20 border-[#ff5f8f]/50 text-[#ff5f8f] cursor-not-allowed'
-                                    : activeForcePit
-                                    ? 'bg-[#ff5f8f] border-white text-black animate-pulse shadow-lg shadow-[#ff5f8f]/30'
-                                    : isScDiscount
-                                    ? 'bg-amber-400 hover:brightness-110 text-black border-white shadow-lg shadow-amber-400/25'
-                                    : 'bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black border-[#e6ff55]/50 text-[#e6ff55]'
-                                }`}
-                              >
-                                <Wrench className="w-4 h-4" />
-                                <span>
-                                  {playerRaceCar.dnf
-                                    ? `FORA DA PROVA (${playerRaceCar.dnfReason?.toUpperCase() || 'ABANDONO'})`
-                                    : activeForcePit
-                                    ? `BOX AGENDADO P/ PRÓX. VOLTA → ${getCategoryTireLabel(activeNextPit, driver.category).toUpperCase()} (CANCELAR)`
-                                    : isScDiscount
-                                    ? `🚨 JANELA SAFETY CAR (-50% TEMPO) → BOX P/ ${getCategoryTireLabel(activeNextPit, driver.category).toUpperCase()}`
-                                    : `CHAMAR BOX NA PRÓX. VOLTA (COLOCAR ${getCategoryTireLabel(activeNextPit, driver.category).toUpperCase()})`}
-                                </span>
-                              </button>
+                              <div className="flex items-stretch gap-2">
+                                <button
+                                  type="button"
+                                  onClick={triggerManualPitNow}
+                                  disabled={Boolean(playerRaceCar.dnf)}
+                                  className={`flex-1 min-h-[48px] py-2.5 px-3 sm:px-4 rounded-2xl text-xs sm:text-sm font-display font-black italic uppercase cursor-pointer border transition-all flex items-center justify-center gap-2 ${
+                                    playerRaceCar.dnf
+                                      ? 'bg-[#ff5f8f]/20 border-[#ff5f8f]/50 text-[#ff5f8f] cursor-not-allowed'
+                                      : activeForcePit
+                                      ? 'bg-[#ff5f8f] border-white text-black animate-pulse shadow-lg shadow-[#ff5f8f]/30'
+                                      : isScDiscount
+                                      ? 'bg-amber-400 hover:brightness-110 text-black border-white shadow-lg shadow-amber-400/25'
+                                      : 'bg-[#1e1e2d] hover:bg-[#e6ff55] hover:text-black border-[#e6ff55]/50 text-[#e6ff55]'
+                                  }`}
+                                >
+                                  <Wrench className="w-4 h-4 shrink-0" />
+                                  <span className="truncate">
+                                    {playerRaceCar.dnf
+                                      ? `FORA DA PROVA (${playerRaceCar.dnfReason?.toUpperCase() || 'ABANDONO'})`
+                                      : activeForcePit
+                                      ? `BOX AGENDADO P/ PRÓX. VOLTA → ${getCategoryTireLabel(activeNextPit, driver.category).toUpperCase()} (CANCELAR)`
+                                      : isScDiscount
+                                      ? `🚨 JANELA SAFETY CAR (-50% TEMPO) → BOX P/ ${getCategoryTireLabel(activeNextPit, driver.category).toUpperCase()}`
+                                      : `CHAMAR BOX NA PRÓX. VOLTA (COLOCAR ${getCategoryTireLabel(activeNextPit, driver.category).toUpperCase()})`}
+                                  </span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={handleToggleAutoPit}
+                                  title="Quando ligado, o carro entra nos boxes automaticamente ao atingir 25% de pneu. Clique para ativar ou desativar a qualquer momento."
+                                  className={`min-h-[48px] px-3 py-2 rounded-2xl border font-mono text-[11px] font-bold uppercase transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 ${
+                                    autoPitEnabled
+                                      ? 'bg-[#38bdf8] text-black border-[#38bdf8] shadow-md shadow-[#38bdf8]/20'
+                                      : 'bg-[#14141c] text-[#8e8e9c] hover:text-white border-white/10'
+                                  }`}
+                                >
+                                  <span>🔧 AUTO-BOX</span>
+                                  <span>{autoPitEnabled ? 'ON' : 'OFF'}</span>
+                                </button>
+                              </div>
                             </div>
                           </>
                         ) : (
@@ -11191,7 +10107,11 @@ export default function App() {
       {gameState === 'promotion' && driver && (() => {
         const nextCat: MotorsportCategory =
           driver.category === 'kart' ? 'f3' : driver.category === 'f3' ? 'f2' : 'f1';
-        const availableTeams = TEAMS.filter(t => t.category === nextCat);
+        const categoryTeams = TEAMS.filter(t => t.category === nextCat);
+        const offeredFromState = driverTeamOfferIds
+          .map(id => categoryTeams.find(t => t.id === id))
+          .filter((t): t is Team => Boolean(t));
+        const availableTeams = (offeredFromState.length > 0 ? offeredFromState : categoryTeams).slice(0, 3);
         const isChampion = seasonEndRank === 1;
 
         return (
@@ -11233,7 +10153,7 @@ export default function App() {
                 <p className="text-[#8e8e9c] text-xs font-mono">
                   {isTeamCareerMode && driver.customTeam
                     ? `Sua escuderia terminou no Top 3 de Construtores! Avance com sua fábrica e seus 2 pilotos para o campeonato de ${nextCat.toUpperCase()}.`
-                    : 'Compare o carro de cada escuderia, performance de chassi e os bônus de atributos antes de assinar seu contrato:'}
+                    : `Você recebeu ${availableTeams.length} proposta${availableTeams.length > 1 ? 's' : ''} oficial${availableTeams.length > 1 ? 'is' : ''} para a próxima temporada — compare o carro e os bônus antes de assinar:`}
                 </p>
               </div>
 
@@ -11299,7 +10219,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-left">
+                  <div className={`grid grid-cols-1 ${availableTeams.length === 2 ? 'sm:grid-cols-2 max-w-2xl mx-auto' : 'sm:grid-cols-2 lg:grid-cols-3'} gap-3 text-left`}>
                     {availableTeams.map(t => {
                       const bonusBadges = getTeamBonusBadges(t);
                       return (
@@ -11451,8 +10371,19 @@ export default function App() {
               </div>
             ) : (
               <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-                  {TEAMS.filter(t => t.category === driver.category).map(t => {
+                {(() => {
+                  const categoryTeams = TEAMS.filter(t => t.category === driver.category);
+                  const offeredFromState = driverTeamOfferIds
+                    .map(id => categoryTeams.find(t => t.id === id))
+                    .filter((t): t is Team => Boolean(t));
+                  const fallbackTeams = [
+                    ...categoryTeams.filter(t => t.id === driver.teamId),
+                    ...categoryTeams.filter(t => t.id !== driver.teamId),
+                  ];
+                  const seasonOffers = (offeredFromState.length > 0 ? offeredFromState : fallbackTeams).slice(0, 3);
+                  return (
+                <div className={`grid grid-cols-1 ${seasonOffers.length === 2 ? 'sm:grid-cols-2 max-w-2xl mx-auto' : 'sm:grid-cols-3'} gap-3 text-left`}>
+                  {seasonOffers.map(t => {
                     const bonusBadges = getTeamBonusBadges(t);
                     const isCurrentTeam = t.id === driver.teamId;
                     return (
@@ -11520,6 +10451,8 @@ export default function App() {
                     );
                   })}
                 </div>
+                  );
+                })()}
               </div>
             )}
           </motion.div>
@@ -11554,7 +10487,7 @@ export default function App() {
 
             <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-left">
-                {TEAMS.filter(t => t.category === driver.category).map(t => {
+                {TEAMS.filter(t => t.category === driver.category).slice(0, 3).map(t => {
                   const bonusBadges = getTeamBonusBadges(t);
                   const isCurrentTeam = t.id === driver.teamId;
                   return (

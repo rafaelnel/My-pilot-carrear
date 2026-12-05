@@ -14,6 +14,7 @@ import {
   IsometricRaceCanvasHandle,
   LiveTrackStandingEntry,
 } from './IsometricRaceCanvas';
+import type { PhysicsFrameSnapshot } from '../utils/continuousRacePhysics';
 
 interface LiveRaceTrackPanelProps {
   trackId?: string;
@@ -36,6 +37,7 @@ interface LiveRaceTrackPanelProps {
   ersBoostActiveThisLap?: boolean;
   category?: MotorsportCategory;
   onLiveTrackStandings?: (entries: LiveTrackStandingEntry[]) => void;
+  physicsFrameRef?: React.MutableRefObject<PhysicsFrameSnapshot | null>;
 }
 
 export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
@@ -59,6 +61,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
   ersBoostActiveThisLap = false,
   category = 'f1',
   onLiveTrackStandings,
+  physicsFrameRef,
 }: LiveRaceTrackPanelProps) {
   const [viewMode, setViewMode] = useState<'isometric' | 'gps'>('isometric');
   const [cameraTarget, setCameraTarget] = useState<'player' | 'leader'>('player');
@@ -211,6 +214,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
               cameraTarget={cameraTarget}
               preferredDriverName={playerRaceCar.driverName}
               onLiveTrackStandings={onLiveTrackStandings}
+              physicsFrameRef={physicsFrameRef}
             />
           </div>
         ) : (
@@ -233,6 +237,7 @@ export const LiveRaceTrackPanel = React.memo(function LiveRaceTrackPanel({
 
             <div className="w-full flex-1 min-h-[195px] sm:min-h-[235px] flex items-center justify-center">
               <TrackMapVector
+                trackId={trackId}
                 svgPath={svgPath}
                 accentColor={accentColor}
                 isRacing={isRacing}
