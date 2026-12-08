@@ -1,18 +1,31 @@
 import React, { useMemo, useId, useEffect, useRef } from 'react';
-import { MotorsportCategory, TireCompound, LiveRaceCar, Team } from '../types';
+import { MotorsportCategory, TireCompound, LiveRaceCar, Team, HelmetPattern } from '../types';
 import type { LiveTrackStandingEntry } from './IsometricRaceCanvas';
 
 interface HelmetVectorProps {
   primaryColor: string;
   secondaryColor?: string;
+  accentColor?: string;
+  visorColor?: string;
+  pattern?: HelmetPattern;
   className?: string;
 }
+
+const HELMET_SHELL_PATH =
+  'M42 150 C36 122, 46 72, 92 48 C134 26, 192 34, 218 72 C240 104, 240 150, 224 180 C216 194, 195 198, 165 202 L58 214 C44 215, 34 204, 34 190 L42 150 Z';
 
 export const HelmetVector = React.memo(function HelmetVector({
   primaryColor,
   secondaryColor = '#1e3a8a',
-  className = 'w-16 h-16'
+  accentColor = '#ffffff',
+  visorColor = '#38bdf8',
+  pattern = 'classic',
+  className = 'w-16 h-16',
 }: HelmetVectorProps) {
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+  const clipId = `helmet-shell-clip-${uid}`;
+
   return (
     <svg
       viewBox="0 0 260 240"
@@ -20,62 +33,318 @@ export const HelmetVector = React.memo(function HelmetVector({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={HELMET_SHELL_PATH} />
+        </clipPath>
+      </defs>
+
       {/* Subtle drop shadow */}
       <ellipse cx="145" cy="195" rx="72" ry="30" fill="#000000" fillOpacity="0.35" />
-
-      {/* Main Helmet Shell (Base Primary Color) */}
-      <path
-        d="M42 150 C36 122, 46 72, 92 48 C134 26, 192 34, 218 72 C240 104, 240 150, 224 180 C216 194, 195 198, 165 202 L58 214 C44 215, 34 204, 34 190 L42 150 Z"
-        fill={primaryColor}
-        stroke="#0f172a"
-        strokeWidth="6"
-        strokeLinejoin="round"
-      />
 
       {/* Top/Back Aerodynamic Spoiler */}
       <path
         d="M182 48 L224 56 C230 58, 232 66, 226 76 L210 105 C202 92, 192 68, 182 48 Z"
-        fill={primaryColor}
+        fill={pattern === 'split' || pattern === 'chevron' ? secondaryColor : primaryColor}
         stroke="#0f172a"
         strokeWidth="5"
         strokeLinejoin="round"
       />
 
-      {/* Secondary Color Racing Stripes (Top to Chin & Side Swooshes) */}
-      <path
-        d="M84 52 C115 36, 154 36, 176 46 C148 68, 124 98, 114 134 L74 128 C74 96, 76 70, 84 52 Z"
-        fill={secondaryColor}
-        stroke="#0f172a"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
+      {/* Main Helmet Shell Base */}
+      <path d={HELMET_SHELL_PATH} fill={primaryColor} />
 
-      <path
-        d="M232 108 C205 118, 182 135, 162 162 C136 188, 98 196, 68 202 L148 204 C188 200, 216 192, 226 176 C235 156, 236 130, 232 108 Z"
-        fill={secondaryColor}
-        stroke="#0f172a"
-        strokeWidth="4"
-        strokeLinejoin="round"
-      />
+      {/* Clipped Custom Paint Pattern Layer */}
+      <g clipPath={`url(#${clipId})`}>
+        {pattern === 'classic' && (
+          <>
+            <path
+              d="M84 52 C115 36, 154 36, 176 46 C148 68, 124 98, 114 134 L74 128 C74 96, 76 70, 84 52 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M232 108 C205 118, 182 135, 162 162 C136 188, 98 196, 68 202 L148 204 C188 200, 216 192, 226 176 C235 156, 236 130, 232 108 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M114 42 C100 66, 94 94, 92 122"
+              stroke={accentColor}
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M170 46 C142 70, 124 100, 116 132"
+              stroke={accentColor}
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M228 106 C198 118, 174 138, 152 166 C128 190, 95 196, 65 200"
+              stroke={accentColor}
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+          </>
+        )}
 
-      {/* Crisp White Accent Pinstripes */}
+        {pattern === 'stripes' && (
+          <>
+            {/* Classic Parallel Twin Motorsport Stripes (Heritage Band) */}
+            <path
+              d="M28 74 C98 54, 176 62, 244 92 L244 114 C174 84, 98 76, 28 96 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="3.2"
+            />
+            <path
+              d="M28 102 C98 84, 176 92, 244 122 L244 136 C176 106, 98 98, 28 116 Z"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="2.8"
+            />
+            <path
+              d="M28 164 C106 164, 178 154, 244 136 L244 158 C178 176, 106 186, 28 186 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="3.2"
+            />
+            {/* Top Crown Racing Spine */}
+            <path
+              d="M78 36 C126 24, 174 30, 212 56 L194 64 C162 44, 124 38, 86 48 Z"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="2.5"
+            />
+          </>
+        )}
+
+        {pattern === 'chevron' && (
+          <>
+            {/* Forward-Pointing Aerodynamic V-Chevrons */}
+            <polygon
+              points="116,28 196,112 134,214 176,214 238,112 158,28"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="76,36 150,114 90,214 118,214 178,114 104,36"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="166,28 242,108 186,210 218,210 256,110 198,28"
+              fill={accentColor}
+              fillOpacity="0.88"
+              stroke="#0f172a"
+              strokeWidth="3"
+            />
+          </>
+        )}
+
+        {pattern === 'geometric' && (
+          <>
+            {/* Modern Faceted Low-Poly Aero Shards */}
+            <polygon
+              points="96,30 184,38 148,96 72,82"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="184,38 244,96 182,126 148,96"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="148,96 182,126 154,174 112,158"
+              fill={secondaryColor}
+              fillOpacity="0.9"
+              stroke="#0f172a"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="182,126 244,96 238,184 154,174"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="154,174 238,184 188,212 96,208"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            {/* Crisp Cyber Edge Highlight */}
+            <polyline
+              points="72,82 148,96 182,126 244,96"
+              stroke="#ffffff"
+              strokeOpacity="0.65"
+              strokeWidth="2.4"
+              fill="none"
+            />
+          </>
+        )}
+
+        {pattern === 'checkered' && (
+          <>
+            {/* Diagonal Motorsport Checkered Flag Ribbon */}
+            <path
+              d="M42 178 C112 162, 178 122, 236 68 L250 132 C194 180, 128 206, 50 216 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+            />
+            {/* Crisp Checkered Squares Band */}
+            <g transform="rotate(-22 150 140)">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((col) => (
+                <React.Fragment key={col}>
+                  <rect
+                    x={56 + col * 24}
+                    y={114}
+                    width="24"
+                    height="22"
+                    fill={col % 2 === 0 ? accentColor : '#0f172a'}
+                    stroke="#0f172a"
+                    strokeWidth="2"
+                  />
+                  <rect
+                    x={56 + col * 24}
+                    y={136}
+                    width="24"
+                    height="22"
+                    fill={col % 2 === 0 ? '#0f172a' : accentColor}
+                    stroke="#0f172a"
+                    strokeWidth="2"
+                  />
+                </React.Fragment>
+              ))}
+            </g>
+            {/* Top Crown Secondary Sweep */}
+            <path
+              d="M84 34 C132 22, 182 28, 218 58 L178 70 C148 50, 114 44, 78 54 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="3.5"
+            />
+          </>
+        )}
+
+        {pattern === 'lightning' && (
+          <>
+            {/* Aggressive Side Lightning Bolt Slash */}
+            <path
+              d="M150 24 L244 24 L244 218 L128 218 L184 148 L142 142 L198 76 L154 72 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="116,44 176,34 144,86 184,92 124,162 156,166 94,214 134,154 98,148 148,92 114,88"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="3.5"
+              strokeLinejoin="round"
+            />
+          </>
+        )}
+
+        {pattern === 'split' && (
+          <>
+            {/* Bold High-Contrast Diagonal Two-Tone Split */}
+            <polygon
+              points="158,20 256,20 256,224 72,224"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+            />
+            {/* Twin Diagonal Divider Stripes */}
+            <line
+              x1="158"
+              y1="20"
+              x2="72"
+              y2="224"
+              stroke={accentColor}
+              strokeWidth="12"
+            />
+            <line
+              x1="158"
+              y1="20"
+              x2="72"
+              y2="224"
+              stroke="#0f172a"
+              strokeWidth="3.5"
+            />
+            <line
+              x1="176"
+              y1="20"
+              x2="90"
+              y2="224"
+              stroke={accentColor}
+              strokeWidth="4"
+            />
+          </>
+        )}
+
+        {pattern === 'apex' && (
+          <>
+            {/* Swooping Speed Arcs + Temple Star Emblem */}
+            <path
+              d="M52 72 C108 38, 178 44, 236 96 L236 168 C192 188, 134 202, 56 212 C122 184, 174 150, 206 108 C164 80, 110 74, 52 94 Z"
+              fill={secondaryColor}
+              stroke="#0f172a"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M64 62 C118 34, 182 40, 234 86"
+              stroke={accentColor}
+              strokeWidth="5"
+              strokeLinecap="round"
+              fill="none"
+            />
+            {/* Sculpted Motorsport Star on Temple */}
+            <polygon
+              points="186,118 193,134 210,136 197,147 201,164 186,155 171,164 175,147 162,136 179,134"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="3.2"
+              strokeLinejoin="round"
+            />
+            {/* Geometric Wing Accents Behind Star */}
+            <polygon
+              points="146,168 176,174 158,192 128,186"
+              fill={accentColor}
+              stroke="#0f172a"
+              strokeWidth="2.8"
+            />
+          </>
+        )}
+      </g>
+
+      {/* Crisp Outer Shell Contour Stroke */}
       <path
-        d="M114 42 C100 66, 94 94, 92 122"
-        stroke="#ffffff"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M170 46 C142 70, 124 100, 116 132"
-        stroke="#ffffff"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M228 106 C198 118, 174 138, 152 166 C128 190, 95 196, 65 200"
-        stroke="#ffffff"
-        strokeWidth="3.5"
-        strokeLinecap="round"
+        d={HELMET_SHELL_PATH}
+        fill="none"
+        stroke="#0f172a"
+        strokeWidth="6"
+        strokeLinejoin="round"
       />
 
       {/* Chin Guard Sculpting & Air Vent */}
@@ -124,9 +393,10 @@ export const HelmetVector = React.memo(function HelmetVector({
       <circle cx="125" cy="118" r="5" fill="#1e293b" stroke="#0f172a" strokeWidth="3" />
       <circle cx="114" cy="144" r="4.5" fill="#0f172a" />
 
-      {/* Visor Blue/Cyan Glossy Reflections */}
-      <path d="M52 100 L64 100 L58 142 L46 139 Z" fill="#38bdf8" fillOpacity="0.65" />
-      <path d="M70 100 L77 100 L71 145 L64 143 Z" fill="#38bdf8" fillOpacity="0.45" />
+      {/* Visor Custom Iridium Glossy Reflections */}
+      <path d="M52 100 L64 100 L58 142 L46 139 Z" fill={visorColor} fillOpacity="0.72" />
+      <path d="M70 100 L77 100 L71 145 L64 143 Z" fill={visorColor} fillOpacity="0.46" />
+      <path d="M84 101 L89 101 L84 144 L79 143 Z" fill="#ffffff" fillOpacity="0.28" />
 
       {/* Helmet Crown Highlights */}
       <path
@@ -134,7 +404,7 @@ export const HelmetVector = React.memo(function HelmetVector({
         stroke="#ffffff"
         strokeWidth="5"
         strokeLinecap="round"
-        strokeOpacity="0.75"
+        strokeOpacity="0.78"
       />
       <circle cx="195" cy="166" r="9" fill="#334155" stroke="#0f172a" strokeWidth="4" />
       <circle cx="195" cy="166" r="4" fill="#94a3b8" />
@@ -2164,182 +2434,309 @@ interface ChampionshipTrophyVectorProps {
   className?: string;
   accentColor?: string;
   label?: string;
+  category?: 'kart' | 'f3' | 'f2' | 'f1';
+  championName?: string;
 }
 
 export function ChampionshipTrophyVector({
   className = 'w-24 h-28',
   accentColor = '#e6ff55',
   label = 'CAMPEÃO',
+  category = 'f1',
+  championName,
 }: ChampionshipTrophyVectorProps) {
   const rawUid = useId();
   const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
 
+  const palette =
+    category === 'f1'
+      ? {
+          metalLight: '#fff7c2',
+          metalMid: '#facc15',
+          metalDeep: '#ca8a04',
+          metalDark: '#78350f',
+          rimStroke: '#fef08a',
+          jewel: accentColor,
+          plaqueText: '#fef08a',
+        }
+      : category === 'f2'
+      ? {
+          metalLight: '#fef3c7',
+          metalMid: '#fbbf24',
+          metalDeep: '#d97706',
+          metalDark: '#78350f',
+          rimStroke: '#fde68a',
+          jewel: '#38bdf8',
+          plaqueText: '#fde68a',
+        }
+      : category === 'f3'
+      ? {
+          metalLight: '#f8fafc',
+          metalMid: '#e2e8f0',
+          metalDeep: '#94a3b8',
+          metalDark: '#334155',
+          rimStroke: '#ffffff',
+          jewel: accentColor,
+          plaqueText: '#f8fafc',
+        }
+      : {
+          metalLight: '#fef08a',
+          metalMid: '#f59e0b',
+          metalDeep: '#b45309',
+          metalDark: '#713f12',
+          rimStroke: '#fde047',
+          jewel: accentColor,
+          plaqueText: '#fef08a',
+        };
+
+  const formattedChampion = championName
+    ? championName.toUpperCase().slice(0, 18)
+    : '';
+
   return (
     <svg
-      viewBox="0 0 220 240"
+      viewBox="0 0 240 268"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
       <defs>
-        <linearGradient id={`trophy-gold-${uid}`} x1="40" y1="20" x2="180" y2="190" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fef08a" />
-          <stop offset="30%" stopColor="#facc15" />
-          <stop offset="65%" stopColor="#eab308" />
-          <stop offset="100%" stopColor="#a16207" />
+        <linearGradient id={`trophy-metal-${uid}`} x1="42" y1="24" x2="198" y2="205" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={palette.metalLight} />
+          <stop offset="28%" stopColor={palette.metalMid} />
+          <stop offset="62%" stopColor={palette.metalDeep} />
+          <stop offset="100%" stopColor={palette.metalDark} />
         </linearGradient>
-        <linearGradient id={`trophy-shine-${uid}`} x1="70" y1="30" x2="130" y2="150" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-          <stop offset="50%" stopColor="#fef08a" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#eab308" stopOpacity="0" />
+        <linearGradient id={`trophy-metal-v-${uid}`} x1="120" y1="26" x2="120" y2="196" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={palette.metalLight} />
+          <stop offset="45%" stopColor={palette.metalMid} />
+          <stop offset="100%" stopColor={palette.metalDark} />
         </linearGradient>
-        <radialGradient id={`trophy-aura-${uid}`} cx="50%" cy="46%" r="48%">
+        <linearGradient id={`trophy-shine-${uid}`} x1="72" y1="30" x2="136" y2="165" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+          <stop offset="42%" stopColor={palette.metalLight} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={palette.metalDeep} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`trophy-pedestal-${uid}`} x1="58" y1="196" x2="182" y2="256" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1e293b" />
+          <stop offset="45%" stopColor="#0f172a" />
+          <stop offset="100%" stopColor="#020617" />
+        </linearGradient>
+        <linearGradient id={`trophy-plaque-${uid}`} x1="72" y1="214" x2="168" y2="244" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#422006" />
+          <stop offset="50%" stopColor="#1c1917" />
+          <stop offset="100%" stopColor="#292524" />
+        </linearGradient>
+        <radialGradient id={`trophy-aura-${uid}`} cx="50%" cy="44%" r="50%">
           <stop offset="0%" stopColor={accentColor} stopOpacity="0.48" />
-          <stop offset="55%" stopColor="#facc15" stopOpacity="0.16" />
+          <stop offset="52%" stopColor={palette.metalMid} stopOpacity="0.18" />
           <stop offset="100%" stopColor="#000000" stopOpacity="0" />
         </radialGradient>
+        <clipPath id={`trophy-cup-clip-${uid}`}>
+          <path d="M68 40 L172 40 L160 118 C154 148, 137 162, 120 162 C103 162, 86 148, 80 118 Z" />
+        </clipPath>
       </defs>
 
-      {/* Pulsing Aura Glow & Victory Rings */}
-      <circle cx="110" cy="108" r="96" fill={`url(#trophy-aura-${uid})`} />
+      {/* Radiant Aura & Concentric Victory Rings */}
+      <circle cx="120" cy="116" r="106" fill={`url(#trophy-aura-${uid})`} />
       <circle
-        cx="110"
-        cy="105"
-        r="74"
+        cx="120"
+        cy="112"
+        r="84"
         stroke={accentColor}
-        strokeOpacity="0.35"
-        strokeWidth="1.5"
+        strokeOpacity="0.32"
+        strokeWidth="1.4"
         strokeDasharray="6 6"
       />
       <circle
-        cx="110"
-        cy="105"
-        r="60"
-        stroke="#facc15"
-        strokeOpacity="0.25"
+        cx="120"
+        cy="112"
+        r="68"
+        stroke={palette.metalMid}
+        strokeOpacity="0.24"
         strokeWidth="1"
       />
 
-      {/* Golden Laurel Wreath Left & Right */}
+      {/* Sculpted Laurel Wreath Leaves (Left & Right) */}
+      <g opacity="0.72" stroke={palette.metalMid} strokeWidth="1.4" fill={palette.metalMid} fillOpacity="0.22">
+        <path d="M54 156 C30 132, 28 84, 56 52 C44 86, 46 122, 68 146 Z" />
+        <path d="M186 156 C210 132, 212 84, 184 52 C196 86, 194 122, 172 146 Z" />
+        <path d="M40 124 L51 118 M36 102 L48 99 M42 80 L53 82" strokeLinecap="round" />
+        <path d="M200 124 L189 118 M204 102 L192 99 M198 80 L187 82" strokeLinecap="round" />
+      </g>
+
+      {/* Ornate Swept Aero Handles (Outer Metallic + Inner Specular Rim) */}
       <path
-        d="M52 142 C32 122, 30 82, 54 54 C44 82, 46 114, 64 134 Z"
-        fill="#facc15"
-        fillOpacity="0.35"
-        stroke="#facc15"
-        strokeWidth="1.5"
+        d={
+          category === 'f1'
+            ? 'M72 52 C32 46, 26 106, 76 126'
+            : category === 'f2'
+            ? 'M72 56 C36 52, 34 112, 78 122'
+            : 'M74 58 C42 58, 42 110, 78 118'
+        }
+        stroke={`url(#trophy-metal-${uid})`}
+        strokeWidth="9.5"
+        strokeLinecap="round"
       />
       <path
-        d="M168 142 C188 122, 190 82, 166 54 C176 82, 174 114, 156 134 Z"
-        fill="#facc15"
-        fillOpacity="0.35"
-        stroke="#facc15"
-        strokeWidth="1.5"
+        d={
+          category === 'f1'
+            ? 'M72 52 C38 48, 33 100, 76 120'
+            : 'M72 56 C42 54, 40 105, 78 116'
+        }
+        stroke="#ffffff"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeOpacity="0.72"
+      />
+      <path
+        d={
+          category === 'f1'
+            ? 'M168 52 C208 46, 214 106, 164 126'
+            : category === 'f2'
+            ? 'M168 56 C204 52, 206 112, 162 122'
+            : 'M166 58 C198 58, 198 110, 162 118'
+        }
+        stroke={`url(#trophy-metal-${uid})`}
+        strokeWidth="9.5"
+        strokeLinecap="round"
+      />
+      <path
+        d={
+          category === 'f1'
+            ? 'M168 52 C202 48, 207 100, 164 120'
+            : 'M168 56 C198 54, 200 105, 162 116'
+        }
+        stroke="#ffffff"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeOpacity="0.72"
       />
 
-      {/* Ornate Aerodynamic Handles */}
+      {/* Main Sculpted Cup Body */}
       <path
-        d="M68 52 C34 52, 32 104, 72 112"
-        stroke={`url(#trophy-gold-${uid})`}
-        strokeWidth="8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M68 52 C40 52, 38 98, 72 106"
-        stroke="#fef9c3"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeOpacity="0.7"
-      />
-      <path
-        d="M152 52 C186 52, 188 104, 148 112"
-        stroke={`url(#trophy-gold-${uid})`}
-        strokeWidth="8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M152 52 C180 52, 182 98, 148 106"
-        stroke="#fef9c3"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeOpacity="0.7"
-      />
-
-      {/* Main Trophy Cup Body */}
-      <path
-        d="M64 36 L156 36 L146 106 C142 134, 126 146, 110 146 C94 146, 78 134, 74 106 Z"
-        fill={`url(#trophy-gold-${uid})`}
-        stroke="#fef08a"
-        strokeWidth="2.5"
+        d="M68 40 L172 40 L160 118 C154 148, 137 162, 120 162 C103 162, 86 148, 80 118 Z"
+        fill={`url(#trophy-metal-${uid})`}
+        stroke={palette.rimStroke}
+        strokeWidth="2.4"
         strokeLinejoin="round"
       />
 
-      {/* Metallic Specular Highlight on Cup */}
-      <path
-        d="M74 42 L102 42 L96 124 C86 118, 80 104, 77 84 Z"
-        fill={`url(#trophy-shine-${uid})`}
-      />
+      {/* Sculpted Vertical Fluting & Racing Checkered Collar inside Cup */}
+      <g clipPath={`url(#trophy-cup-clip-${uid})`}>
+        {/* Specular Light Band */}
+        <path d="M76 42 L109 42 L102 142 C90 134, 82 116, 78 90 Z" fill={`url(#trophy-shine-${uid})`} />
+        {/* Secondary Rim Highlight */}
+        <path d="M150 42 L162 42 L152 134 L142 134 Z" fill="#ffffff" fillOpacity="0.16" />
+        {/* Shadow Contour on Right */}
+        <path d="M136 42 L172 42 L160 156 L126 156 Z" fill="#000000" fillOpacity="0.14" />
+        {/* Checkered Motorsport Collar Band */}
+        <rect x="66" y="48" width="108" height="7" fill="#0f172a" fillOpacity="0.45" />
+        <g fill="#ffffff" fillOpacity="0.75">
+          <rect x="74" y="48" width="6" height="3.5" />
+          <rect x="86" y="48" width="6" height="3.5" />
+          <rect x="98" y="48" width="6" height="3.5" />
+          <rect x="110" y="48" width="6" height="3.5" />
+          <rect x="122" y="48" width="6" height="3.5" />
+          <rect x="134" y="48" width="6" height="3.5" />
+          <rect x="146" y="48" width="6" height="3.5" />
+          <rect x="158" y="48" width="6" height="3.5" />
+          <rect x="80" y="51.5" width="6" height="3.5" />
+          <rect x="92" y="51.5" width="6" height="3.5" />
+          <rect x="104" y="51.5" width="6" height="3.5" />
+          <rect x="116" y="51.5" width="6" height="3.5" />
+          <rect x="128" y="51.5" width="6" height="3.5" />
+          <rect x="140" y="51.5" width="6" height="3.5" />
+          <rect x="152" y="51.5" width="6" height="3.5" />
+        </g>
+      </g>
 
-      {/* Top Crown Rim */}
-      <ellipse
-        cx="110"
-        cy="36"
-        rx="46"
-        ry="8"
-        fill="#fef08a"
-        stroke="#ca8a04"
-        strokeWidth="2"
-      />
-      <ellipse
-        cx="110"
-        cy="36"
-        rx="38"
-        ry="4.5"
-        fill="#713f12"
-      />
+      {/* Top Sculpted Rim & Deep Cup Interior */}
+      <ellipse cx="120" cy="40" rx="52" ry="9" fill={palette.metalLight} stroke={palette.metalDeep} strokeWidth="2.2" />
+      <ellipse cx="120" cy="40" rx="43" ry="5" fill="#451a03" fillOpacity="0.88" />
+      <ellipse cx="120" cy="40" rx="34" ry="2.4" fill={palette.metalMid} fillOpacity="0.24" />
 
-      {/* Center Star Emblem on Cup */}
+      {/* Center Motorsport Crest Medallion */}
+      <circle cx="120" cy="96" r="24" fill="#0f172a" fillOpacity="0.28" stroke={palette.metalLight} strokeWidth="1.4" />
       <polygon
-        points="110,60 116,74 131,75 119,85 123,99 110,91 97,99 101,85 89,75 104,74"
+        points="120,76 125.5,89 140,90 129,99.5 132.5,113.5 120,105.5 107.5,113.5 111,99.5 100,90 114.5,89"
         fill="#ffffff"
-        stroke="#ca8a04"
+        stroke={palette.metalDeep}
         strokeWidth="1.5"
       />
+      <circle cx="120" cy="96" r="5" fill={palette.jewel} />
 
-      {/* Sculpted Stem & Collar */}
-      <rect x="98" y="144" width="24" height="10" rx="4" fill="#fde047" stroke="#a16207" strokeWidth="2" />
+      {/* Sculpted Collar, Knop & Fluted Stem */}
+      <rect x="104" y="160" width="32" height="10" rx="5" fill={palette.metalLight} stroke={palette.metalDark} strokeWidth="1.8" />
       <path
-        d="M102 154 L118 154 L124 182 L96 182 Z"
-        fill={`url(#trophy-gold-${uid})`}
-        stroke="#fef08a"
-        strokeWidth="2"
+        d="M110 170 L130 170 L138 196 L102 196 Z"
+        fill={`url(#trophy-metal-v-${uid})`}
+        stroke={palette.rimStroke}
+        strokeWidth="1.8"
       />
+      <ellipse cx="120" cy="182" rx="16" ry="5" fill={palette.metalMid} stroke={palette.metalDark} strokeWidth="1.4" />
 
-      {/* Multi-Tiered Marble & Carbon Pedestal Base */}
-      <rect x="76" y="180" width="68" height="10" rx="4" fill="#eab308" stroke="#fef08a" strokeWidth="1.5" />
-      <rect x="62" y="190" width="96" height="32" rx="7" fill="#0f172a" stroke={accentColor} strokeWidth="2.5" />
+      {/* Multi-Tiered Obsidian & Gold Championship Pedestal */}
+      <rect x="80" y="194" width="80" height="10" rx="4" fill={palette.metalMid} stroke={palette.metalLight} strokeWidth="1.5" />
+      <path
+        d="M62 204 L178 204 L186 248 C186.6 252, 183.8 255, 180 255 L60 255 C56.2 255, 53.4 252, 54 248 Z"
+        fill={`url(#trophy-pedestal-${uid})`}
+        stroke={accentColor}
+        strokeWidth="2.2"
+      />
+      {/* Top Bevel Sheen on Pedestal */}
+      <line x1="68" y1="207" x2="172" y2="207" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="1.4" />
 
-      {/* Engraved Gold Plaque on Base */}
-      <rect x="72" y="196" width="76" height="20" rx="4" fill="#1e293b" stroke="#facc15" strokeWidth="1.5" />
+      {/* Engraved Metallic Championship Plaque */}
+      <rect
+        x="70"
+        y="213"
+        width="100"
+        height="34"
+        rx="5"
+        fill={`url(#trophy-plaque-${uid})`}
+        stroke={palette.metalMid}
+        strokeWidth="1.6"
+      />
+      <circle cx="76" cy="219" r="1.4" fill={palette.metalMid} />
+      <circle cx="164" cy="219" r="1.4" fill={palette.metalMid} />
+      <circle cx="76" cy="241" r="1.4" fill={palette.metalMid} />
+      <circle cx="164" cy="241" r="1.4" fill={palette.metalMid} />
+
       <text
-        x="110"
-        y="209.5"
+        x="120"
+        y={formattedChampion ? '226.5' : '233.5'}
         textAnchor="middle"
         fill={accentColor}
-        fontSize="10"
+        fontSize={formattedChampion ? '8.5' : '10.5'}
         fontFamily="monospace"
         fontWeight="900"
-        letterSpacing="1"
+        letterSpacing="1.1"
       >
         {label}
       </text>
+      {formattedChampion && (
+        <text
+          x="120"
+          y="240"
+          textAnchor="middle"
+          fill={palette.plaqueText}
+          fontSize="8.8"
+          fontFamily="sans-serif"
+          fontWeight="800"
+          letterSpacing="0.5"
+        >
+          {formattedChampion}
+        </text>
+      )}
 
-      {/* Sparkling Stars Around Trophy */}
-      <g fill="#fef08a">
-        <circle cx="42" cy="40" r="3" />
-        <circle cx="178" cy="38" r="3.5" />
-        <circle cx="34" cy="118" r="2.5" />
-        <circle cx="186" cy="122" r="2.5" />
-        <circle cx="110" cy="14" r="3" fill={accentColor} />
+      {/* Subtle Gleam Sparkles */}
+      <g fill={palette.metalLight}>
+        <path d="M44 40 L46 46 L52 48 L46 50 L44 56 L42 50 L36 48 L42 46 Z" />
+        <path d="M196 36 L198 43 L205 45 L198 47 L196 54 L194 47 L187 45 L194 43 Z" />
+        <circle cx="120" cy="14" r="3.2" fill={accentColor} />
+        <circle cx="38" cy="132" r="2.2" fill={palette.metalMid} />
+        <circle cx="202" cy="136" r="2.4" fill={palette.metalMid} />
       </g>
     </svg>
   );

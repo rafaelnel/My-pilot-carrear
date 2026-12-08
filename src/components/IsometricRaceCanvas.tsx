@@ -54,9 +54,9 @@ const ISO_COS = 0.8660254;
 const ISO_SIN = 0.5;
 export const NUM_SPLINE_SAMPLES = 1080;
 const SPRITE_ANGLES = 120;
-const SPRITE_SIZE = 128;
-const MAX_CACHED_LIVERIES = 32;
-const CAR_RENDER_SCALE = 0.45;
+const SPRITE_SIZE = 192;
+const MAX_CACHED_LIVERIES = 26;
+const CAR_RENDER_SCALE = 0.30;
 
 const ZOOM_PRESETS = [0.85, 1.15, 2.15] as const;
 const ZOOM_LABELS = ['AMPLO', 'MÉDIO', 'PERTO'] as const;
@@ -1845,7 +1845,12 @@ function renderIsoVehicleSprite(
   const cy = SPRITE_SIZE * 0.54;
   const cosY = Math.cos(yawRad);
   const sinY = Math.sin(yawRad);
-  const scale = 1.65;
+  const resScale = SPRITE_SIZE / 128; // 1.5x sharper at 192px while preserving exact world footprint
+  const scale = 1.65 * resScale;
+
+  // Isometric upper-left directional sun vector in world XY for realistic metallic side shading
+  const sunX = -0.62;
+  const sunY = -0.78;
 
   function proj(lx: number, ly: number, lz: number) {
     const wx = (lx * cosY - ly * sinY) * scale;
@@ -1857,11 +1862,19 @@ function renderIsoVehicleSprite(
     };
   }
 
+  function faceShade(baseHex: string, nxLocal: number, nyLocal: number, baseBias = -8): string {
+    const wnx = nxLocal * cosY - nyLocal * sinY;
+    const wny = nxLocal * sinY + nyLocal * cosY;
+    const dot = wnx * sunX + wny * sunY;
+    const delta = Math.round(baseBias + dot * 22);
+    return shadeColor(baseHex, delta);
+  }
+
   function drawPoly(
     pts: [number, number, number][],
     fill: string | null,
     stroke: string | null = null,
-    lineWidth = 1.1
+    lineWidth = 1.0
   ) {
     targetCtx.beginPath();
     for (let i = 0; i < pts.length; i++) {
@@ -1876,10 +1889,27 @@ function renderIsoVehicleSprite(
     }
     if (stroke) {
       targetCtx.strokeStyle = stroke;
-      targetCtx.lineWidth = lineWidth;
+      targetCtx.lineWidth = lineWidth * resScale;
       targetCtx.lineJoin = 'round';
       targetCtx.stroke();
     }
+  }
+
+  function drawLine3D(
+    a: [number, number, number],
+    b: [number, number, number],
+    stroke: string,
+    lineWidth = 1.0
+  ) {
+    const pa = proj(a[0], a[1], a[2]);
+    const pb = proj(b[0], b[1], b[2]);
+    targetCtx.beginPath();
+    targetCtx.moveTo(pa.x, pa.y);
+    targetCtx.lineTo(pb.x, pb.y);
+    targetCtx.strokeStyle = stroke;
+    targetCtx.lineWidth = lineWidth * resScale;
+    targetCtx.lineCap = 'round';
+    targetCtx.stroke();
   }
 
   function drawBox(
@@ -1938,7 +1968,7 @@ function renderIsoVehicleSprite(
     ];
     faces.sort((a, b) => a.depth - b.depth);
     for (let f = 2; f < faces.length; f++) {
-      drawPoly(faces[f].pts, faces[f].col, outline, 0.75);
+      drawPoly(faces[f].pts, faces[f].col, outline, 0.55);
     }
     drawPoly(
       [
@@ -1949,67 +1979,252 @@ function renderIsoVehicleSprite(
       ],
       topCol,
       outline,
-      0.85
+      0.62
     );
   }
 
-  function drawWheel(wx: number, wy: number, r: number, w: number) {
-    drawBox(
-      wx - r,
-      wx + r,
-      wy - w * 0.5,
-      wy + w * 0.5,
-      0.2,
-      r * 1.45,
-      '#1e293b',
-      '#0f172a',
+  // Sculpted 8-corner tapered/sloped aero prism (supports nosecones, coke-bottle sidepods & fastbacks)
+  function drawTaperedPrism(
+    b0: [number, number, number], // rear-left bottom
+    b1: [number, number, number], // front-left bottom
+    b2: [number, number, number], // front-right bottom
+    b3: [number, number, number], // rear-right bottom
+    t0: [number, number, number], // rear-left top
+    t1: [number, number, number], // front-left top
+    t2: [number, number, number], // front-right top
+    t3: [number, number, number], // rear-right top
+    baseColor: string,
+    topColor: string,
+    outline: string | null = '#0f172a'
+  ) {
+    const faceDepth = (pts: [number, number, number][]) => {
+      let sx = 0;
+      let sy = 0;
+      for (const p of pts) {
+        sx += p[0];
+        sy += p[1];
+      }
+      sx /= pts.length;
+      sy /= pts.length;
+      return sx * (cosY + sinY) + sy * (cosY - sinY);
+    };
+
+    const sides: { pts: [number, number, number][]; col: string; depth: number }[] = [
+      { pts: [b0, b1, t1, t0], col: faceShade(baseColor, 0, -1, -12), depth: faceDepth([b0, b1, t1, t0]) },
+      { pts: [b3, b2, t2, t3], col: faceShade(baseColor, 0, 1, -12), depth: faceDepth([b3, b2, t2, t3]) },
+      { pts: [b0, b3, t3, t0], col: faceShade(baseColor, -1, 0, -16), depth: faceDepth([b0, b3, t3, t0]) },
+      { pts: [b1, b2, t2, t1], col: faceShade(baseColor, 1, 0, -6), depth: faceDepth([b1, b2, t2, t1]) },
+    ];
+    sides.sort((a, b) => a.depth - b.depth);
+    for (let i = 2; i < sides.length; i++) {
+      drawPoly(sides[i].pts, sides[i].col, outline, 0.52);
+    }
+    drawPoly([t0, t1, t2, t3], topColor, outline, 0.6);
+  }
+
+  // High-detail rounded cylindrical motorsport wheel with compound sidewall ring, alloy rim & lock nut
+  function drawWheel(wx: number, wy: number, r: number, w: number, isAeroCover = false) {
+    const yIn = wy - w * 0.5;
+    const yOut = wy + w * 0.5;
+    const zTop = r * 1.56;
+    const zMid = r * 0.8;
+    const chamferX = r * 0.42;
+
+    // Ground ambient-occlusion contact patch under the tire
+    drawPoly(
+      [
+        [wx - r * 1.08, yIn - 0.3, 0.05],
+        [wx + r * 1.08, yIn - 0.3, 0.05],
+        [wx + r * 1.08, yOut + 0.3, 0.05],
+        [wx - r * 1.08, yOut + 0.3, 0.05],
+      ],
+      'rgba(2, 6, 23, 0.48)'
+    );
+
+    // Sculpted chamfered tire body (lower + upper chamfered profile for rounded cylinder look!)
+    drawTaperedPrism(
+      [wx - r * 0.92, yIn, 0.25],
+      [wx + r * 0.92, yIn, 0.25],
+      [wx + r * 0.92, yOut, 0.25],
+      [wx - r * 0.92, yOut, 0.25],
+      [wx - r, yIn, zMid],
+      [wx + r, yIn, zMid],
+      [wx + r, yOut, zMid],
+      [wx - r, yOut, zMid],
       '#111827',
+      '#18212f',
       '#020617'
     );
-    const outerY = wy > 0 ? wy + w * 0.52 : wy - w * 0.52;
-    const c = proj(wx, outerY, r * 0.78);
+    drawTaperedPrism(
+      [wx - r, yIn, zMid],
+      [wx + r, yIn, zMid],
+      [wx + r, yOut, zMid],
+      [wx - r, yOut, zMid],
+      [wx - (r - chamferX), yIn + 0.14, zTop],
+      [wx + (r - chamferX), yIn + 0.14, zTop],
+      [wx + (r - chamferX), yOut - 0.14, zTop],
+      [wx - (r - chamferX), yOut - 0.14, zTop],
+      '#18212f',
+      '#243044',
+      '#020617'
+    );
+
+    // Subtle vulcanized rubber tread sheen highlight across the crown of the tire
+    drawPoly(
+      [
+        [wx - (r - chamferX) * 0.55, yIn + w * 0.22, zTop + 0.04],
+        [wx + (r - chamferX) * 0.55, yIn + w * 0.22, zTop + 0.04],
+        [wx + (r - chamferX) * 0.55, yOut - w * 0.22, zTop + 0.04],
+        [wx - (r - chamferX) * 0.55, yOut - w * 0.22, zTop + 0.04],
+      ],
+      'rgba(148, 163, 184, 0.18)'
+    );
+
+    // Outer sidewall compound ring + alloy rim + center wheel nut (visible on outer-facing side)
+    const outerSideY = wy > 0 ? yOut + 0.08 : yIn - 0.08;
+    const hub = proj(wx, outerSideY, zMid);
+    const ringR = Math.max(2.1, r * 0.62 * resScale);
+    const rimR = Math.max(1.3, r * 0.36 * resScale);
+
+    // Dark sidewall dish
     targetCtx.beginPath();
-    targetCtx.arc(c.x, c.y, Math.max(1.5, r * 0.58), 0, Math.PI * 2);
+    targetCtx.arc(hub.x, hub.y, ringR * 1.06, 0, Math.PI * 2);
+    targetCtx.fillStyle = '#090d16';
+    targetCtx.fill();
+
+    // Compound colored stripe ring (Pirelli/slick color)
+    targetCtx.beginPath();
+    targetCtx.arc(hub.x, hub.y, ringR, 0, Math.PI * 2);
     targetCtx.strokeStyle = spec.tireColor;
-    targetCtx.lineWidth = 1.25;
+    targetCtx.lineWidth = Math.max(1.15, 1.35 * resScale);
     targetCtx.stroke();
+
+    // Metallic wheel rim / F1 aero cover
     targetCtx.beginPath();
-    targetCtx.arc(c.x, c.y, Math.max(0.8, r * 0.26), 0, Math.PI * 2);
-    targetCtx.fillStyle = '#94a3b8';
+    targetCtx.arc(hub.x, hub.y, rimR, 0, Math.PI * 2);
+    targetCtx.fillStyle = isAeroCover ? '#1e293b' : '#475569';
+    targetCtx.fill();
+    targetCtx.strokeStyle = '#cbd5e1';
+    targetCtx.lineWidth = 0.65 * resScale;
+    targetCtx.stroke();
+
+    // Center-lock metallic wheel nut
+    targetCtx.beginPath();
+    targetCtx.arc(hub.x, hub.y, Math.max(0.9, rimR * 0.38), 0, Math.PI * 2);
+    targetCtx.fillStyle = wy > 0 ? '#ef4444' : '#38bdf8';
     targetCtx.fill();
   }
 
-  const pLight = shadeColor(spec.primary, 16);
+  // Detailed 3D motorsport helmet with forward-facing wrapped visor, crown stripe & specular sheen
+  function drawDetailedHelmet(hx: number, hy: number, hz: number, radiusPx: number) {
+    const helm = proj(hx, hy, hz);
+    const r = radiusPx * resScale;
+    const helmLight = shadeColor(spec.helmet, 26);
+    const helmDark = shadeColor(spec.helmet, -32);
+
+    // Base helmet dome gradient
+    const grad = targetCtx.createRadialGradient(
+      helm.x - r * 0.32,
+      helm.y - r * 0.35,
+      r * 0.12,
+      helm.x,
+      helm.y,
+      r
+    );
+    grad.addColorStop(0, helmLight);
+    grad.addColorStop(0.55, spec.helmet);
+    grad.addColorStop(1, helmDark);
+
+    targetCtx.beginPath();
+    targetCtx.arc(helm.x, helm.y, r, 0, Math.PI * 2);
+    targetCtx.fillStyle = grad;
+    targetCtx.fill();
+    targetCtx.strokeStyle = '#020617';
+    targetCtx.lineWidth = 0.85 * resScale;
+    targetCtx.stroke();
+
+    // Forward-pointing screen direction for visor orientation
+    const fwd = proj(hx + 4, hy, hz);
+    const vAngle = Math.atan2(fwd.y - helm.y, fwd.x - helm.x);
+
+    // Dark tinted wraparound racing visor facing forward
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.arc(helm.x, helm.y, r * 0.88, vAngle - 0.68, vAngle + 0.68);
+    targetCtx.strokeStyle = '#020617';
+    targetCtx.lineWidth = Math.max(1.8, r * 0.46);
+    targetCtx.lineCap = 'round';
+    targetCtx.stroke();
+
+    // Iridescent cyan/gold visor reflection strip
+    targetCtx.beginPath();
+    targetCtx.arc(helm.x, helm.y, r * 0.86, vAngle - 0.42, vAngle + 0.12);
+    targetCtx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+    targetCtx.lineWidth = Math.max(0.8, r * 0.16);
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Crisp white specular clearcoat glint on top crown
+    targetCtx.beginPath();
+    targetCtx.ellipse(
+      helm.x - r * 0.28,
+      helm.y - r * 0.34,
+      r * 0.32,
+      r * 0.18,
+      -0.45,
+      0,
+      Math.PI * 2
+    );
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    targetCtx.fill();
+  }
+
+  const pGloss = shadeColor(spec.primary, 28);
+  const pLight = shadeColor(spec.primary, 14);
   const pDark = shadeColor(spec.primary, -22);
-  const sDark = shadeColor(spec.secondary, -15);
+  const pDeep = shadeColor(spec.primary, -36);
+  const sLight = shadeColor(spec.secondary, 12);
+  const sDark = shadeColor(spec.secondary, -18);
 
   // ==========================================================================
-  // A) KART DE COMPETIÇÃO 3D HD (SEM ASAS, CHASSI CURTO, BOLHAS, PARACHOQUE & PILOTO EXPOSTO)
+  // A) KART DE COMPETIÇÃO 3D HD (CHASSI TUBULAR, MOTOR 2T, ESCAPAMENTO, BOLHAS & PILOTO)
   // ==========================================================================
   if (spec.category === 'kart') {
-    // Sombra compacta no asfalto
+    // Soft two-tier ground shadow
     drawPoly(
       [
-        [12.5, -7.2, 0],
-        [12.5, 7.2, 0],
-        [-11.8, 7.5, 0],
-        [-11.8, -7.5, 0],
+        [13.2, -7.8, 0],
+        [13.2, 7.8, 0],
+        [-12.6, 8.2, 0],
+        [-12.6, -8.2, 0],
       ],
-      'rgba(15, 23, 42, 0.42)'
+      'rgba(6, 10, 20, 0.24)'
+    );
+    drawPoly(
+      [
+        [12.0, -6.9, 0.02],
+        [12.0, 6.9, 0.02],
+        [-11.5, 7.2, 0.02],
+        [-11.5, -7.2, 0.02],
+      ],
+      'rgba(2, 6, 23, 0.44)'
     );
 
-    // Chassi tubular + Assoalho
-    drawBox(-9.8, 9.2, -5.0, 5.0, 0.5, 1.4, '#1e293b', '#0f172a', '#020617', '#020617');
+    // Floor tray + exposed metallic tubular steel chassis rails
+    drawBox(-9.8, 9.2, -4.6, 4.6, 0.5, 1.25, '#1e293b', '#0f172a', '#020617', '#020617');
+    drawLine3D([-9.4, -4.9, 1.3], [8.8, -4.4, 1.3], '#94a3b8', 1.15);
+    drawLine3D([-9.4, 4.9, 1.3], [8.8, 4.4, 1.3], '#94a3b8', 1.15);
 
-    // Parachoque traseiro largo de plástico preto
-    drawBox(-11.6, -9.2, -7.2, 7.2, 0.9, 2.9, '#1f2937', '#111827', '#020617', '#020617');
+    // Molded black rear plastic bumper with mounts
+    drawBox(-11.8, -9.4, -7.4, 7.4, 0.9, 2.8, '#1f2937', '#111827', '#020617', '#020617');
+    drawLine3D([-11.2, -6.8, 2.85], [-11.2, 6.8, 2.85], 'rgba(255,255,255,0.16)', 0.75);
 
-    // Rodas de kart ordenadas por profundidade
+    // Depth-sorted kart wheels
     const kWheels = [
-      { x: 7.4, y: -6.2, r: 2.5, w: 2.4 },
-      { x: 7.4, y: 6.2, r: 2.5, w: 2.4 },
-      { x: -7.2, y: -6.6, r: 2.9, w: 3.0 },
-      { x: -7.2, y: 6.6, r: 2.9, w: 3.0 },
+      { x: 7.4, y: -6.3, r: 2.55, w: 2.4 },
+      { x: 7.4, y: 6.3, r: 2.55, w: 2.4 },
+      { x: -7.2, y: -6.7, r: 2.95, w: 3.1 },
+      { x: -7.2, y: 6.7, r: 2.95, w: 3.1 },
     ].sort((a, b) => {
       const da = a.x * cosY - a.y * sinY + (a.x * sinY + a.y * cosY);
       const db = b.x * cosY - b.y * sinY + (b.x * sinY + b.y * cosY);
@@ -2019,68 +2234,138 @@ function renderIsoVehicleSprite(
     drawWheel(kWheels[0].x, kWheels[0].y, kWheels[0].r, kWheels[0].w);
     drawWheel(kWheels[1].x, kWheels[1].y, kWheels[1].r, kWheels[1].w);
 
-    // Bolhas Laterais (Sidepods de Kart)
-    drawBox(-4.6, 4.4, -7.2, -3.6, 1.2, 3.6, spec.primary, pDark, pLight, '#0f172a');
-    drawBox(-4.6, 4.4, 3.6, 7.2, 1.2, 3.6, spec.primary, pLight, pDark, '#0f172a');
+    // Sculpted sidepods (tapered aerodynamic kart pods + livery decals)
+    drawTaperedPrism(
+      [-4.8, -7.3, 1.15],
+      [4.4, -6.9, 1.15],
+      [4.4, -3.5, 1.15],
+      [-4.8, -3.5, 1.15],
+      [-4.4, -7.0, 3.65],
+      [4.0, -6.6, 3.45],
+      [4.0, -3.7, 3.45],
+      [-4.4, -3.7, 3.65],
+      spec.primary,
+      pLight,
+      '#0f172a'
+    );
+    drawTaperedPrism(
+      [-4.8, 3.5, 1.15],
+      [4.4, 3.5, 1.15],
+      [4.4, 6.9, 1.15],
+      [-4.8, 7.3, 1.15],
+      [-4.4, 3.7, 3.65],
+      [4.0, 3.7, 3.45],
+      [4.0, 6.6, 3.45],
+      [-4.4, 7.0, 3.65],
+      spec.primary,
+      pLight,
+      '#0f172a'
+    );
+    // Sidepod racing decals
     drawPoly(
       [
-        [-3.8, -6.9, 3.68],
-        [3.6, -6.9, 3.68],
-        [3.6, -5.8, 3.68],
-        [-3.8, -5.8, 3.68],
+        [-3.8, -6.8, 3.7],
+        [3.4, -6.4, 3.52],
+        [3.4, -5.2, 3.52],
+        [-3.8, -5.5, 3.7],
       ],
       spec.accent
     );
     drawPoly(
       [
-        [-3.8, 5.8, 3.68],
-        [3.6, 5.8, 3.68],
-        [3.6, 6.9, 3.68],
-        [-3.8, 6.9, 3.68],
+        [-3.8, 5.5, 3.7],
+        [3.4, 5.2, 3.52],
+        [3.4, 6.4, 3.52],
+        [-3.8, 6.8, 3.7],
       ],
       spec.accent
     );
 
-    // Bico Frontal (Front Spoiler Bumper) + Painel Nassau Inclinado
-    drawBox(8.2, 12.2, -5.8, 5.8, 0.9, 2.8, spec.primary, pDark, pLight, '#0f172a');
+    // Curved front spoiler bumper + sloped Nassau fairing with racing number plate
+    drawTaperedPrism(
+      [8.2, -5.9, 0.85],
+      [12.3, -5.2, 0.85],
+      [12.3, 5.2, 0.85],
+      [8.2, 5.9, 0.85],
+      [8.5, -5.6, 2.85],
+      [11.9, -4.8, 2.35],
+      [11.9, 4.8, 2.35],
+      [8.5, 5.6, 2.85],
+      spec.primary,
+      pLight,
+      '#0f172a'
+    );
     drawPoly(
       [
-        [3.6, -2.5, 5.6],
-        [10.2, -2.1, 2.7],
-        [10.2, 2.1, 2.7],
-        [3.6, 2.5, 5.6],
+        [3.4, -2.55, 5.75],
+        [10.4, -2.05, 2.65],
+        [10.4, 2.05, 2.65],
+        [3.4, 2.55, 5.75],
       ],
       pLight,
       '#0f172a',
-      0.9
+      0.8
+    );
+    // Number plate on Nassau panel
+    drawPoly(
+      [
+        [4.6, -1.45, 5.25],
+        [9.0, -1.2, 3.28],
+        [9.0, 1.2, 3.28],
+        [4.6, 1.45, 5.25],
+      ],
+      '#f8fafc',
+      '#0f172a',
+      0.45
     );
     drawPoly(
       [
-        [4.5, -1.3, 5.1],
-        [9.0, -1.1, 3.2],
-        [9.0, 1.1, 3.2],
-        [4.5, 1.3, 5.1],
+        [5.2, -0.55, 4.98],
+        [8.4, -0.45, 3.55],
+        [8.4, 0.45, 3.55],
+        [5.2, 0.55, 4.98],
       ],
       spec.accent
     );
 
-    // Motor 2-Tempos cromado + escapamento lateral direito
-    drawBox(-6.4, -0.8, 2.2, 5.0, 1.6, 4.5, '#cbd5e1', '#64748b', '#475569', '#0f172a');
+    // Chrome 2-stroke finned engine block + black expansion exhaust pipe + left water radiator
+    drawBox(-6.6, -1.2, 2.1, 4.9, 1.5, 4.6, '#e2e8f0', '#94a3b8', '#475569', '#0f172a');
+    drawLine3D([-6.2, 2.4, 4.65], [-1.6, 2.4, 4.65], '#334155', 0.7);
+    drawLine3D([-6.2, 3.3, 4.65], [-1.6, 3.3, 4.65], '#334155', 0.7);
+    drawLine3D([-6.2, 4.2, 4.65], [-1.6, 4.2, 4.65], '#334155', 0.7);
+    // Tuned exhaust pipe curving behind seat
+    drawBox(-9.2, -5.6, -1.8, 3.2, 2.4, 3.7, '#334155', '#1e293b', '#0f172a', '#020617');
+    // Left side aluminum radiator
+    drawBox(-5.2, -1.0, -4.8, -2.8, 1.6, 4.5, '#cbd5e1', '#64748b', '#334155', '#0f172a');
 
-    // Banco, Tronco do Piloto & Capacete Proeminente Exposto (sem Halo!)
-    drawBox(-4.2, 1.2, -2.8, 2.8, 1.6, 5.0, spec.primary, pDark, pLight, '#0f172a');
-    const helm = proj(-1.2, 0, 7.2);
-    targetCtx.beginPath();
-    targetCtx.arc(helm.x, helm.y, 4.1, 0, Math.PI * 2);
-    targetCtx.fillStyle = spec.helmet;
-    targetCtx.fill();
-    targetCtx.strokeStyle = '#020617';
-    targetCtx.lineWidth = 1.1;
-    targetCtx.stroke();
-    targetCtx.beginPath();
-    targetCtx.arc(helm.x - 1.0, helm.y - 1.1, 1.3, 0, Math.PI * 2);
-    targetCtx.fillStyle = 'rgba(255,255,255,0.65)';
-    targetCtx.fill();
+    // Steering column + wheel
+    drawLine3D([4.2, 0, 4.4], [1.6, 0, 5.1], '#0f172a', 1.3);
+    drawLine3D([1.8, -1.5, 5.2], [1.8, 1.5, 5.2], '#111827', 1.6);
+
+    // Bucket seat + Driver torso & arms holding wheel + detailed helmet
+    drawBox(-4.3, 1.1, -2.7, 2.7, 1.6, 5.0, spec.primary, pDark, pLight, '#0f172a');
+    // Driver shoulders stripe
+    drawPoly(
+      [
+        [-3.4, -2.4, 5.06],
+        [0.4, -2.2, 5.06],
+        [0.4, -1.3, 5.06],
+        [-3.4, -1.3, 5.06],
+      ],
+      spec.secondary
+    );
+    drawPoly(
+      [
+        [-3.4, 1.3, 5.06],
+        [0.4, 1.3, 5.06],
+        [0.4, 2.2, 5.06],
+        [-3.4, 2.4, 5.06],
+      ],
+      spec.secondary
+    );
+    drawLine3D([-0.4, -2.2, 4.7], [1.8, -1.3, 5.2], pDark, 1.5);
+    drawLine3D([-0.4, 2.2, 4.7], [1.8, 1.3, 5.2], pDark, 1.5);
+    drawDetailedHelmet(-1.2, 0, 7.25, 4.25);
 
     drawWheel(kWheels[2].x, kWheels[2].y, kWheels[2].r, kWheels[2].w);
     drawWheel(kWheels[3].x, kWheels[3].y, kWheels[3].r, kWheels[3].w);
@@ -2088,64 +2373,225 @@ function renderIsoVehicleSprite(
   }
 
   // ==========================================================================
-  // B) SAFETY CAR GT 3D HD (CUPÊ PRATA FIA COM GIROFLEX ÂMBAR)
+  // B) SAFETY CAR GT 3D HD (CUPÊ ESPORTIVO FIA COM AEROFÓLIO, VIDROS E GIROFLEX)
   // ==========================================================================
   if (spec.category === 'sc') {
+    // Two-tier soft shadow
     drawPoly(
       [
-        [16.5, -7.8, 0],
-        [16.5, 7.8, 0],
-        [-16.0, 7.8, 0],
-        [-16.0, -7.8, 0],
+        [17.4, -8.4, 0],
+        [17.4, 8.4, 0],
+        [-16.8, 8.4, 0],
+        [-16.8, -8.4, 0],
       ],
-      'rgba(15, 23, 42, 0.42)'
+      'rgba(6, 10, 20, 0.25)'
     );
-    drawBox(-15.5, 16.0, -7.2, 7.2, 1.0, 4.6, '#e2e8f0', '#94a3b8', '#64748b', '#0f172a');
-    drawBox(-8.5, 6.2, -5.6, 5.6, 4.6, 7.6, '#cbd5e1', '#0f172a', '#1e293b', '#020617');
-    drawBox(-2.2, 0.4, -4.8, 4.8, 7.6, 9.0, '#f59e0b', '#d97706', '#fbbf24', '#020617');
-    drawBox(-15.8, -13.2, -6.8, 6.8, 4.6, 6.0, '#0f172a', '#1e293b', '#020617', '#020617');
+    drawPoly(
+      [
+        [16.4, -7.6, 0.02],
+        [16.4, 7.6, 0.02],
+        [-15.8, 7.6, 0.02],
+        [-15.8, -7.6, 0.02],
+      ],
+      'rgba(2, 6, 23, 0.45)'
+    );
+
+    // Carbon front splitter & side skirts
+    drawBox(-15.8, 16.9, -7.5, 7.5, 0.65, 1.35, '#0f172a', '#020617', '#1e293b', '#020617');
+
+    // GT alloy wheels depth-sorted
+    const scWheels = [
+      { x: 10.2, y: -6.9, r: 3.1, w: 2.2 },
+      { x: 10.2, y: 6.9, r: 3.1, w: 2.2 },
+      { x: -9.8, y: -6.9, r: 3.2, w: 2.4 },
+      { x: -9.8, y: 6.9, r: 3.2, w: 2.4 },
+    ].sort((a, b) => {
+      const da = a.x * cosY - a.y * sinY + (a.x * sinY + a.y * cosY);
+      const db = b.x * cosY - b.y * sinY + (b.x * sinY + b.y * cosY);
+      return da - db;
+    });
+    drawWheel(scWheels[0].x, scWheels[0].y, scWheels[0].r, scWheels[0].w);
+    drawWheel(scWheels[1].x, scWheels[1].y, scWheels[1].r, scWheels[1].w);
+
+    // Sculpted GT metallic silver chassis (tapered hood & muscular rear haunches)
+    drawTaperedPrism(
+      [-15.4, -7.3, 1.2],
+      [16.2, -6.9, 1.2],
+      [16.2, 6.9, 1.2],
+      [-15.4, 7.3, 1.2],
+      [-14.8, -6.8, 4.9],
+      [15.4, -6.1, 3.7],
+      [15.4, 6.1, 3.7],
+      [-14.8, 6.8, 4.9],
+      '#94a3b8',
+      '#e2e8f0',
+      '#0f172a'
+    );
+
+    // Hood vents + FIA center stripe
+    drawPoly(
+      [
+        [5.8, -1.6, 4.55],
+        [14.6, -1.4, 3.82],
+        [14.6, 1.4, 3.82],
+        [5.8, 1.6, 4.55],
+      ],
+      '#ef4444'
+    );
+    drawPoly(
+      [
+        [8.4, -4.4, 4.35],
+        [11.8, -4.1, 4.08],
+        [11.8, -2.5, 4.08],
+        [8.4, -2.7, 4.35],
+      ],
+      '#1e293b'
+    );
+    drawPoly(
+      [
+        [8.4, 2.7, 4.35],
+        [11.8, 2.5, 4.08],
+        [11.8, 4.1, 4.08],
+        [8.4, 4.4, 4.35],
+      ],
+      '#1e293b'
+    );
+
+    // Crisp LED headlights + red LED taillights
+    drawPoly(
+      [
+        [15.0, -5.8, 3.65],
+        [16.1, -5.2, 2.95],
+        [16.1, -3.4, 2.95],
+        [15.0, -3.7, 3.65],
+      ],
+      '#f8fafc',
+      '#38bdf8',
+      0.5
+    );
+    drawPoly(
+      [
+        [15.0, 3.7, 3.65],
+        [16.1, 3.4, 2.95],
+        [16.1, 5.2, 2.95],
+        [15.0, 5.8, 3.65],
+      ],
+      '#f8fafc',
+      '#38bdf8',
+      0.5
+    );
+    drawPoly(
+      [
+        [-15.3, -6.2, 4.3],
+        [-15.3, -3.6, 4.3],
+        [-15.3, -3.6, 3.2],
+        [-15.3, -6.2, 3.2],
+      ],
+      '#ef4444'
+    );
+    drawPoly(
+      [
+        [-15.3, 3.6, 4.3],
+        [-15.3, 6.2, 4.3],
+        [-15.3, 6.2, 3.2],
+        [-15.3, 3.6, 3.2],
+      ],
+      '#ef4444'
+    );
+
+    // Fastback tinted glass greenhouse + metallic roof
+    drawTaperedPrism(
+      [-10.2, -5.8, 4.8],
+      [6.4, -5.5, 4.45],
+      [6.4, 5.5, 4.45],
+      [-10.2, 5.8, 4.8],
+      [-6.8, -4.7, 7.6],
+      [2.2, -4.5, 7.5],
+      [2.2, 4.5, 7.5],
+      [-6.8, 4.7, 7.6],
+      '#0f172a',
+      '#cbd5e1',
+      '#020617'
+    );
+    // Windshield glass reflection streak
+    drawLine3D([4.8, -3.6, 5.4], [3.1, 2.4, 6.8], 'rgba(226, 232, 240, 0.5)', 1.2);
+
+    // FIA Amber/Green Roof Lightbar
+    drawBox(-2.2, 0.4, -4.6, -0.8, 7.6, 9.0, '#fbbf24', '#f59e0b', '#d97706', '#020617');
+    drawBox(-2.2, 0.4, -0.8, 0.8, 7.6, 9.0, '#1e293b', '#0f172a', '#020617', '#020617');
+    drawBox(-2.2, 0.4, 0.8, 4.6, 7.6, 9.0, '#fbbf24', '#f59e0b', '#d97706', '#020617');
+
+    // Carbon GT Rear Wing on twin struts
+    drawBox(-15.8, -13.0, -6.9, 6.9, 5.4, 6.3, '#0f172a', '#1e293b', '#020617', '#020617');
+    drawLine3D([-14.2, -3.8, 4.8], [-14.4, -3.8, 5.5], '#334155', 1.1);
+    drawLine3D([-14.2, 3.8, 4.8], [-14.4, 3.8, 5.5], '#334155', 1.1);
+
+    drawWheel(scWheels[2].x, scWheels[2].y, scWheels[2].r, scWheels[2].w);
+    drawWheel(scWheels[3].x, scWheels[3].y, scWheels[3].r, scWheels[3].w);
     return;
   }
 
   // ==========================================================================
-  // C) MONOPOSTOS 3D HD: F3, F2 E F1 (CADA CATEGORIA COM DESIGN PRÓPRIO!)
+  // C) MONOPOSTOS 3D HD ESCULPIDOS: F3, F2 E F1 (PROPORÇÕES, AERODINÂMICA & DETALHES)
   // ==========================================================================
   const isF3 = spec.category === 'f3';
   const isF2 = spec.category === 'f2';
+  const isF1 = !isF3 && !isF2;
   const lm = isF3 ? 0.86 : isF2 ? 0.93 : 1.0;
   const wm = isF3 ? 0.88 : isF2 ? 0.95 : 1.0;
 
-  // 1. Sombra projetada suave no asfalto
+  // 1. Sombra projetada em 2 camadas (penumbra suave + núcleo sob o assoalho)
   drawPoly(
     [
-      [17.5 * lm, -7.8 * wm, 0],
-      [17.5 * lm, 7.8 * wm, 0],
-      [-16.5 * lm, 8.2 * wm, 0],
-      [-16.5 * lm, -8.2 * wm, 0],
+      [18.6 * lm, -8.2 * wm, 0],
+      [18.6 * lm, 8.2 * wm, 0],
+      [-17.4 * lm, 8.6 * wm, 0],
+      [-17.4 * lm, -8.6 * wm, 0],
     ],
-    'rgba(15, 23, 42, 0.42)'
+    'rgba(6, 10, 20, 0.22)'
+  );
+  drawPoly(
+    [
+      [17.4 * lm, -3.4 * wm, 0.02],
+      [17.4 * lm, 3.4 * wm, 0.02],
+      [10.2 * lm, 7.6 * wm, 0.02],
+      [-15.8 * lm, 7.8 * wm, 0.02],
+      [-15.8 * lm, -7.8 * wm, 0.02],
+      [10.2 * lm, -7.6 * wm, 0.02],
+    ],
+    'rgba(2, 6, 23, 0.44)'
   );
 
-  // 2. Assoalho em fibra de carbono (Floor + Diffuser)
-  drawBox(
-    -13.5 * lm,
-    9.5 * lm,
-    -6.5 * wm,
-    6.5 * wm,
-    0.5,
-    1.3,
-    '#1e293b',
+  // 2. Assoalho Venturi em fibra de carbono + bordas laterais + difusor traseiro
+  drawTaperedPrism(
+    [-14.2 * lm, -6.2 * wm, 0.45],
+    [8.4 * lm, -6.7 * wm, 0.45],
+    [8.4 * lm, 6.7 * wm, 0.45],
+    [-14.2 * lm, 6.2 * wm, 0.45],
+    [-14.0 * lm, -6.0 * wm, 1.25],
+    [8.0 * lm, -6.5 * wm, 1.25],
+    [8.0 * lm, 6.5 * wm, 1.25],
+    [-14.0 * lm, 6.0 * wm, 1.25],
     '#0f172a',
-    '#020617',
+    '#1e293b',
     '#020617'
   );
+  // Subtle floor edge aerodynamic winglet accents (F1 & F2)
+  if (!isF3) {
+    drawLine3D([-9.5 * lm, -6.45 * wm, 1.32], [5.8 * lm, -6.55 * wm, 1.32], spec.accent, 0.85);
+    drawLine3D([-9.5 * lm, 6.45 * wm, 1.32], [5.8 * lm, 6.55 * wm, 1.32], spec.accent, 0.85);
+  }
+  // Rear diffuser vertical strakes
+  drawLine3D([-14.3 * lm, -3.2 * wm, 0.6], [-14.3 * lm, -3.2 * wm, 1.85], '#334155', 0.85);
+  drawLine3D([-14.3 * lm, 0, 0.6], [-14.3 * lm, 0, 1.9], '#334155', 0.85);
+  drawLine3D([-14.3 * lm, 3.2 * wm, 0.6], [-14.3 * lm, 3.2 * wm, 1.85], '#334155', 0.85);
 
   // 3. Rodas ordenadas por profundidade isométrica
   const wheels = [
-    { x: 10.8 * lm, y: -6.8 * wm, r: 3.4 * wm, w: 2.9 * wm },
-    { x: 10.8 * lm, y: 6.8 * wm, r: 3.4 * wm, w: 2.9 * wm },
-    { x: -10.5 * lm, y: -7.1 * wm, r: 3.9 * wm, w: 3.5 * wm },
-    { x: -10.5 * lm, y: 7.1 * wm, r: 3.9 * wm, w: 3.5 * wm },
+    { x: 10.9 * lm, y: -6.9 * wm, r: 3.45 * wm, w: 2.95 * wm },
+    { x: 10.9 * lm, y: 6.9 * wm, r: 3.45 * wm, w: 2.95 * wm },
+    { x: -10.5 * lm, y: -7.1 * wm, r: 3.95 * wm, w: 3.55 * wm },
+    { x: -10.5 * lm, y: 7.1 * wm, r: 3.95 * wm, w: 3.55 * wm },
   ];
   wheels.sort((a, b) => {
     const da = a.x * cosY - a.y * sinY + (a.x * sinY + a.y * cosY);
@@ -2153,293 +2599,474 @@ function renderIsoVehicleSprite(
     return da - db;
   });
 
-  // 2 rodas traseiras na profundidade
-  drawWheel(wheels[0].x, wheels[0].y, wheels[0].r, wheels[0].w);
-  drawWheel(wheels[1].x, wheels[1].y, wheels[1].r, wheels[1].w);
+  // 2 rodas traseiras (mais distantes na profundidade)
+  drawWheel(wheels[0].x, wheels[0].y, wheels[0].r, wheels[0].w, isF1);
+  drawWheel(wheels[1].x, wheels[1].y, wheels[1].r, wheels[1].w, isF1);
 
-  // 4. Braços de suspensão visíveis (Wishbones)
-  targetCtx.strokeStyle = '#334155';
-  targetCtx.lineWidth = 1.35;
-  const susPairs: [[number, number, number], [number, number, number]][] = [
-    [
-      [10.5 * lm, -6.2 * wm, 2.0],
-      [9.5 * lm, -2.0 * wm, 2.5],
-    ],
-    [
-      [10.5 * lm, 6.2 * wm, 2.0],
-      [9.5 * lm, 2.0 * wm, 2.5],
-    ],
-    [
-      [-10.2 * lm, -6.5 * wm, 2.2],
-      [-9.2 * lm, -2.5 * wm, 2.6],
-    ],
-    [
-      [-10.2 * lm, 6.5 * wm, 2.2],
-      [-9.2 * lm, 2.5 * wm, 2.6],
-    ],
+  // 4. Suspensão Double-Wishbone em carbono (braços em V superior e inferior)
+  const wishbones: [[number, number, number], [number, number, number]][] = [
+    // Front Left V-wishbone
+    [[10.9 * lm, -6.1 * wm, 2.5], [12.1 * lm, -1.6 * wm, 2.7]],
+    [[10.9 * lm, -6.1 * wm, 2.5], [8.3 * lm, -2.0 * wm, 2.9]],
+    [[10.9 * lm, -6.0 * wm, 1.5], [9.2 * lm, -1.8 * wm, 1.6]],
+    // Front Right V-wishbone
+    [[10.9 * lm, 6.1 * wm, 2.5], [12.1 * lm, 1.6 * wm, 2.7]],
+    [[10.9 * lm, 6.1 * wm, 2.5], [8.3 * lm, 2.0 * wm, 2.9]],
+    [[10.9 * lm, 6.0 * wm, 1.5], [9.2 * lm, 1.8 * wm, 1.6]],
+    // Rear Left V-wishbone
+    [[-10.4 * lm, -6.3 * wm, 2.5], [-8.4 * lm, -2.1 * wm, 2.9]],
+    [[-10.4 * lm, -6.3 * wm, 2.5], [-12.0 * lm, -1.8 * wm, 2.5]],
+    // Rear Right V-wishbone
+    [[-10.4 * lm, 6.3 * wm, 2.5], [-8.4 * lm, 2.1 * wm, 2.9]],
+    [[-10.4 * lm, 6.3 * wm, 2.5], [-12.0 * lm, 1.8 * wm, 2.5]],
   ];
-  for (const pair of susPairs) {
-    const a = proj(pair[0][0], pair[0][1], pair[0][2]);
-    const b = proj(pair[1][0], pair[1][1], pair[1][2]);
-    targetCtx.beginPath();
-    targetCtx.moveTo(a.x, a.y);
-    targetCtx.lineTo(b.x, b.y);
-    targetCtx.stroke();
+  for (const [pa, pb] of wishbones) {
+    drawLine3D(pa, pb, '#334155', 0.95);
   }
 
-  // 5. Asa Dianteira específica por categoria
+  // 5. Asa Dianteira Multi-Flap esculpida por categoria
   if (isF3) {
-    // F3: Asa dianteira reta mais estreita com endplates quadrados
-    drawBox(11.6, 15.2, -6.8, 6.8, 0.8, 1.8, '#1e293b', pDark, sDark, '#020617');
+    drawTaperedPrism(
+      [11.7, -6.8, 0.75],
+      [15.4, -6.4, 0.75],
+      [15.4, 6.4, 0.75],
+      [11.7, 6.8, 0.75],
+      [11.9, -6.6, 1.75],
+      [15.1, -6.2, 1.45],
+      [15.1, 6.2, 1.45],
+      [11.9, 6.6, 1.75],
+      '#1e293b',
+      '#334155',
+      '#020617'
+    );
     drawPoly(
       [
-        [12.2, -6.4, 1.95],
-        [14.6, -6.4, 1.95],
-        [14.6, 6.4, 1.95],
-        [12.2, 6.4, 1.95],
+        [12.1, -6.3, 1.85],
+        [14.3, -6.1, 1.65],
+        [14.3, 6.1, 1.65],
+        [12.1, 6.3, 1.85],
       ],
       spec.primary,
       '#0f172a',
-      0.6
+      0.55
     );
-    drawBox(11.4, 15.4, -7.1, -6.5, 0.9, 2.8, spec.primary, pDark, pLight, '#020617');
-    drawBox(11.4, 15.4, 6.5, 7.1, 0.9, 2.8, spec.primary, pDark, pLight, '#020617');
+    drawBox(11.4, 15.5, -7.15, -6.5, 0.85, 2.95, spec.primary, pDark, pLight, '#020617');
+    drawBox(11.4, 15.5, 6.5, 7.15, 0.85, 2.95, spec.primary, pDark, pLight, '#020617');
   } else if (isF2) {
-    // F2: Asa dianteira enflechada estilo Dallara F2
-    drawBox(12.6, 16.4, -7.4, 7.4, 0.8, 1.9, spec.secondary, pDark, sDark, '#020617');
+    drawTaperedPrism(
+      [12.5, -7.4, 0.75],
+      [16.8, -6.8, 0.75],
+      [16.8, 6.8, 0.75],
+      [12.5, 7.4, 0.75],
+      [12.7, -7.2, 1.85],
+      [16.5, -6.5, 1.4],
+      [16.5, 6.5, 1.4],
+      [12.7, 7.2, 1.85],
+      spec.secondary,
+      sLight,
+      '#020617'
+    );
     drawPoly(
       [
-        [13.4, -7.0, 2.05],
-        [16.8, 0, 1.95],
-        [13.4, 7.0, 2.05],
-        [12.8, 6.8, 2.05],
-        [12.8, -6.8, 2.05],
+        [13.1, -6.9, 1.95],
+        [16.8, 0, 1.55],
+        [13.1, 6.9, 1.95],
+        [12.6, 6.7, 1.95],
+        [12.6, -6.7, 1.95],
+      ],
+      spec.primary,
+      '#0f172a',
+      0.58
+    );
+    drawLine3D([13.9, -6.3, 1.82], [16.0, 0, 1.58], '#020617', 0.55);
+    drawLine3D([13.9, 6.3, 1.82], [16.0, 0, 1.58], '#020617', 0.55);
+    drawBox(12.4, 16.6, -7.75, -7.05, 0.85, 3.15, spec.accent, pDark, pLight, '#020617');
+    drawBox(12.4, 16.6, 7.05, 7.75, 0.85, 3.15, spec.accent, pDark, pLight, '#020617');
+  } else {
+    // F1: Swept multi-element front wing with sculpted curved endplates & color flaps
+    drawTaperedPrism(
+      [13.2, -7.9, 0.75],
+      [17.8, -7.1, 0.75],
+      [17.8, 7.1, 0.75],
+      [13.2, 7.9, 0.75],
+      [13.5, -7.6, 1.9],
+      [17.4, -6.8, 1.4],
+      [17.4, 6.8, 1.4],
+      [13.5, 7.6, 1.9],
+      spec.secondary,
+      sLight,
+      '#020617'
+    );
+    // Swept upper flap + dark carbon flap slot line
+    drawPoly(
+      [
+        [13.8, -7.3, 2.0],
+        [16.3, -6.8, 1.7],
+        [17.2, 0, 1.55],
+        [16.3, 6.8, 1.7],
+        [13.8, 7.3, 2.0],
+      ],
+      spec.accent,
+      '#0f172a',
+      0.55
+    );
+    drawLine3D([14.9, -6.9, 1.88], [16.5, 0, 1.64], '#0f172a', 0.55);
+    drawLine3D([14.9, 6.9, 1.88], [16.5, 0, 1.64], '#0f172a', 0.55);
+    // Curved sculpted front wing endplates
+    drawTaperedPrism(
+      [13.0, -8.25, 0.8],
+      [17.7, -7.6, 0.8],
+      [17.7, -7.05, 0.8],
+      [13.0, -7.5, 0.8],
+      [13.2, -8.05, 3.25],
+      [16.7, -7.45, 2.45],
+      [16.7, -7.05, 2.45],
+      [13.2, -7.5, 3.25],
+      spec.primary,
+      pGloss,
+      '#020617'
+    );
+    drawTaperedPrism(
+      [13.0, 7.5, 0.8],
+      [17.7, 7.05, 0.8],
+      [17.7, 7.6, 0.8],
+      [13.0, 8.25, 0.8],
+      [13.2, 7.5, 3.25],
+      [16.7, 7.05, 2.45],
+      [16.7, 7.45, 2.45],
+      [13.2, 8.05, 3.25],
+      spec.primary,
+      pGloss,
+      '#020617'
+    );
+  }
+
+  // 6. Sidepods esculpidos com undercut & cintura "Coke-Bottle" + entradas de ar + guelras
+  // Sidepod Esquerdo
+  drawTaperedPrism(
+    [-8.6 * lm, -4.4 * wm, 1.35],
+    [5.4 * lm, -6.0 * wm, 1.35],
+    [5.4 * lm, -2.1 * wm, 1.35],
+    [-8.6 * lm, -1.8 * wm, 1.35],
+    [-8.2 * lm, -3.9 * wm, 4.1],
+    [4.9 * lm, -5.8 * wm, 4.35],
+    [4.9 * lm, -2.2 * wm, 4.45],
+    [-8.2 * lm, -1.9 * wm, 4.1],
+    spec.primary,
+    pLight,
+    '#0f172a'
+  );
+  // Sidepod Direito
+  drawTaperedPrism(
+    [-8.6 * lm, 1.8 * wm, 1.35],
+    [5.4 * lm, 2.1 * wm, 1.35],
+    [5.4 * lm, 6.0 * wm, 1.35],
+    [-8.6 * lm, 4.4 * wm, 1.35],
+    [-8.2 * lm, 1.9 * wm, 4.1],
+    [4.9 * lm, 2.2 * wm, 4.45],
+    [4.9 * lm, 5.8 * wm, 4.35],
+    [-8.2 * lm, 3.9 * wm, 4.1],
+    spec.primary,
+    pLight,
+    '#0f172a'
+  );
+
+  // Dark recessed front sidepod radiator intake mouths
+  drawPoly(
+    [
+      [5.35 * lm, -5.6 * wm, 2.0],
+      [5.35 * lm, -2.5 * wm, 2.0],
+      [5.05 * lm, -2.5 * wm, 3.9],
+      [5.05 * lm, -5.5 * wm, 3.85],
+    ],
+    '#020617'
+  );
+  drawPoly(
+    [
+      [5.35 * lm, 2.5 * wm, 2.0],
+      [5.35 * lm, 5.6 * wm, 2.0],
+      [5.05 * lm, 5.5 * wm, 3.85],
+      [5.05 * lm, 2.5 * wm, 3.9],
+    ],
+    '#020617'
+  );
+
+  // Sidepod racing livery chevron stripes + cooling gill louvers
+  drawPoly(
+    [
+      [-7.2 * lm, -4.1 * wm, 4.18],
+      [4.2 * lm, -5.5 * wm, 4.42],
+      [4.2 * lm, -4.2 * wm, 4.45],
+      [-7.2 * lm, -3.1 * wm, 4.18],
+    ],
+    spec.accent
+  );
+  drawPoly(
+    [
+      [-7.2 * lm, 3.1 * wm, 4.18],
+      [4.2 * lm, 4.2 * wm, 4.45],
+      [4.2 * lm, 5.5 * wm, 4.42],
+      [-7.2 * lm, 4.1 * wm, 4.18],
+    ],
+    spec.accent
+  );
+  // Top cooling louver slits on sidepods
+  for (let g = 0; g < 3; g++) {
+    const gx = (-1.8 - g * 1.6) * lm;
+    drawLine3D([gx, -3.8 * wm, 4.32], [gx + 0.5 * lm, -2.7 * wm, 4.35], '#0f172a', 0.6);
+    drawLine3D([gx, 3.8 * wm, 4.32], [gx + 0.5 * lm, 2.7 * wm, 4.35], '#0f172a', 0.6);
+  }
+
+  // Tomada de ar lateral exclusiva do F3
+  if (isF3) {
+    drawBox(-4.6, 0.4, -5.5, -3.4, 4.15, 5.75, '#1e293b', '#0f172a', '#020617', '#020617');
+    drawPoly(
+      [
+        [0.45, -5.3, 4.3],
+        [0.45, -3.6, 4.3],
+        [0.45, -3.6, 5.55],
+        [0.45, -5.3, 5.55],
+      ],
+      '#020617'
+    );
+  }
+
+  // 7. Monocoque central, cobertura de motor afunilada e bico aerodinâmico esculpido
+  drawTaperedPrism(
+    [-12.4 * lm, -1.7 * wm, 1.45],
+    [7.4 * lm, -2.45 * wm, 1.45],
+    [7.4 * lm, 2.45 * wm, 1.45],
+    [-12.4 * lm, 1.7 * wm, 1.45],
+    [-12.0 * lm, -1.35 * wm, 4.6],
+    [7.2 * lm, -2.35 * wm, 5.05],
+    [7.2 * lm, 2.35 * wm, 5.05],
+    [-12.0 * lm, 1.35 * wm, 4.6],
+    spec.primary,
+    pLight,
+    '#0f172a'
+  );
+
+  // Tapered sloped nosecone from bulkhead to front wing tip
+  drawTaperedPrism(
+    [7.2 * lm, -2.35 * wm, 1.5],
+    [16.8 * lm, -0.88 * wm, 1.55],
+    [16.8 * lm, 0.88 * wm, 1.55],
+    [7.2 * lm, 2.35 * wm, 1.5],
+    [7.2 * lm, -2.2 * wm, 5.0],
+    [16.6 * lm, -0.78 * wm, 2.35],
+    [16.6 * lm, 0.78 * wm, 2.35],
+    [7.2 * lm, 2.2 * wm, 5.0],
+    spec.primary,
+    pLight,
+    '#0f172a'
+  );
+
+  // Racing nose stripe (secondary color) + glossy metallic clearcoat sheen along nose ridge
+  drawPoly(
+    [
+      [7.4 * lm, -0.85 * wm, 5.02],
+      [16.0 * lm, -0.35 * wm, 2.48],
+      [16.0 * lm, 0.35 * wm, 2.48],
+      [7.4 * lm, 0.85 * wm, 5.02],
+    ],
+    spec.secondary
+  );
+  drawPoly(
+    [
+      [7.8 * lm, -0.32 * wm, 5.04],
+      [15.8 * lm, -0.14 * wm, 2.52],
+      [15.8 * lm, 0.14 * wm, 2.52],
+      [7.8 * lm, 0.32 * wm, 5.04],
+    ],
+    'rgba(255,255,255,0.42)'
+  );
+  // Tiny pitot tube sensor on nose
+  drawLine3D([11.4 * lm, 0, 3.95], [11.4 * lm, 0, 4.85], '#cbd5e1', 0.6);
+
+  // 8. Tomada de ar (Roll-Hoop Airbox) + Broadcast T-Cam + Barbatana dorsal (Shark Fin)
+  drawTaperedPrism(
+    [-9.8 * lm, -1.25 * wm, 4.65],
+    [-1.7 * lm, -1.35 * wm, 4.95],
+    [-1.7 * lm, 1.35 * wm, 4.95],
+    [-9.8 * lm, 1.25 * wm, 4.65],
+    [-9.4 * lm, -0.85 * wm, isF3 ? 6.05 : 6.65],
+    [-1.9 * lm, -1.15 * wm, isF3 ? 6.6 : 7.15],
+    [-1.9 * lm, 1.15 * wm, isF3 ? 6.6 : 7.15],
+    [-9.4 * lm, 0.85 * wm, isF3 ? 6.05 : 6.65],
+    spec.primary,
+    spec.secondary,
+    '#020617'
+  );
+  // Dark recessed overhead airbox intake mouth right behind driver's helmet
+  drawPoly(
+    [
+      [-1.72 * lm, -0.92 * wm, 5.45],
+      [-1.72 * lm, 0.92 * wm, 5.45],
+      [-1.85 * lm, 0.72 * wm, isF3 ? 6.45 : 6.95],
+      [-1.85 * lm, -0.72 * wm, isF3 ? 6.45 : 6.95],
+    ],
+    '#020617'
+  );
+  // Iconic FIA Broadcast T-Cam pod atop roll hoop
+  const tCamZ = isF3 ? 7.3 : 7.95;
+  drawLine3D([-2.4 * lm, 0, tCamZ - 0.85], [-2.4 * lm, 0, tCamZ], '#0f172a', 1.1);
+  drawLine3D([-2.4 * lm, -1.45 * wm, tCamZ], [-2.4 * lm, 1.45 * wm, tCamZ], '#0f172a', 1.35);
+  drawLine3D([-2.4 * lm, -1.3 * wm, tCamZ + 0.08], [-2.4 * lm, 1.3 * wm, tCamZ + 0.08], spec.accent, 0.65);
+
+  // Dorsal Shark Fin (F2 & F1)
+  if (!isF3) {
+    drawPoly(
+      [
+        [-11.9 * lm, 0, 4.65],
+        [-3.4 * lm, 0, 7.05],
+        [-11.7 * lm, 0, 6.55],
       ],
       spec.primary,
       '#0f172a',
       0.65
     );
-    drawBox(12.4, 16.5, -7.7, -7.0, 0.9, 3.0, spec.accent, pDark, pLight, '#020617');
-    drawBox(12.4, 16.5, 7.0, 7.7, 0.9, 3.0, spec.accent, pDark, pLight, '#020617');
-  } else {
-    // F1: Asa dianteira larga multi-flap + endplates esculpidos
-    drawBox(13.2, 17.6, -7.8, 7.8, 0.8, 1.9, spec.secondary, pDark, sDark, '#020617');
-    drawPoly(
-      [
-        [14.0, -7.2, 2.05],
-        [16.8, -7.2, 2.05],
-        [16.8, 7.2, 2.05],
-        [14.0, 7.2, 2.05],
-      ],
-      spec.accent,
-      '#0f172a',
-      0.6
-    );
-    drawBox(13.0, 17.8, -8.1, -7.4, 0.9, 3.0, spec.primary, pDark, pLight, '#020617');
-    drawBox(13.0, 17.8, 7.4, 8.1, 0.9, 3.0, spec.primary, pDark, pLight, '#020617');
+    drawLine3D([-11.7 * lm, 0, 6.55], [-3.4 * lm, 0, 7.05], spec.accent, 0.85);
   }
 
-  // 6. Sidepods esculpidos + detalhe lateral
-  drawBox(
-    -7.8 * lm,
-    5.2 * lm,
-    -5.8 * wm,
-    -2.1 * wm,
-    1.4,
-    4.2,
-    spec.primary,
-    pDark,
-    pLight,
-    '#0f172a'
-  );
-  drawBox(
-    -7.8 * lm,
-    5.2 * lm,
-    2.1 * wm,
-    5.8 * wm,
-    1.4,
-    4.2,
-    spec.primary,
-    pLight,
-    pDark,
-    '#0f172a'
-  );
+  // 9. Cockpit profundo, Ombros do piloto, Volante, Capacete 3D com Viseira e Halo Titânio
   drawPoly(
     [
-      [-6.8 * lm, -5.6 * wm, 4.28],
-      [4.4 * lm, -5.6 * wm, 4.28],
-      [4.4 * lm, -4.4 * wm, 4.28],
-      [-6.8 * lm, -4.4 * wm, 4.28],
+      [-1.8 * lm, -1.75 * wm, 5.05],
+      [3.8 * lm, -1.45 * wm, 5.05],
+      [3.8 * lm, 1.45 * wm, 5.05],
+      [-1.8 * lm, 1.75 * wm, 5.05],
     ],
-    spec.accent
+    '#060a14',
+    '#1e293b',
+    0.6
   );
+  // Driver race-suit shoulders inside cockpit
   drawPoly(
     [
-      [-6.8 * lm, 4.4 * wm, 4.28],
-      [4.4 * lm, 4.4 * wm, 4.28],
-      [4.4 * lm, 5.6 * wm, 4.28],
-      [-6.8 * lm, 5.6 * wm, 4.28],
+      [-1.2 * lm, -1.35 * wm, 5.15],
+      [1.4 * lm, -1.2 * wm, 5.15],
+      [1.4 * lm, 1.2 * wm, 5.15],
+      [-1.2 * lm, 1.35 * wm, 5.15],
     ],
-    spec.accent
+    pDark
   );
+  // Carbon steering wheel top rim visible ahead of helmet
+  drawLine3D([2.8 * lm, -0.85 * wm, 5.35], [2.8 * lm, 0.85 * wm, 5.35], '#1e293b', 1.25);
 
-  // Tomada de ar lateral exclusiva do F3
-  if (isF3) {
-    drawBox(-4.5, 0.2, -5.4, -3.4, 4.2, 5.6, '#1e293b', '#0f172a', '#020617', '#020617');
-  }
+  // Detailed 3D Helmet with forward-facing visor & specular crown glint
+  drawDetailedHelmet(0.55 * lm, 0, 5.85, 3.25);
 
-  // 7. Monocoque central, bico afunilado e cobertura do motor
-  drawBox(
-    -11.8 * lm,
-    7.5 * lm,
-    -2.5 * wm,
-    2.5 * wm,
-    1.5,
-    4.9,
-    pLight,
-    spec.primary,
-    pDark,
-    '#0f172a'
-  );
-  drawPoly(
-    [
-      [7.2 * lm, -2.4 * wm, 4.6],
-      [16.4 * lm, -1.0 * wm, 2.4],
-      [16.4 * lm, 1.0 * wm, 2.4],
-      [7.2 * lm, 2.4 * wm, 4.6],
-    ],
-    pLight,
-    '#0f172a',
-    0.9
-  );
-  drawPoly(
-    [
-      [8.0 * lm, -0.45 * wm, 4.55],
-      [15.5 * lm, -0.25 * wm, 2.6],
-      [15.5 * lm, 0.25 * wm, 2.6],
-      [8.0 * lm, 0.45 * wm, 4.55],
-    ],
-    'rgba(255,255,255,0.34)'
-  );
+  // Sculpted Titanium Halo (front central nose pillar + curved lateral hoop + highlight)
+  const hFrontBase = proj(4.3 * lm, 0, 5.05);
+  const hFrontTop = proj(4.15 * lm, 0, 6.25);
+  const hLeft = proj(-1.4 * lm, -1.85 * wm, 5.75);
+  const hRight = proj(-1.4 * lm, 1.85 * wm, 5.75);
+  const haloColor = isF3 ? '#cbd5e1' : '#111827';
+  const haloHi = isF3 ? '#ffffff' : '#64748b';
 
-  // 8. Tomada de ar (Airbox) + Barbatana dorsal (Shark Fin em F2 e F1)
-  drawBox(
-    -9.5 * lm,
-    -1.8 * lm,
-    -1.3 * wm,
-    1.3 * wm,
-    4.9,
-    isF3 ? 6.4 : 6.9,
-    spec.secondary,
-    spec.primary,
-    pDark,
-    '#020617'
-  );
-  if (!isF3) {
-    drawPoly(
-      [
-        [-11.6 * lm, 0, 4.8],
-        [-3.2 * lm, 0, 6.9],
-        [-11.4 * lm, 0, 6.6],
-      ],
-      spec.accent,
-      '#0f172a',
-      0.8
-    );
-  }
-
-  // 9. Cockpit, Capacete do piloto com brilho e Halo
-  drawPoly(
-    [
-      [-1.8 * lm, -1.7 * wm, 4.95],
-      [3.6 * lm, -1.4 * wm, 4.95],
-      [3.6 * lm, 1.4 * wm, 4.95],
-      [-1.8 * lm, 1.7 * wm, 4.95],
-    ],
-    '#0f172a'
-  );
-  const helm = proj(0.6 * lm, 0, 5.7);
+  targetCtx.lineCap = 'round';
+  targetCtx.strokeStyle = haloColor;
+  targetCtx.lineWidth = 1.75 * resScale;
   targetCtx.beginPath();
-  targetCtx.arc(helm.x, helm.y, 3.2, 0, Math.PI * 2);
-  targetCtx.fillStyle = spec.helmet;
-  targetCtx.fill();
-  targetCtx.strokeStyle = '#020617';
-  targetCtx.lineWidth = 1.0;
+  targetCtx.moveTo(hFrontBase.x, hFrontBase.y);
+  targetCtx.lineTo(hFrontTop.x, hFrontTop.y);
   targetCtx.stroke();
-  targetCtx.beginPath();
-  targetCtx.arc(helm.x - 0.8, helm.y - 0.9, 1.05, 0, Math.PI * 2);
-  targetCtx.fillStyle = 'rgba(255,255,255,0.6)';
-  targetCtx.fill();
 
-  const hFront = proj(4.2 * lm, 0, 5.4);
-  const hLeft = proj(-1.2 * lm, -1.8 * wm, 5.5);
-  const hRight = proj(-1.2 * lm, 1.8 * wm, 5.5);
-  targetCtx.strokeStyle = isF3 ? '#cbd5e1' : '#111827';
-  targetCtx.lineWidth = 1.8;
   targetCtx.beginPath();
   targetCtx.moveTo(hLeft.x, hLeft.y);
-  targetCtx.quadraticCurveTo(hFront.x, hFront.y - 1.5, hRight.x, hRight.y);
+  targetCtx.quadraticCurveTo(hFrontTop.x, hFrontTop.y - 0.6 * resScale, hRight.x, hRight.y);
   targetCtx.stroke();
 
-  // Espelhos retrovisores (F2 e F1)
+  // Metallic top highlight along Halo
+  targetCtx.strokeStyle = haloHi;
+  targetCtx.lineWidth = 0.55 * resScale;
+  targetCtx.beginPath();
+  targetCtx.moveTo(hLeft.x, hLeft.y - 0.4 * resScale);
+  targetCtx.quadraticCurveTo(hFrontTop.x, hFrontTop.y - 1.0 * resScale, hRight.x, hRight.y - 0.4 * resScale);
+  targetCtx.stroke();
+
+  // Espelhos retrovisores aerodinâmicos com haste (F2 & F1)
   if (!isF3) {
-    drawBox(3.5 * lm, 4.6 * lm, -4.4 * wm, -3.2 * wm, 4.2, 4.8, spec.accent, pDark, pDark, '#020617');
-    drawBox(3.5 * lm, 4.6 * lm, 3.2 * wm, 4.4 * wm, 4.2, 4.8, spec.accent, pDark, pDark, '#020617');
+    drawLine3D([3.8 * lm, -2.2 * wm, 4.7], [4.0 * lm, -3.5 * wm, 4.65], '#0f172a', 0.8);
+    drawLine3D([3.8 * lm, 2.2 * wm, 4.7], [4.0 * lm, 3.5 * wm, 4.65], '#0f172a', 0.8);
+    drawBox(3.4 * lm, 4.6 * lm, -4.5 * wm, -3.3 * wm, 4.3, 5.0, spec.accent, pDark, pDeep, '#020617');
+    drawBox(3.4 * lm, 4.6 * lm, 3.3 * wm, 4.5 * wm, 4.3, 5.0, spec.accent, pDark, pDeep, '#020617');
   }
 
-  // 10. Asa traseira com endplates
-  const rwW = isF3 ? 5.0 : isF2 ? 5.6 : 5.8;
+  // 10. Asa Traseira Multi-Elemento + Swan-Neck DRS Pylon + Luz LED FIA Traseira
+  const rwW = isF3 ? 5.0 : isF2 ? 5.65 : 5.95;
+  // Swan-neck central DRS mounting pylon
+  drawLine3D([-12.4 * lm, 0, 3.2], [-14.2 * lm, 0, 6.2], '#0f172a', 1.45);
+  // Rear crash structure & FIA Red LED Rain/ERS Taillight
+  drawBox(-14.8 * lm, -12.2 * lm, -0.95 * wm, 0.95 * wm, 1.8, 3.4, '#1e293b', '#0f172a', '#020617', '#020617');
+  drawPoly(
+    [
+      [-14.85 * lm, -0.45 * wm, 2.1],
+      [-14.85 * lm, 0.45 * wm, 2.1],
+      [-14.85 * lm, 0.45 * wm, 3.15],
+      [-14.85 * lm, -0.45 * wm, 3.15],
+    ],
+    '#ef4444'
+  );
+
+  // Main rear wing plane + DRS upper flap with clean slot gap
   drawBox(
     -16.2 * lm,
-    -12.6 * lm,
+    -12.9 * lm,
     -rwW,
     rwW,
-    5.4,
-    6.7,
+    5.45,
+    6.45,
     isF2 ? spec.primary : spec.secondary,
     pDark,
     sDark,
     '#020617'
   );
-  drawPoly(
-    [
-      [-15.8 * lm, -(rwW - 0.5), 6.8],
-      [-13.4 * lm, -(rwW - 0.5), 6.8],
-      [-13.4 * lm, rwW - 0.5, 6.8],
-      [-15.8 * lm, rwW - 0.5, 6.8],
-    ],
+  // DRS upper flap with accent sponsor stripe
+  drawTaperedPrism(
+    [-16.4 * lm, -(rwW - 0.25), 6.55],
+    [-13.9 * lm, -(rwW - 0.25), 6.35],
+    [-13.9 * lm, rwW - 0.25, 6.35],
+    [-16.4 * lm, rwW - 0.25, 6.55],
+    [-16.5 * lm, -(rwW - 0.25), 7.25],
+    [-14.2 * lm, -(rwW - 0.25), 6.95],
+    [-14.2 * lm, rwW - 0.25, 6.95],
+    [-16.5 * lm, rwW - 0.25, 7.25],
     spec.accent,
-    '#020617',
-    0.65
-  );
-  drawBox(
-    -16.4 * lm,
-    -12.4 * lm,
-    -(rwW + 0.3),
-    -(rwW - 0.4),
-    2.2,
-    6.9,
-    spec.primary,
-    pDark,
-    pLight,
+    spec.accent,
     '#020617'
   );
-  drawBox(
-    -16.4 * lm,
-    -12.4 * lm,
-    rwW - 0.4,
-    rwW + 0.3,
-    2.2,
-    6.9,
+  // Contoured Rear Wing Endplates
+  drawTaperedPrism(
+    [-16.6 * lm, -(rwW + 0.35), 2.1],
+    [-12.6 * lm, -(rwW + 0.35), 2.3],
+    [-12.6 * lm, -(rwW - 0.38), 2.3],
+    [-16.6 * lm, -(rwW - 0.38), 2.1],
+    [-16.7 * lm, -(rwW + 0.3), 7.35],
+    [-13.1 * lm, -(rwW + 0.3), 7.15],
+    [-13.1 * lm, -(rwW - 0.35), 7.15],
+    [-16.7 * lm, -(rwW - 0.35), 7.35],
     spec.primary,
-    pDark,
-    pLight,
+    pGloss,
+    '#020617'
+  );
+  drawTaperedPrism(
+    [-16.6 * lm, rwW - 0.38, 2.1],
+    [-12.6 * lm, rwW - 0.38, 2.3],
+    [-12.6 * lm, rwW + 0.35, 2.3],
+    [-16.6 * lm, rwW + 0.35, 2.1],
+    [-16.7 * lm, rwW - 0.35, 7.35],
+    [-13.1 * lm, rwW - 0.35, 7.15],
+    [-13.1 * lm, rwW + 0.3, 7.15],
+    [-16.7 * lm, rwW + 0.3, 7.35],
+    spec.primary,
+    pGloss,
     '#020617'
   );
 
-  // 11. Rodas da frente (mais próximas da câmera)
-  drawWheel(wheels[2].x, wheels[2].y, wheels[2].r, wheels[2].w);
-  drawWheel(wheels[3].x, wheels[3].y, wheels[3].r, wheels[3].w);
+  // 11. Rodas da frente (mais próximas da câmera na profundidade)
+  drawWheel(wheels[2].x, wheels[2].y, wheels[2].r, wheels[2].w, isF1);
+  drawWheel(wheels[3].x, wheels[3].y, wheels[3].r, wheels[3].w, isF1);
 }
 
 function getLazySpriteFrame(spec: CarSpriteSpec, frameIdx: number): HTMLCanvasElement {
@@ -5041,6 +5668,29 @@ export const IsometricRaceCanvas = React.memo(
             drawSize
           );
           if (car.dnf) ctx.globalAlpha = 1;
+
+          // Live FIA Rear LED Rain / Braking / ERS Harvest Pulse on Formula Cars
+          if (!car.dnf && !item.isSafetyCar && activeCategory !== 'kart') {
+            const isRainBlink =
+              isWet &&
+              Math.floor(meta.raceTime * 6 + car.pos) % 2 === 0;
+            if (car.braking > 0.32 || isRainBlink) {
+              const tailPos = toScreen(
+                car.wx - Math.cos(car.yaw) * 10.5,
+                car.wy - Math.sin(car.yaw) * 10.5,
+                2.5
+              );
+              const ledR = Math.max(1.4, 2.1 * zoom);
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
+              ctx.beginPath();
+              ctx.arc(tailPos.x, tailPos.y - jackLiftPx, ledR * 2.1, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ff3b3b';
+              ctx.beginPath();
+              ctx.arc(tailPos.x, tailPos.y - jackLiftPx, ledR * 0.85, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
 
           // Standardized Pit Crew Tire-Change Animation when the car is stopped in its team pit box
           if (isStoppedInBox && !car.dnf) {

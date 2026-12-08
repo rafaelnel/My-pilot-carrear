@@ -10,6 +10,16 @@ export type TrackFlagState = 'green' | 'yellow' | 'sc';
 
 export type TireTempState = 'cold' | 'optimal' | 'hot';
 
+export type HelmetPattern =
+  | 'classic'
+  | 'stripes'
+  | 'chevron'
+  | 'geometric'
+  | 'checkered'
+  | 'lightning'
+  | 'split'
+  | 'apex';
+
 export interface DriverAttributes {
   speed: number;
   technique: number;
@@ -153,6 +163,9 @@ export interface TeamContractDriver {
   age: number;
   helmetColor: string;
   helmetSecondaryColor: string;
+  helmetPattern?: HelmetPattern;
+  helmetAccentColor?: string;
+  helmetVisorColor?: string;
   attributes: DriverAttributes;
   potential: number;
   xpProgress: number; // 0..100; at 100, driver gains attribute points
@@ -201,6 +214,9 @@ export interface Driver {
   nationality: string;
   helmetColor: string;
   helmetSecondaryColor?: string;
+  helmetPattern?: HelmetPattern;
+  helmetAccentColor?: string;
+  helmetVisorColor?: string;
   category: MotorsportCategory;
   teamId: string;
   attributes: DriverAttributes;

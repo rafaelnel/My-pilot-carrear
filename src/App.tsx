@@ -12,7 +12,7 @@ import {
   Driver, Track, DriverStanding, ConstructorStanding, RaceEvent, 
   QualifyingResult, MotorsportCategory, LiveRaceCar, RivalDriver, TireCompound, SeasonHistoryEntry,
   WeatherCondition, SponsorContract, CareerMilestone, SeasonAutosave, GameSettings, RaceMode, TrackFlagState, TireTempState,
-  TeamContractDriver, TeamDepartments, CustomTeamCareerData, DriverAttributes, Team, AttributePreference
+  TeamContractDriver, TeamDepartments, CustomTeamCareerData, DriverAttributes, Team, AttributePreference, HelmetPattern
 } from './types';
 import {
   TEAMS, TRACKS, REAL_F1_DRIVERS, REAL_F2_DRIVERS, REAL_F3_DRIVERS, KART_RIVAL_DRIVERS, SPONSOR_CONTRACTS, CAREER_MILESTONES, CATEGORY_RULES,
@@ -41,6 +41,15 @@ import { PreLaunchScreen } from './components/PreLaunchScreen';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { WeatherRadar, buildRaceWeatherForecast, getEffectiveRaceLaps } from './components/WeatherRadar';
 import { DriverEvolutionChart } from './components/DriverEvolutionChart';
+import {
+  ChampionshipCeremonyModal,
+  type ChampionshipCeremonyData,
+} from './components/ChampionshipCeremonyModal';
+import {
+  HelmetEditorModal,
+  HELMET_PATTERN_OPTIONS,
+  type HelmetDesignState,
+} from './components/HelmetEditor';
 import { startLineAudio } from './utils/startLineAudio';
 import {
   SLOTS_CACHE_KEY,
@@ -141,6 +150,10 @@ export default function App() {
   const [creationCareerMode, setCreationCareerMode] = useState<'driver' | 'team'>('driver');
   const [newHelmetPrimary, setNewHelmetPrimary] = useState<string>('#e10600');
   const [newHelmetSecondary, setNewHelmetSecondary] = useState<string>('#1e3a8a');
+  const [newHelmetAccent, setNewHelmetAccent] = useState<string>('#ffffff');
+  const [newHelmetVisor, setNewHelmetVisor] = useState<string>('#38bdf8');
+  const [newHelmetPattern, setNewHelmetPattern] = useState<HelmetPattern>('classic');
+  const [helmetEditorTarget, setHelmetEditorTarget] = useState<'none' | 'create' | 'garage'>('none');
   const [newDriverTeamId, setNewDriverTeamId] = useState<string>('kart_birel');
   const [isChoosingTeamModalOpen, setIsChoosingTeamModalOpen] = useState<boolean>(false);
   const [driverTeamOfferIds, setDriverTeamOfferIds] = useState<string[]>([]);
@@ -235,7 +248,7 @@ export default function App() {
   const [newTeamDriver2Id, setNewTeamDriver2Id] = useState<string>('mkt_k2');
   const [newTeamContractYears, setNewTeamContractYears] = useState<1 | 2 | 3>(2);
 
-  const [gameState, setGameState] = useState<'title' | 'hub' | 'qualifying' | 'race' | 'result' | 'promotion' | 'season_failed'>('title');
+  const [gameState, setGameState] = useState<'title' | 'hub' | 'qualifying' | 'race' | 'result' | 'championship_ceremony' | 'promotion' | 'season_failed'>('title');
   const HUB_TAB_ORDER = ['garagem', 'treino', 'calendario', 'patrocinio', 'classificacao'] as const;
   type HubTab = typeof HUB_TAB_ORDER[number];
   const [activeTab, setActiveTab] = useState<HubTab>('garagem');
@@ -624,6 +637,7 @@ export default function App() {
   } | null>(null);
   const [highlightIndex, setHighlightIndex] = useState<number>(0);
   const [seasonEndRank, setSeasonEndRank] = useState<number>(1);
+  const [championshipCeremonyData, setChampionshipCeremonyData] = useState<ChampionshipCeremonyData | null>(null);
   const [isCareerPanelMinimized, setIsCareerPanelMinimized] = useState<boolean>(true);
   const playerGridPositionRef = useRef<number>(10);
 
@@ -1656,6 +1670,9 @@ export default function App() {
       nationality,
       helmetColor: newHelmetPrimary,
       helmetSecondaryColor: newHelmetSecondary,
+      helmetAccentColor: newHelmetAccent,
+      helmetVisorColor: newHelmetVisor,
+      helmetPattern: newHelmetPattern,
       category: 'kart',
       teamId: startingTeam.id,
       careerMode: 'driver',
@@ -3982,19 +3999,123 @@ export default function App() {
 
       setTrainingPoints(prev => prev + seasonGoalXp);
 
+      // Build official Championship Trophy Presentation payload (delivered to the season champion!)
+      const topDriver = sortedStandings[0];
+      const topConstructor = sortedConstructors[0];
+      const findTeamMeta = (tid?: string) =>
+        activeCatTeams.find(t => t.id === tid) || activeCatTeams[0];
+
+      const topConstructorTeam = findTeamMeta(topConstructor?.teamId);
+      const topDriverTeam = findTeamMeta(topDriver?.teamId);
+
+      // Resolve champion helmet & secondary colors
+      const resolveHelmetColor = (driverName?: string, teamId?: string) => {
+        if (!driverName) return '#facc15';
+        if (driverName === driver.name) return driver.helmetColor;
+        const hired = driver.customTeam?.hiredDrivers.find(h => h.name === driverName);
+        if (hired) return hired.helmetColor;
+        return findTeamMeta(teamId)?.color || '#facc15';
+      };
+
+      const teamModeChampLeadDriver =
+        sortedStandings.find(s => s.teamId === topConstructor?.teamId) || topDriver;
+
+      const championTeamMeta = isTeamMode ? topConstructorTeam : topDriverTeam;
+      const championIsPlayer = isTeamMode
+        ? topConstructor?.teamId === driver.teamId
+        : topDriver?.driverName === driver.name;
+      const championSecondary =
+        championIsPlayer && driver.customTeam
+          ? driver.customTeam.secondaryColor
+          : '#f8fafc';
+
+      const ceremonyPayload: ChampionshipCeremonyData = {
+        season: currentSeason,
+        category: driver.category,
+        isTeamMode,
+        isPromoted,
+        playerRank,
+        champion: isTeamMode
+          ? {
+              name: teamModeChampLeadDriver?.driverName || championTeamMeta.name,
+              teamName: championTeamMeta.name,
+              teamColor: championTeamMeta.color,
+              secondaryColor: championSecondary,
+              helmetColor: resolveHelmetColor(
+                teamModeChampLeadDriver?.driverName,
+                championTeamMeta.id
+              ),
+              points: topConstructor?.points || 0,
+              wins: topConstructor?.wins || 0,
+              podiums: sortedStandings
+                .filter(s => s.teamId === topConstructor?.teamId)
+                .reduce((acc, s) => acc + s.podiums, 0),
+              isPlayer: championIsPlayer,
+            }
+          : {
+              name: topDriver?.driverName || driver.name,
+              teamName: topDriverTeam.name,
+              teamColor: topDriverTeam.color,
+              secondaryColor: championSecondary,
+              helmetColor: resolveHelmetColor(topDriver?.driverName, topDriver?.teamId),
+              helmetSecondaryColor: championIsPlayer ? driver.helmetSecondaryColor : undefined,
+              helmetPattern: championIsPlayer ? driver.helmetPattern : undefined,
+              helmetAccentColor: championIsPlayer ? driver.helmetAccentColor : undefined,
+              helmetVisorColor: championIsPlayer ? driver.helmetVisorColor : undefined,
+              points: topDriver?.points || 0,
+              wins: topDriver?.wins || 0,
+              podiums: topDriver?.podiums || 0,
+              isPlayer: championIsPlayer,
+            },
+        constructorChampion: {
+          teamName: topConstructorTeam.name,
+          teamColor: topConstructorTeam.color,
+          points: topConstructor?.points || 0,
+          wins: topConstructor?.wins || 0,
+          isPlayerTeam: topConstructor?.teamId === driver.teamId,
+        },
+        podiumTop3: isTeamMode
+          ? sortedConstructors.slice(0, 3).map((cs, idx) => {
+              const tm = findTeamMeta(cs.teamId);
+              return {
+                position: idx + 1,
+                name: tm.name,
+                teamName: `${driver.category.toUpperCase()} Construtores`,
+                teamColor: tm.color,
+                points: cs.points,
+                wins: cs.wins,
+                isPlayer: cs.teamId === driver.teamId,
+              };
+            })
+          : sortedStandings.slice(0, 3).map((ds, idx) => {
+              const tm = findTeamMeta(ds.teamId);
+              return {
+                position: idx + 1,
+                name: ds.driverName,
+                teamName: tm.name,
+                teamColor: tm.color,
+                points: ds.points,
+                wins: ds.wins,
+                isPlayer: ds.driverName === driver.name,
+              };
+            }),
+      };
+
+      setChampionshipCeremonyData(ceremonyPayload);
+
       if (isPromoted) {
         const nextCat: MotorsportCategory =
           driver.category === 'kart' ? 'f3' : driver.category === 'f3' ? 'f2' : 'f1';
         setDriverTeamOfferIds(
           generateDriverTeamOffers(nextCat, playerRank, driver.teamId, true)
         );
-        setGameState('promotion');
       } else {
         setDriverTeamOfferIds(
           generateDriverTeamOffers(driver.category, playerRank, driver.teamId, false)
         );
-        setGameState('season_failed');
       }
+
+      setGameState('championship_ceremony');
     }
   };
 
@@ -4699,6 +4820,9 @@ export default function App() {
                               <HelmetVector 
                                 primaryColor={slot.helmetColor} 
                                 secondaryColor={slot.helmetSecondaryColor || '#1e3a8a'} 
+                                accentColor={slot.helmetAccentColor}
+                                visorColor={slot.helmetVisorColor}
+                                pattern={slot.helmetPattern}
                                 className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 drop-shadow-lg" 
                               />
                               <div className="min-w-0 flex-1">
@@ -4968,17 +5092,71 @@ export default function App() {
               <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1.5 space-y-3">
                 {creationCareerMode === 'driver' ? (
                   <div key="create-driver-fields" className="space-y-3">
-                    {/* Helmet Preview */}
-                    <div className="bg-[#070709] border border-white/5 rounded-2xl p-2.5 flex items-center justify-center gap-4">
-                      <HelmetVector 
-                        primaryColor={newHelmetPrimary} 
-                        secondaryColor={newHelmetSecondary} 
-                        className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" 
-                      />
-                      <div className="text-left">
-                        <span className="text-[10px] font-mono text-[#e6ff55] uppercase block font-bold">Prévia Oficial do Capacete</span>
-                        <span className="text-[11px] font-mono text-[#8e8e9c]">Escolha as cores abaixo para personalizar</span>
+                    {/* Helmet Preview Card -> Opens Dedicated Helmet Customization Modal */}
+                    <div
+                      onClick={() => setHelmetEditorTarget('create')}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setHelmetEditorTarget('create');
+                        }
+                      }}
+                      className="bg-[#070709] hover:bg-[#0d0e15] border border-white/10 hover:border-[#e6ff55]/60 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all group"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-16 h-16 rounded-2xl bg-[#12131c] border border-white/10 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                          <HelmetVector 
+                            primaryColor={newHelmetPrimary} 
+                            secondaryColor={newHelmetSecondary} 
+                            accentColor={newHelmetAccent}
+                            visorColor={newHelmetVisor}
+                            pattern={newHelmetPattern}
+                            className="w-14 h-14 shrink-0" 
+                          />
+                        </div>
+                        <div className="text-left min-w-0 space-y-1">
+                          <span className="text-[10px] font-mono text-[#e6ff55] uppercase block font-bold">
+                            Padrão: {HELMET_PATTERN_OPTIONS.find(p => p.id === newHelmetPattern)?.label || 'Clássico'}
+                          </span>
+                          <span className="text-xs font-mono text-slate-300 block">
+                            Personalize listras, formas geométricas, cores e viseira
+                          </span>
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            {[
+                              { label: 'Base', color: newHelmetPrimary },
+                              { label: 'Padrão', color: newHelmetSecondary },
+                              { label: 'Detalhe', color: newHelmetAccent },
+                              { label: 'Viseira', color: newHelmetVisor },
+                            ].map((sw) => (
+                              <span
+                                key={sw.label}
+                                title={`${sw.label}: ${sw.color}`}
+                                className="inline-flex items-center gap-1 text-[9px] font-mono text-[#9898aa]"
+                              >
+                                <span
+                                  className="w-3 h-3 rounded-full border border-white/25 inline-block"
+                                  style={{ backgroundColor: sw.color }}
+                                />
+                                <span>{sw.label}</span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHelmetEditorTarget('create');
+                        }}
+                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-[#e6ff55]/20 whitespace-nowrap"
+                      >
+                        <Palette className="w-4 h-4" />
+                        <span>Personalizar Capacete</span>
+                      </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -5005,33 +5183,6 @@ export default function App() {
                           <option value="Espanha 🇪🇸">Espanha 🇪🇸</option>
                           <option value="Alemanha 🇩🇪">Alemanha 🇩🇪</option>
                         </select>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1">Cor Principal</label>
-                        <label className="flex items-center gap-2 bg-[#070709] border border-white/10 hover:border-[#e6ff55] rounded-xl p-2 cursor-pointer">
-                          <input 
-                            type="color" 
-                            value={newHelmetPrimary}
-                            onChange={(e) => setNewHelmetPrimary(e.target.value)}
-                            className="w-8 h-7 bg-transparent cursor-pointer rounded" 
-                          />
-                          <span className="text-xs font-mono text-slate-300 uppercase">{newHelmetPrimary}</span>
-                        </label>
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-mono font-bold uppercase tracking-wider text-[#8e8e9c] mb-1">Faixas / Detalhes</label>
-                        <label className="flex items-center gap-2 bg-[#070709] border border-white/10 hover:border-[#e6ff55] rounded-xl p-2 cursor-pointer">
-                          <input 
-                            type="color" 
-                            value={newHelmetSecondary}
-                            onChange={(e) => setNewHelmetSecondary(e.target.value)}
-                            className="w-8 h-7 bg-transparent cursor-pointer rounded" 
-                          />
-                          <span className="text-xs font-mono text-slate-300 uppercase">{newHelmetSecondary}</span>
-                        </label>
                       </div>
                     </div>
 
@@ -5452,6 +5603,9 @@ export default function App() {
                     <HelmetVector 
                       primaryColor={driver.helmetColor} 
                       secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} 
+                      accentColor={driver.helmetAccentColor}
+                      visorColor={driver.helmetVisorColor}
+                      pattern={driver.helmetPattern}
                       className="w-9 h-9 shrink-0" 
                     />
                     <div className="min-w-0">
@@ -5607,7 +5761,7 @@ export default function App() {
               /* MINIMIZED CAREER SUMMARY BAR (COMPACT & BALANCED ON MOBILE + DESKTOP) */
               <div className="bg-[#14141c] border border-white/10 rounded-2xl px-2.5 sm:px-3.5 py-2 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 transition-all shrink-0 relative z-20">
                 <div className="flex items-center gap-2 min-w-0">
-                  <HelmetVector primaryColor={driver.helmetColor} secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
+                  <HelmetVector primaryColor={driver.helmetColor} secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} accentColor={driver.helmetAccentColor} visorColor={driver.helmetVisorColor} pattern={driver.helmetPattern} className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
                   <span className="text-[9px] sm:text-[10px] font-display font-black italic uppercase px-2 py-0.5 rounded-full bg-[#ff5f8f]/20 text-[#ff5f8f] border border-[#ff5f8f]/30 shrink-0 truncate max-w-[155px] sm:max-w-none">
                     {driver.category.toUpperCase()} · {currentTeam.name}
                   </span>
@@ -5681,7 +5835,7 @@ export default function App() {
               <div className="bg-[#14141c] border border-white/10 rounded-2xl p-3 sm:px-4 sm:py-3 shadow-xl relative z-20 overflow-hidden space-y-2.5 shrink-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <HelmetVector primaryColor={driver.helmetColor} secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} className="w-7 h-7 shrink-0" />
+                    <HelmetVector primaryColor={driver.helmetColor} secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} accentColor={driver.helmetAccentColor} visorColor={driver.helmetVisorColor} pattern={driver.helmetPattern} className="w-7 h-7 shrink-0" />
                     <div className="min-w-0 flex items-center gap-2 flex-wrap">
                       <h2 className="text-sm sm:text-base font-display font-black italic uppercase text-[#e6ff55] leading-none tracking-tight truncate">
                         {isTeamCareerMode && driver.customTeam
@@ -5959,11 +6113,13 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* RIGHT / BOTTOM: PINTURA & PERSONALIZAÇÃO DO CAPACETE */}
+                        {/* RIGHT / BOTTOM: PINTURA & PERSONALIZAÇÃO DO CAPACETE (OPENS DEDICATED MODAL) */}
                         <div className={`${isWidescreenMode ? 'lg:col-span-5' : ''} bg-[#14141c] border border-white/5 rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2.5 shadow-xl min-h-0 overflow-hidden`}>
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <span className="text-[9px] font-mono uppercase text-[#8e8e9c] block leading-none">Identidade Visual na Pista</span>
+                              <span className="text-[9px] font-mono uppercase text-[#8e8e9c] block leading-none">
+                                Padrão · {HELMET_PATTERN_OPTIONS.find(p => p.id === (driver.helmetPattern || 'classic'))?.label || 'Clássico'}
+                              </span>
                               <h4 className="text-base sm:text-lg font-display font-black italic uppercase text-white truncate mt-0.5">
                                 PINTURA DO CAPACETE
                               </h4>
@@ -5973,43 +6129,56 @@ export default function App() {
                             </span>
                           </div>
 
-                          <div className="flex-1 min-h-[76px] max-h-[130px] bg-black/50 rounded-xl border border-white/5 p-2.5 flex items-center justify-center overflow-hidden">
+                          <div
+                            onClick={() => setHelmetEditorTarget('garage')}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setHelmetEditorTarget('garage');
+                              }
+                            }}
+                            title="Clique para abrir o modal de personalização do capacete"
+                            className="flex-1 min-h-[84px] max-h-[140px] bg-black/50 hover:bg-black/70 rounded-xl border border-white/5 hover:border-[#e6ff55]/50 p-2.5 flex items-center justify-center overflow-hidden cursor-pointer transition-colors group"
+                          >
                             <HelmetVector 
                               primaryColor={driver.helmetColor} 
                               secondaryColor={driver.helmetSecondaryColor || '#1e3a8a'} 
-                              className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 object-contain" 
+                              accentColor={driver.helmetAccentColor}
+                              visorColor={driver.helmetVisorColor}
+                              pattern={driver.helmetPattern}
+                              className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 object-contain group-hover:scale-105 transition-transform" 
                             />
                           </div>
 
-                          {/* Helmet Customizer with Clean Contained Targets */}
-                          <div className="grid grid-cols-2 gap-2 relative z-20 shrink-0">
-                            <label className="min-h-[42px] flex items-center justify-between gap-2 bg-[#070709] px-2.5 py-1.5 rounded-xl border border-white/10 cursor-pointer hover:border-[#e6ff55] transition-colors overflow-hidden">
-                              <div className="min-w-0">
-                                <span className="text-[11px] font-display font-black italic uppercase text-white block truncate">Cor 1</span>
-                                <span className="text-[9px] font-mono text-[#8e8e9c] uppercase block truncate">{driver.helmetColor}</span>
+                          {/* Current Helmet Palette Summary */}
+                          <div className="grid grid-cols-4 gap-1.5 bg-[#070709] px-2.5 py-2 rounded-xl border border-white/5 text-[10px] font-mono shrink-0">
+                            {[
+                              { label: 'Base', color: driver.helmetColor || '#e10600' },
+                              { label: 'Padrão', color: driver.helmetSecondaryColor || '#1e3a8a' },
+                              { label: 'Detalhe', color: driver.helmetAccentColor || '#ffffff' },
+                              { label: 'Viseira', color: driver.helmetVisorColor || '#38bdf8' },
+                            ].map((sw) => (
+                              <div key={sw.label} className="flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className="w-3.5 h-3.5 rounded-full border border-white/25 shrink-0"
+                                  style={{ backgroundColor: sw.color }}
+                                />
+                                <span className="text-[#9898aa] truncate">{sw.label}</span>
                               </div>
-                              <input 
-                                type="color" 
-                                value={driver.helmetColor || '#e6ff55'}
-                                onChange={(e) => updateActiveDriver(prev => ({ ...prev, helmetColor: e.target.value }))}
-                                className="w-7 h-7 bg-transparent cursor-pointer rounded shrink-0"
-                                title="Cor Principal" 
-                              />
-                            </label>
-                            <label className="min-h-[42px] flex items-center justify-between gap-2 bg-[#070709] px-2.5 py-1.5 rounded-xl border border-white/10 cursor-pointer hover:border-[#e6ff55] transition-colors overflow-hidden">
-                              <div className="min-w-0">
-                                <span className="text-[11px] font-display font-black italic uppercase text-white block truncate">Cor 2</span>
-                                <span className="text-[9px] font-mono text-[#8e8e9c] uppercase block truncate">{driver.helmetSecondaryColor || '#1e3a8a'}</span>
-                              </div>
-                              <input 
-                                type="color" 
-                                value={driver.helmetSecondaryColor || '#1e3a8a'}
-                                onChange={(e) => updateActiveDriver(prev => ({ ...prev, helmetSecondaryColor: e.target.value }))}
-                                className="w-7 h-7 bg-transparent cursor-pointer rounded shrink-0"
-                                title="Cor Secundária" 
-                              />
-                            </label>
+                            ))}
                           </div>
+
+                          {/* Open Dedicated Helmet Customization Modal CTA */}
+                          <button
+                            type="button"
+                            onClick={() => setHelmetEditorTarget('garage')}
+                            className="w-full min-h-[42px] px-4 py-2.5 bg-[#e6ff55] hover:brightness-110 text-black font-display font-black italic uppercase rounded-xl text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-[#e6ff55]/20"
+                          >
+                            <Palette className="w-4 h-4" />
+                            <span>PERSONALIZAR CAPACETE</span>
+                          </button>
                         </div>
                       </div>
                       )
@@ -8495,6 +8664,9 @@ export default function App() {
                                 <HelmetVector
                                   primaryColor={isPlayer ? (car.helmetColor || driver.helmetColor) : teamColor}
                                   secondaryColor={isPlayer ? (car.helmetSecondaryColor || driver.helmetSecondaryColor || '#1e3a8a') : '#ffffff'}
+                                  accentColor={isPlayer ? driver.helmetAccentColor : undefined}
+                                  visorColor={isPlayer ? driver.helmetVisorColor : undefined}
+                                  pattern={isPlayer ? driver.helmetPattern : undefined}
                                   className="w-5 h-5 shrink-0 object-contain"
                                 />
                                 <div className="min-w-0 text-left">
@@ -9422,6 +9594,9 @@ export default function App() {
                           <HelmetVector
                             primaryColor={car.isPlayer ? driver.helmetColor : (carTeam?.color || '#facc15')}
                             secondaryColor={car.isPlayer ? (driver.helmetSecondaryColor || '#1e3a8a') : '#ffffff'}
+                            accentColor={car.isPlayer ? driver.helmetAccentColor : undefined}
+                            visorColor={car.isPlayer ? driver.helmetVisorColor : undefined}
+                            pattern={car.isPlayer ? driver.helmetPattern : undefined}
                             className="w-5 h-5 shrink-0 object-contain"
                           />
                           <div className="hidden sm:flex w-10 h-5 shrink-0 items-center justify-center">
@@ -10103,6 +10278,62 @@ export default function App() {
       })()}
 
 
+      {/* VISUAL HELMET EDITOR STUDIO MODAL (DRIVER CREATION & GARAGE) */}
+      {helmetEditorTarget !== 'none' && (
+        <HelmetEditorModal
+          driverName={
+            helmetEditorTarget === 'garage' && driver ? driver.name : 'Novo Piloto'
+          }
+          initialDesign={
+            helmetEditorTarget === 'garage' && driver
+              ? {
+                  primaryColor: driver.helmetColor || '#e10600',
+                  secondaryColor: driver.helmetSecondaryColor || '#1e3a8a',
+                  accentColor: driver.helmetAccentColor || '#ffffff',
+                  visorColor: driver.helmetVisorColor || '#38bdf8',
+                  pattern: driver.helmetPattern || 'classic',
+                }
+              : {
+                  primaryColor: newHelmetPrimary,
+                  secondaryColor: newHelmetSecondary,
+                  accentColor: newHelmetAccent,
+                  visorColor: newHelmetVisor,
+                  pattern: newHelmetPattern,
+                }
+          }
+          onSave={(design: HelmetDesignState) => {
+            if (helmetEditorTarget === 'garage') {
+              updateActiveDriver((prev) => ({
+                ...prev,
+                helmetColor: design.primaryColor,
+                helmetSecondaryColor: design.secondaryColor,
+                helmetAccentColor: design.accentColor,
+                helmetVisorColor: design.visorColor,
+                helmetPattern: design.pattern,
+              }));
+            } else {
+              setNewHelmetPrimary(design.primaryColor);
+              setNewHelmetSecondary(design.secondaryColor);
+              setNewHelmetAccent(design.accentColor);
+              setNewHelmetVisor(design.visorColor);
+              setNewHelmetPattern(design.pattern);
+            }
+            setHelmetEditorTarget('none');
+          }}
+          onClose={() => setHelmetEditorTarget('none')}
+        />
+      )}
+
+      {/* END-OF-CHAMPIONSHIP TROPHY PRESENTATION CEREMONY (DELIVERED TO THE SEASON CHAMPION) */}
+      {gameState === 'championship_ceremony' && championshipCeremonyData && (
+        <ChampionshipCeremonyModal
+          data={championshipCeremonyData}
+          onContinue={() =>
+            setGameState(championshipCeremonyData.isPromoted ? 'promotion' : 'season_failed')
+          }
+        />
+      )}
+
       {/* PROMOTION MODAL (ONLY UNLOCKED WHEN FINISHING TOP 3 IN THE SEASON STANDINGS — SHOWS NEW TEAM CAR & BONUSES) */}
       {gameState === 'promotion' && driver && (() => {
         const nextCat: MotorsportCategory =
@@ -10133,7 +10364,9 @@ export default function App() {
                   <ChampionshipTrophyVector
                     className="w-20 h-24 sm:w-24 sm:h-28 drop-shadow-[0_0_24px_rgba(250,204,21,0.6)]"
                     accentColor={isChampion ? '#e6ff55' : '#38bdf8'}
+                    category={driver.category}
                     label={isChampion ? 'CAMPEÃO' : `${seasonEndRank}º LUGAR`}
+                    championName={isChampion ? (isTeamCareerMode && driver.customTeam ? driver.customTeam.teamName : driver.name) : undefined}
                   />
                 </motion.div>
                 <span className="text-[10px] font-mono uppercase text-[#e6ff55] font-bold block">
@@ -10141,6 +10374,16 @@ export default function App() {
                     ? `👑 CAMPEÃO DA TEMPORADA ${currentSeason} (${driver.category.toUpperCase()}) · TROFÉU ARQUIVADO NA GALERIA!`
                     : `${seasonEndRank}º LUGAR GERAL · TEMPORADA ${currentSeason} ARQUIVADA NO HISTÓRICO!`}
                 </span>
+                {championshipCeremonyData && (
+                  <button
+                    type="button"
+                    onClick={() => setGameState('championship_ceremony')}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#facc15] hover:text-white underline underline-offset-4 cursor-pointer"
+                  >
+                    <Trophy className="w-3.5 h-3.5" />
+                    <span>Rever Cerimônia de Entrega do Troféu</span>
+                  </button>
+                )}
                 <h3 className="text-lg sm:text-2xl font-display font-black italic uppercase text-white leading-tight">
                   {isTeamCareerMode && driver.customTeam
                     ? driver.category === 'f1'
@@ -10321,6 +10564,16 @@ export default function App() {
                   ? `Apenas o Top 3 do Mundial de Construtores sobe de categoria. Continue evoluindo sua fábrica e seus pilotos para a Temporada ${currentSeason + 1}!`
                   : `Apenas o Top 3 sobe de categoria. Escolha sua equipe para a Temporada ${currentSeason + 1} (veja o carro e os bônus de cada escuderia):`}
               </p>
+              {championshipCeremonyData && (
+                <button
+                  type="button"
+                  onClick={() => setGameState('championship_ceremony')}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#facc15] hover:text-white underline underline-offset-4 cursor-pointer pt-0.5"
+                >
+                  <Trophy className="w-3.5 h-3.5" />
+                  <span>Rever Cerimônia de Entrega do Troféu</span>
+                </button>
+              )}
             </div>
 
             {/* End of Season Complete Summary */}
